@@ -10,6 +10,7 @@
 hardware/cad/DTT.step -filter -diff -merge -text
 hardware/cad/enclosed-case/** -filter -diff -merge -text
 hardware/production-exports/cad/snap-backplate/* -filter -diff -merge -text
+hardware/production-exports/cad/jock-mount/* -filter -diff -merge -text
 
 # Keep the DTT v2 assembly and its printable parts directly downloadable.
 hardware/cad/dtt-v2/*.step -filter -diff -merge -text
