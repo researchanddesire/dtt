@@ -7,8 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.researchanddesire.com/products/deepthroat-trainer"><b>Get the Deepthroat Trainer</b></a><br>
-  Black Friday: use code <code>BLACK_FRIDAY_2026</code> at checkout.
+  <a href="https://www.researchanddesire.com/products/deepthroat-trainer"><b>Get the Deepthroat Trainer</b></a>
 </p>
 
 ESP32 firmware and hardware for the V1 (4 MiB) and V2 (16 MiB) DT Trainer.
