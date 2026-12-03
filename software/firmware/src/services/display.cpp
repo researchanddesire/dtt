@@ -1,5 +1,6 @@
 #include "display.h"
 #include "capturedDisplay.h"
+#include "radPerf.h"
 
 #include <esp_log.h>
 
@@ -93,6 +94,9 @@ void refreshPage(bool includeFooter, bool includeHeader) {
     }
 
     display.updateDisplayArea(0, 1, 16, 6);
+    // Every page body goes out here: one frame for the Test Rig. Header,
+    // icon, footer and timeout refreshes alone are not page frames.
+    radPerfFrame();
 }
 
 void refreshTimeout() {

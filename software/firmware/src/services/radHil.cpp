@@ -58,6 +58,8 @@ extern "C" esp_err_t esp_crt_bundle_attach(void *conf);
 #if ESP_IDF_VERSION_MAJOR >= 5
 #include <esp_mac.h>
 #endif
+#include "radPerf.h"
+#include "radPerfTasks.h"
 
 namespace {
 #if DTT_ENABLE_RAD_BLE
@@ -111,12 +113,6 @@ std::atomic<bool> internet{false};
 
 unsigned long long uptimeMs() {
     return static_cast<unsigned long long>(esp_timer_get_time() / 1000);
-}
-
-unsigned unusedStack(const char* name) {
-    // These services live for the entire boot; no transient/deleted task handles.
-    const auto task = xTaskGetHandle(name);
-    return task ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(task)) : 0;
 }
 
 bool checkInternet() {
@@ -231,14 +227,10 @@ void observeTask(void*) {
             WiFi.SSID() == "IoT_PHB" ? "true" : "false", WiFi.localIP().toString().c_str(),
             reachable ? "true" : "false", static_cast<unsigned long>(sampled-lastNetwork),
             static_cast<unsigned long>(disconnects.load(std::memory_order_relaxed)));
-        Serial.printf("\nRAD_DIAG observer_stack_free=%u heap=%u max_alloc=%u\n",
-                      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
-                      ESP.getFreeHeap(), ESP.getMaxAllocHeap());
-        Serial.printf("\nRAD_DIAG network_stack_free=%u\n", unusedStack("rad-hil-net"));
-        Serial.printf("\nRAD_DIAG button_stack_free=%u header_stack_free=%u led_stack_free=%u state_stack_free=%u ble_stack_free=%u stack_unit=%u\n",
-                      unusedStack("drawButtonTask"), unusedStack("drawBatteryTask"),
-                      unusedStack("ledsTask"), unusedStack("stateMonitor"),
-                      unusedStack("rad-ble-v1"), static_cast<unsigned>(configMINIMAL_STACK_SIZE));
+        // RAD_PERF carries the heap and every task's unused stack, this
+        // observer's included. It replaces the RAD_DIAG stack lines, whose
+        // room the 4 MB image needs.
+        radPerfReport(bootId, radPerfTasks, sizeof(radPerfTasks) / sizeof(radPerfTasks[0]));
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }
