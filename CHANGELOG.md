@@ -67,7 +67,7 @@ For help using the Trainer, see the [user guide](https://docs.researchanddesire.
 
 - The Trainer verifies the dashboard's identity on every connection.
 - Sessions are checked before they are saved to the Trainer.
-- The Wi-Fi setup network is protected by a password, joined with the QR code on the screen, and closes after a fixed time.
+- The Wi-Fi setup network is protected by a password, joined with the QR code on the screen, and closes after 5 minutes.
 
 ## 2.0.100 - 2026-10-20
 
