@@ -13,6 +13,7 @@
 #include "endurance.h"
 #include "freeform.h"
 #include "repetition.h"
+#include "services/radPerf.h"
 #include "services/rad_ble_events.h"
 #include "services/vibrator.h"
 #include "state/state.h"
@@ -426,9 +427,16 @@ void runDrawPlayModeTask(std::unique_ptr<TrainingWorkerContext> context) {
         const uint32_t waitStart = micros();
 #endif
         if ((needsUpdate || headerChanged) && xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-#ifdef VERSIONDEV
+#if defined(RAD_HIL_VARIANT) || defined(VERSIONDEV)
             const uint32_t drawStart = micros();
+#endif
+#ifdef VERSIONDEV
             waitUsMax = std::max(waitUsMax, drawStart - waitStart);
+#endif
+#ifdef RAD_HIL_VARIANT
+            // The dial's first frame goes out through refreshPage, which
+            // counts it as a page frame: do not count that draw again below.
+            const bool dialPending = firstDraw;
 #endif
             bool live;
             {
@@ -443,9 +451,15 @@ void runDrawPlayModeTask(std::unique_ptr<TrainingWorkerContext> context) {
             }
             xSemaphoreGive(displayMutex);
             if (!live) break;
+#if defined(RAD_HIL_VARIANT) || defined(VERSIONDEV)
+            const uint32_t elapsed = micros() - drawStart;
+#endif
+#ifdef RAD_HIL_VARIANT
+            // Test Rig: one redraw of the changed region reached the display.
+            if (!dialPending || firstDraw) radPerfFrame(elapsed, "play.training");
+#endif
 #ifdef VERSIONDEV
             ++draws;
-            const uint32_t elapsed = micros() - drawStart;
             drawUs += elapsed;
             drawUsMax = std::max(drawUsMax, elapsed);
 #endif
@@ -463,6 +477,8 @@ void runDrawPlayModeTask(std::unique_ptr<TrainingWorkerContext> context) {
             drawUs = 0; drawUsMax = 0; waitUsMax = 0;
         }
 #endif
+        // Test Rig: one pass of the play loop, whether or not it drew.
+        radPerfFrame(0, "play.loop");
         pacer.wait();
     }
     // Never emit generic done on cooperative cancellation. The generation and
@@ -507,6 +523,8 @@ void runDistanceTask(uint32_t generation) {
 #ifdef VERSIONDEV
         ++sensorSamples;
 #endif
+        // Test Rig: one distance sample, counted like a frame to get its rate.
+        radPerfFrame(0, "play.sensor");
         pacer.wait();
     }
 }

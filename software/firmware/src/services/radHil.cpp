@@ -58,6 +58,8 @@ extern "C" esp_err_t esp_crt_bundle_attach(void *conf);
 #if ESP_IDF_VERSION_MAJOR >= 5
 #include <esp_mac.h>
 #endif
+#include "radPerf.h"
+#include "radPerfTasks.h"
 
 namespace {
 #if DTT_ENABLE_RAD_BLE
@@ -231,6 +233,7 @@ void observeTask(void*) {
             WiFi.SSID() == "IoT_PHB" ? "true" : "false", WiFi.localIP().toString().c_str(),
             reachable ? "true" : "false", static_cast<unsigned long>(sampled-lastNetwork),
             static_cast<unsigned long>(disconnects.load(std::memory_order_relaxed)));
+        radPerfReport(bootId, radPerfTasks, sizeof(radPerfTasks) / sizeof(radPerfTasks[0]));
         Serial.printf("\nRAD_DIAG observer_stack_free=%u heap=%u max_alloc=%u\n",
                       static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
                       ESP.getFreeHeap(), ESP.getMaxAllocHeap());
