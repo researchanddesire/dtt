@@ -62,17 +62,14 @@ inline constexpr RadPerfTask radPerfTasks[] = {
 #endif
 
     // Arduino core and ESP-IDF.
-    {"loopTask", CONFIG_ARDUINO_LOOP_STACK_SIZE},  // ends when loop() first runs
     {"arduino_events", 4096},                      // Arduino core, WiFiGeneric.cpp
     {"sys_evt", ESP_TASKD_EVENT_STACK},
     {"esp_timer", ESP_TASK_TIMER_STACK},
     {"tiT", ESP_TASK_TCPIP_STACK},
     {"wifi", 0},                                   // sized inside the Wi-Fi library
-    {"ipc0", CONFIG_ESP_IPC_TASK_STACK_SIZE},
-    {"ipc1", CONFIG_ESP_IPC_TASK_STACK_SIZE},
-    {"Tmr Svc", configTIMER_TASK_STACK_DEPTH},
-    {"IDLE0", configIDLE_TASK_STACK_SIZE},
-    {"IDLE1", configIDLE_TASK_STACK_SIZE},
+    // Not listed, to spare the 4 MB image: the SDK's ipc0, ipc1 and timer
+    // service tasks; loopTask, which ends when loop() first runs; and the idle
+    // tasks, which this SDK both names IDLE.
 };
 
 namespace radPerfStacks {

@@ -184,6 +184,11 @@ A build without the telemetry still passes and says so. An installed harness
 older than this records nothing (it ignores `RAD_PERF`); run `install.ps1` from
 the reviewed checkout to start recording.
 
+On the Trainer, `RAD_PERF` replaces the observer's `RAD_DIAG` stack lines: the
+4 MB V1 rig image has no room for both. That image now sits about 0.4 KB under
+its OTA headroom limit, so keep `radPerf.cpp` and `radPerfTasks.h` small. The
+production V1 image contains none of it.
+
 ### Video evidence and the PR comment
 
 The harness records the camera that sees the product for the whole run: identity
