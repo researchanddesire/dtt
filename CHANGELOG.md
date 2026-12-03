@@ -1,0 +1,90 @@
+# Changelog
+
+What changed in the Deepthroat Trainer firmware, written for the person using the Trainer. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest version first.
+
+- Each entry is a firmware version built from the `main` branch of this repository. The date is the day the version was built.
+- Versions are rolled out through the [R+D dashboard](https://dashboard.researchanddesire.com), which offers your Trainer the newest version available to it, so a version listed here may reach your Trainer some days later, or not at all if a newer one replaces it first.
+- Version numbers missing from the list were never built from `main`.
+- Changes to the hardware files, assembly guide and build tooling are not listed here; see the [commit history](https://github.com/researchanddesire/dtt/commits/main).
+
+For help using the Trainer, see the [user guide](https://docs.researchanddesire.com/dtt/).
+
+## 2.0.108 - 2026-11-25
+
+### Fixed
+
+- Calibration no longer fails when it starts with the toy's tip beyond the sensor's reach.
+- Each calibration problem shows its own message. Before, every rejected calibration read "Sensor error. Try again".
+
+## 2.0.107 - 2026-11-24
+
+- No change to how the Trainer behaves. Adds a status line on the USB serial console that R+D uses to test releases.
+
+## 2.0.106 - 2026-11-18
+
+### Fixed
+
+- Older Trainers move to the current firmware through a one-time update step. If that step cannot finish, the Trainer now returns to the firmware it was running instead of stopping part-way. It checks the device and downloads the final firmware before it changes anything, so the rest of the step needs neither Wi-Fi nor the dashboard.
+
+## 2.0.105 - 2026-10-28
+
+### Changed
+
+- Smoother play screen. Only the parts of the screen that changed are redrawn, so endurance and repetition segments update 120 times a second instead of about 60.
+- The light follows zone changes straight away.
+
+## 2.0.104 - 2026-10-28
+
+### Added
+
+- The Trainer checks a new calibration before it uses it: both positions must be 1.5 to 21.5 cm from the sensor, the tip must be farther away than the deepest position, and the two must be at least 2 cm apart. A rejected calibration shows why, with Retry, or hold to keep your previous calibration.
+
+### Changed
+
+- A calibration saved in the dashboard that fails the same check is ignored, and the Trainer asks for a new one instead of training on it.
+- A new tip reading no longer replaces a working calibration until the deepest reading has passed too.
+
+### Fixed
+
+- Play reads the sensor 120 times a second again. It had dropped to about 20.
+- The freeform needle moves smoothly between pace steps, and countdown text updates as it changes.
+- The charging icon no longer flickers, and play no longer stalls about once a second while the battery is read.
+
+## 2.0.103 - 2026-10-28
+
+- No change to how the Trainer behaves. The source code was reorganized inside the `software/` folder.
+
+## 2.0.102 - 2026-10-28
+
+### Fixed
+
+- Training results stay with the session they came from.
+- Saved sessions and queued results are checked before they replace the copy already on the Trainer.
+
+## 2.0.101 - 2026-10-20
+
+### Security
+
+- The Trainer verifies the dashboard's identity on every connection.
+- Sessions are checked before they are saved to the Trainer.
+- The Wi-Fi setup network is protected by a password, joined with the QR code on the screen, and closes after a fixed time.
+
+## 2.0.100 - 2026-10-20
+
+### Fixed
+
+- A Trainer whose stored ID is blank or erased sets itself up again when it starts.
+
+## 2.0.99 - 2026-10-20
+
+### Changed
+
+- Firmware updates are delivered through the dashboard's update service.
+
+## 2.0.97 - 2026-10-20
+
+- The first version in this repository.
+
+## Earlier versions
+
+Earlier versions were released before this repository was published. Notes for some of them are in the [user guide changelog](https://docs.researchanddesire.com/dtt/changelog).
