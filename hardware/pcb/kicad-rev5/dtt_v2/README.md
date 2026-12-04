@@ -3,12 +3,15 @@
 ESP32-S3 board for the DTT v2: 2.0 in touch screen, VL53L4CD time-of-flight
 sensor, LSM6DSO + LIS3MDL 9DOF IMU, side PH6 accessory port, a charge LED and
 a piezo buzzer.
-No button or headphone jack. 38 x 66 mm (rev 4 is 44 x 92 mm) with four M2
-case-screw holes. LCSC numbers on every part except the screen connector
-J3, TE 2-1734839-1. The [case](../../../cad/dtt-v2/) is built around it.
+No button or headphone jack. 38 x 66 mm (rev 4 is 44 x 92 mm) with four
+3.2 mm case-screw holes for the rev 4 DTT's #4 screws. LCSC numbers on every
+part except the screen connector J3, TE 2-1734839-1. The
+[case](../../../cad/dtt-v2/) is built around it.
 
 The screen FPC goes through a 14 x 1.2 mm slot just below the glass to J3 on
-the back, which leaves the bottom edge free for the ToF, centred.
+the back, which leaves the bottom edge free for the ToF, centred. J3's mouth
+is 2.85 mm from the slot, so the tail's stiffener lies flat before the cable
+bends.
 
 Status: routed, KiCad 9 DRC clean, production files ready. Not yet fabbed.
 
@@ -94,7 +97,8 @@ module's schematic:
 - Backlight is 3.3 V through 10 R, so not full brightness.
 - Battery: 702035 (400 mAh). R3 is 3.3k, so the TP4054 charges at about 300 mA (0.76C).
 - SW1 reuses the rev 4 footprint with its tight locating holes.
-- The FPC slot assumes a tail 11 to 13 mm wide that reaches J3; check both on
-  the sample.
+- The FPC slot assumes a tail 11 to 13 mm wide that reaches J3, with a
+  stiffener of 5.5 mm or less so it lies flat between the slot and J3. Check
+  on the sample.
 - D2, LS1 and J4 are JLCPCB extended parts, and D2 has little stock; check
   before ordering. Any 3.0 x 1.0 mm side-view LED on the same pads fits D2.

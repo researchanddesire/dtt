@@ -28,8 +28,9 @@ PARAMS = {
     'screen_w': 36.0,          # 2.0 in 240x320 module outline, assumed
     'screen_h': 52.0,
     'origin': (100.0, 100.0),  # board top-left in KiCad coordinates
-    # Case screws: M2 self-tapping through the board into the front shell, at
-    # the corners outside the screen glass and the S3 module.
+    # Case screws: the rev 4 DTT's #4 x 1/2 in self-tapping screws (0408LTFB)
+    # through the board into the front shell, at the corners outside the screen
+    # glass and the S3 module, in 3.2 mm holes.
     'holes': [(3.0, 2.5), (35.0, 2.5), (3.0, 61.5), (35.0, 61.5)],
     # The screen FPC passes through this slot, just below the glass, to J3 on
     # the back, leaving the bottom edge free for the ToF. 14 x 1.2 mm, round ends.
@@ -184,7 +185,9 @@ PLACE = {'J1': (34.0, 36.0, 270, 'B'),
     'TP1': (2.5, 9.5, 0, 'B'),
     'TP2': (5.0, 9.5, 0, 'B'),
     'TP3': (7.5, 9.5, 0, 'B'),
-    'J3': (19.0, 55.3, 0, 'B'),   # opening faces the FPC slot below it
+    # Opening faces the FPC slot below it, 2.85 mm away, so the cable's stiffened
+    # tail lies flat before the cable bends into the slot.
+    'J3': (19.0, 53.3, 0, 'B'),
     'R12': (30.0, 55.0, 0, 'B'),
     'Q2': (30.0, 52.0, 0, 'B'),
     'R13': (30.0, 56.5, 0, 'B'),
@@ -198,14 +201,14 @@ PLACE = {'J1': (34.0, 36.0, 270, 'B'),
     'R17': (17.5, 63.6, 90, 'B'),
     'U6': (15.3, 49.0, 0, 'B'),
     'C12': (15.3, 46.5, 0, 'B'),
-    'C13': (14.0, 51.9, 90, 'B'),
+    'C13': (12.0, 49.7, 0, 'B'),
     'U7': (20.0, 49.0, 0, 'B'),
     'C14': (20.0, 46.8, 0, 'B'),
     'C15': (22.5, 49.0, 90, 'B'),
     'J4': (7.0, 35.5, 90, 'B'),   # SMD PH6 is 17 mm long: above J2, left of the output drivers
     'F1': (14.6, 43.6, 90, 'B'),
     'U8': (11.5, 46.5, 90, 'B'),
-    'U9': (11.5, 50.7, 90, 'B'),
+    'U9': (5.0, 46.25, 0, 'B'),    # between J4 and J2, out of J3's way
     'R18': (14.0, 28.0, 0, 'B'),
     'Q3': (14.5, 31.0, 0, 'B'),
     'R19': (17.5, 28.0, 0, 'B'),
@@ -445,7 +448,7 @@ def build_footprints():
     s1 = (REV4 / '217A_dttrainer_rev4.pretty' / 'S1.kicad_mod').read_text()
     s1 = s1.replace('(footprint "S1"', '(footprint "SW_SPDT_JS102011JAQN"', 1)
     (pretty / 'SW_SPDT_JS102011JAQN.kicad_mod').write_text(s1)
-    shutil.copy(KICAD_FP / 'MountingHole.pretty' / 'MountingHole_2.2mm_M2.kicad_mod', pretty)
+    shutil.copy(KICAD_FP / 'MountingHole.pretty' / 'MountingHole_3.2mm_M3.kicad_mod', pretty)
     shutil.copy(KICAD_FP / 'TestPoint.pretty' / 'TestPoint_Pad_D1.0mm.kicad_mod',
                 pretty / 'TestPoint_Pad_1.0mm.kicad_mod')
     t = (pretty / 'TestPoint_Pad_1.0mm.kicad_mod').read_text()
@@ -654,10 +657,10 @@ def build_board():
 
     pretty = str(HERE / f'{LIB}.pretty')
     for i, (x, y) in enumerate(PARAMS['holes'], 1):   # board-only: no symbol, not in the BOM
-        fp = pcbnew.FootprintLoad(pretty, 'MountingHole_2.2mm_M2')
-        fp.SetFPID(pcbnew.LIB_ID(LIB, 'MountingHole_2.2mm_M2'))
+        fp = pcbnew.FootprintLoad(pretty, 'MountingHole_3.2mm_M3')
+        fp.SetFPID(pcbnew.LIB_ID(LIB, 'MountingHole_3.2mm_M3'))
         fp.SetReference(f'H{i}')
-        fp.SetValue('M2 case screw')
+        fp.SetValue('#4 case screw')
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM
                          | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         board.Add(fp)

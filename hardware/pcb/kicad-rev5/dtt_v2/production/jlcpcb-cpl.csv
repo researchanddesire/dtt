@@ -11,7 +11,7 @@ C9,36.4000mm,58.1000mm,Bottom,180
 C10,21.0000mm,2.4000mm,Bottom,90
 C11,22.5000mm,2.4000mm,Bottom,90
 C12,15.3000mm,19.5000mm,Bottom,180
-C13,14.0000mm,14.1000mm,Bottom,90
+C13,12.0000mm,16.3000mm,Bottom,180
 C14,20.0000mm,19.2000mm,Bottom,180
 C15,22.5000mm,17.0000mm,Bottom,90
 D1,23.5000mm,21.5000mm,Bottom,180
@@ -19,7 +19,7 @@ D2,37.0000mm,38.2500mm,Bottom,90
 F1,14.6000mm,22.4000mm,Bottom,90
 J1,34.0000mm,30.0000mm,Bottom,-90
 J2,5.2000mm,12.5000mm,Bottom,180
-J3,19.0000mm,10.7000mm,Bottom,180
+J3,19.0000mm,12.7000mm,Bottom,180
 J4,7.0000mm,30.5000mm,Bottom,90
 LS1,33.0500mm,50.6000mm,Bottom,90
 Q1,18.5000mm,23.0000mm,Bottom,180
@@ -62,4 +62,4 @@ U5,19.0000mm,2.3000mm,Top,0
 U6,15.3000mm,17.0000mm,Bottom,180
 U7,20.0000mm,17.0000mm,Bottom,180
 U8,11.5000mm,19.5000mm,Bottom,90
-U9,11.5000mm,15.3000mm,Bottom,90
+U9,5.0000mm,19.7500mm,Bottom,180
