@@ -1,8 +1,9 @@
 # DTT v2 assembly
 
 The whole DTT v2 in one model: the [rev 5 board](../../pcb/kicad-rev5/dtt_v2/)
-with its parts, the 2.0 in touch panel, a 702035 LiPo, a two-part printed case
-with a blue switch cover, and two suction cups that click into the rear cover.
+with its parts, the 2.0 in touch panel, a 702035 LiPo, a two-part case with a
+blue switch cover, and two suction cups that click into the rear cover. The
+same model is printed now and can be injection moulded later.
 42 x 70 x 17.4 mm (the rev 4 case is 50 x 95 x 22).
 
 ![Hero](images/DTT-v2-Hero.png)
@@ -19,9 +20,9 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 | --- | --- | --- |
 | ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | ![LED](images/Detail-Charge-LED.png) |
 
-| R+D emblem | ToF window | Screen ribbon through the board |
+| Sticker | ToF window | Screen ribbon through the board |
 | --- | --- | --- |
-| ![Emblem](images/Detail-Emblem.png) | ![ToF](images/Detail-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
+| ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
 
 | Back | With its cups | From the side | Through the lower keyhole |
 | --- | --- | --- | --- |
@@ -32,8 +33,9 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 - The glass sits on a 0.5 mm foam gasket under the front shell bezel. The
   board screws up to the front shell with four M2 x 16 flat-head screws
   through the rear cover, countersunk flush.
-- The R+D emblem is engraved 0.6 mm into the top-left of the bezel and
-  filled blue.
+- A 36.9 x 7.7 mm PET sticker with the R+D mark sits in a 0.3 mm recess
+  across the top of the bezel. `parts/Sticker.svg` has its artwork and cut
+  line.
 - The seam is at the back of the PCB, so USB-C, the PH6 port and the switch
   window are all in the rear cover.
 - The screen's FPC goes down through a slot in the board just below the glass
@@ -55,13 +57,32 @@ with a blue switch cover, and two suction cups that click into the rear cover.
   head through its round hole and slide the cup sideways until it clicks:
   the lower one slides left, the upper one right (seen from the back), so on
   the wall the case can't shift either way. Each head slides in a chamber
-  roofed over inside the cover, so the board stays enclosed.
+  inside the cover. The chamber roof has windows over the land, so it moulds
+  without side actions; with a cup out you can glimpse the board through them
+  at an angle.
+
+## Moulding
+
+- Both shells part at the seam and pull straight out; the switch cover pulls
+  sideways. Nothing is undercut.
+- Draft: 1° on the walls, 0.5° on posts, ribs, rims, lips and chamber walls.
+- USB-C, PH6, the switch window and the LED pinhole are notches open to the
+  seam. Tabs on the front shell close them.
+- Left square for the toolmaker: holes (core pins), the keyhole slots and
+  chamber insides (shut-offs), the switch channel and the recess walls.
+- Check it with `dfm_check.py` (needs trimesh, embreex and cascadio):
+
+```
+cd hardware/cad/dtt-v2
+python3 dfm_check.py parts/Front-Shell-Black.step parts/Rear-Cover-Black.step
+python3 dfm_check.py --pull x parts/Switch-Cover-Blue.step
+```
 
 ## Print
 
 | Part | File | Colour | Orientation |
 | --- | --- | --- | --- |
-| Front shell | `parts/Front-Shell-Black.stl` + `parts/Front-Shell-Blue.stl` (emblem) as one object | black + blue | bezel face down |
+| Front shell | `parts/Front-Shell-Black.stl` | black | bezel face down |
 | Rear cover | `parts/Rear-Cover-Black.stl` + `parts/Rear-Cover-White.stl` (BOOT icon) as one object | black + white | outer face down |
 | Switch cover | `parts/Switch-Cover-Blue.stl` | blue | flange face down |
 
@@ -72,6 +93,7 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 | 4 | M2 x 16 flat head self-tapping screw |
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug |
 | 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
+| 1 | Bezel sticker, 0.25 mm PET, cut to `parts/Sticker.svg` |
 
 ## Source
 
@@ -98,3 +120,5 @@ python3 hardware/cad/dtt-v2/render_dtt_v2.py
   `DTT_CUP=S-17647` builds for the 1 1/8 in cup instead.
 - A clockwise twist (seen from the front) is held only by the clicks for the
   first 13°, since both cups then slide toward their entries.
+- Where the PCB rims join the long walls of the front shell they are 2.95 mm
+  thick. The toolmaker may want them cored against sink.

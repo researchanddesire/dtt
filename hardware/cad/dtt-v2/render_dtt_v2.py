@@ -14,7 +14,7 @@ BUILD = os.path.join(HERE, 'build')
 IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
-CASE = ['front', 'front_emblem', 'rear', 'rear_icon', 'slider']
+CASE = ['front', 'sticker', 'sticker_mark', 'rear', 'rear_icon', 'slider']
 INSIDE = ['pcb', 'models', 'proxies', 'glass', 'active', 'fpc', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 
@@ -41,15 +41,15 @@ def main():
     scenes = [
         scene('DTT-v2-Hero.png', CASE + ['glass', 'active', 'cups'], front34, (1400, 1100)),
         scene('DTT-v2-Front.png', CASE + ['glass', 'active'], front34),
-        scene('DTT-v2-Rear.png', CASE + ['screws'], rear34),
-        scene('DTT-v2-Rear-Cups.png', CASE + ['screws', 'cups'], rear34),
-        scene('DTT-v2-Back.png', CASE + ['screws'], {'dir': [0.3, 0.45, 1.0], 'up': UP_Y}, (900, 1200)),
-        scene('DTT-v2-Side-PH6.png', CASE + ['screws'], rear34_l),
+        scene('DTT-v2-Rear.png', CASE + INSIDE, rear34),
+        scene('DTT-v2-Rear-Cups.png', CASE + INSIDE + ['cups'], rear34),
+        scene('DTT-v2-Back.png', CASE + INSIDE, {'dir': [0.3, 0.45, 1.0], 'up': UP_Y}, (900, 1200)),
+        scene('DTT-v2-Side-PH6.png', CASE + INSIDE, rear34_l),
         scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
               offsets={'front': (0, 0, 26), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
                        'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (14, 0, -13)}),
-        scene('DTT-v2-Switch-Side.png', CASE + ['glass', 'active'],
+        scene('DTT-v2-Switch-Side.png', CASE + INSIDE,
               {'dir': [-1.0, -0.3, -0.4], 'up': UP_Y, 'center': [21, 16, -4], 'zoom': 3.2}, (1000, 800)),
         scene('DTT-v2-Section-Long.png', CASE + INSIDE, {'dir': [-1.0, -0.3, -0.35], 'up': UP_Y}, (1400, 1000),
               prefix='secx_'),
@@ -61,11 +61,11 @@ def main():
         scene('Section-FPC.png', CASE + INSIDE,
               {'dir': [-1.0, -0.05, -0.12], 'up': UP_Y, 'center': [0, 4.0, -0.5], 'zoom': 4.0}, (1000, 900),
               prefix='secx_'),
-        scene('Detail-Emblem.png', CASE + ['glass', 'active'],
+        scene('Detail-Sticker.png', CASE + ['glass', 'active'],
               {'dir': [0.25, 0.4, -1.0], 'up': UP_Y, 'center': [-11, 59.5, 3.5], 'zoom': 2.6}, (1000, 800)),
-        scene('Detail-Charge-LED.png', CASE + ['glass', 'active'],
+        scene('Detail-Charge-LED.png', CASE + INSIDE,
               {'dir': [-1.0, -0.15, -0.2], 'up': UP_Y, 'center': [21, 36.25, -2], 'zoom': 4.0}, (1000, 800)),
-        scene('Detail-Boot-Pin.png', CASE + ['screws'],
+        scene('Detail-Boot-Pin.png', CASE + INSIDE,
               {'dir': [0.3, -0.35, 1.0], 'up': UP_Y, 'center': [-14, 42.5, -13.5], 'zoom': 4.0}, (900, 800)),
         scene('Section-Boot-Pin.png', CASE + INSIDE,
               {'dir': [0.05, 1.0, 0.02], 'up': [0, 0, 1], 'center': [-14, 42.5, -7.5], 'zoom': 2.8}, (1100, 900),
