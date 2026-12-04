@@ -15,9 +15,13 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 | --- | --- | --- |
 | ![Section](images/DTT-v2-Section-Long.png) | ![Switch section](images/DTT-v2-Section-Switch.png) | ![Switch](images/DTT-v2-Switch-Side.png) |
 
-| BOOT hole | Through the BOOT hole | |
+| BOOT hole | Through the BOOT hole | Charge LED |
 | --- | --- | --- |
-| ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | |
+| ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | ![LED](images/Detail-Charge-LED.png) |
+
+| ToF window | Screen ribbon through the board | |
+| --- | --- | --- |
+| ![ToF](images/Detail-ToF-Window.png) | ![FPC](images/Section-FPC.png) | |
 
 | Back | With its cups | Through the lower keyhole |
 | --- | --- | --- |
@@ -32,13 +36,17 @@ with a blue switch cover, and two suction cups that click into the rear cover.
   through the entry holes and flush with the pocket ceiling.
 - The seam is at the back of the PCB, so USB-C, the PH6 port and the switch
   window are all in the rear cover.
+- The screen's FPC goes down through a slot in the board just below the glass
+  to its connector on the back.
+- A red LED at the board edge, just above USB-C, shines through a white window
+  in the side wall while the battery charges.
 - BOOT is only for recovering from a bad firmware: push a paperclip into the
   hole in the white arrow on the back and switch on while holding it. A tube
   inside guides the clip onto the button.
 - The battery lies behind USB-C and the module, on two ribs in the rear
   cover, between the two keyholes. Its leads leave the lower end and rise
   over the lower keyhole's roof to J2.
-- The ToF looks out through a pill-shaped window at the bottom right of the
+- The ToF looks out through a pill-shaped window centred at the bottom of the
   bezel. Its walls open outward, so the bezel stays clear of the sensor's 18°
   field out to about 26° off axis.
 - Two suction cups click into keyholes in the rear cover, one below the
@@ -53,7 +61,7 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 | Part | File | Colour | Orientation |
 | --- | --- | --- | --- |
 | Front shell | `parts/Front-Shell-Black.stl` | black | bezel face down |
-| Rear cover | `parts/Rear-Cover-Black.stl` + `parts/Rear-Cover-White.stl` (BOOT icon) as one object | black + white | outer face down |
+| Rear cover | `parts/Rear-Cover-Black.stl` + `parts/Rear-Cover-White.stl` (BOOT icon, LED window) as one object | black + white | outer face down |
 | Switch cover | `parts/Switch-Cover-Blue.stl` | blue | flange face down |
 
 ## Hardware
@@ -82,8 +90,8 @@ python3 hardware/cad/dtt-v2/render_dtt_v2.py
 
 ## Open items
 
-- Panel glass outline (36 x 52 mm) and FPC exit are assumed until a sample
-  arrives.
+- Panel glass outline (36 x 52 mm) and the FPC's exit, width and length are
+  assumed until a sample arrives.
 - The screws reach 2.5 mm into the front shell bosses. Check they hold.
 - No logo inlay yet.
 - The cups reach about 12 mm past each end of the case.

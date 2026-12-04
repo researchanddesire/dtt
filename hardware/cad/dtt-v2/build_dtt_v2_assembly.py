@@ -31,7 +31,9 @@ FAR = 400.0
 # name: (value, basis)
 PARAMS = {
     # board (hardware/pcb/kicad-rev5/dtt_v2)
-    'PcbW': (38.0, 'board'), 'PcbL': (64.0, 'board'), 'PcbT': (1.6, 'board'), 'PcbR': (3.0, 'board corners'),
+    'PcbW': (38.0, 'board'), 'PcbL': (66.0, 'board'), 'PcbY0': (-2.0, 'board: bottom edge'), 'PcbT': (1.6, 'board'),
+    'PcbR': (3.0, 'board corners'),
+    'FpcSlot': ((-7.0, 2.9, 7.0, 4.1), 'board: slot the screen FPC passes through, just below the glass'),
     'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: M2 case-screw holes, 2.2 mm'),
     'Screws': ([(-16.0, 2.5), (16.0, 61.5)], 'design: M2 x 16 through the rear face at two diagonal corners. The '
                'keyhole entries take the other two, where a shorter screw sits inside the pocket'),
@@ -39,13 +41,14 @@ PARAMS = {
     'PocketCollar': ((6.4, 1.4), 'design: boss on the roof round the pocket screw, deep enough for its countersink'),
     # screen: bare 2.0 in 240x320 IPS panel with CST816D touch; glass outline assumed until a sample is measured
     'GlassW': (36.0, 'assumed'), 'GlassL': (52.0, 'assumed'), 'GlassT': (2.3, 'assumed: LCD 1.3 + touch glass 1.0'),
-    'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC wraps round the board end below it'),
+    'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC goes down through the board slot below it'),
     'GlassFoam': (0.5, 'design: tape under the glass, over the trimmed USB-C shield legs'),
     'ActiveW': (30.6, 'panel: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'panel: 320 x 0.1275 mm'),
     'ActiveBottom': (8.0, 'assumed: driver-IC border at the FPC end'),
     'FpcW': (13.0, 'assumed: tail into the 21-pin connector'),
+    'FpcBack': (9.5, 'board: J3 on the back, its contacts at Y 10'),
     # ToF
-    'TofXY': ((10.0, 2.3), 'board: U5, front, bottom right'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
+    'TofXY': ((0.0, 0.3), 'board: U5, front, centred below the FPC slot'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
     'TofWin': ((5.4, 2.8), 'design: pill window at the bezel underside, long axis along the sensor'),
     'TofWinTaper': (20.0, 'design: window walls open outward, deg'),
     'TofApert': (1.3, 'estimate: emitter and receiver within 1.3 of the sensor centre, 0.3 radius'),
@@ -76,6 +79,9 @@ PARAMS = {
     'LipClear': (0.15, 'design'),
     'RimW': (1.2, 'design: PCB rests on a rim beside the glass, X 18.05 to 19.25'),
     # side openings (device Y / Z)
+    'LedXY': ((19.0, 36.25), 'board: D2, side-view charge LED on the back, lens at the board edge'),
+    'LedBody': ((3.0, 2.0, 1.0), 'Kingbright KPA-3010: length along the edge, depth with the lens, height'),
+    'LedWin': ((2.4, 1.0), 'design: white light window through the side wall, Y x Z, from the seam down'),
     'UsbY': (28.0, 'board: J1'), 'UsbZ': (-3.23, 'board: J1 shell centre'), 'UsbWH': ((9.6, 3.8), 'design: HRO plug 8.3 x 2.6 + 0.6'),
     'Ph6Y': (28.5, 'board: J4'), 'Ph6Z': (-4.6, 'board: J4 body centre'), 'Ph6WH': ((15.0, 7.2), 'design: PHR-6 housing 13 x 5'),
     'Sw2XY': ((-14.0, 42.5), 'board: SW2 BOOT, a top-push TS-1187A on the board back, plunger toward the rear cover'),
@@ -322,6 +328,8 @@ def board_proxies():
     tx, ty = P['TofXY']
     tw, tl, th = P['TofBody']
     parts['U5 ToF'] = box(tx - tw / 2, tx + tw / 2, ty - tl / 2, ty + tl / 2, 0, th)
+    (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
+    parts['D2 charge LED'] = box(lx - ld, lx, ly - ll / 2, ly + ll / 2, zb - lh, zb)
     return parts
 
 
@@ -333,16 +341,22 @@ def glass():
     aw, al = P['ActiveW'], P['ActiveL']
     ay0 = y0 + P['ActiveBottom']
     active = box(-aw / 2, aw / 2, ay0, ay0 + al, z0 + t - 0.05, z0 + t + 0.001)
-    # FPC: from under the glass bottom edge down round the board end to the connector on the back
-    fw = P['FpcW']
-    zf = z0 + 0.6
-    strip = box(-fw / 2, fw / 2, 0.0, y0 + 2.0, zf, zf + 0.12)
-    bend = (Part.makeCylinder(1.6, fw, V(0, 0, -0.8), V(1, 0, 0)).cut(
-        Part.makeCylinder(1.48, fw, V(0, 0, -0.8), V(1, 0, 0)))).common(box(-fw / 2, fw / 2, -3, 0.0, -3, 3))
-    bend.translate(V(-fw / 2, 0, 0))
-    back = box(-fw / 2, fw / 2, 0.0, 5.5, -P['PcbT'] - 1.3, -P['PcbT'] - 1.18)
-    fpc = strip.fuse([bend, back])
-    return g.cut(active), active, fpc
+    # FPC: from under the glass bottom edge down through the board slot to the connector on the back
+    fw, t = P['FpcW'], 0.12
+    sx0, sy0, sx1, sy1 = P['FpcSlot']
+    yv = (sy0 + sy1) / 2                       # runs down the middle of the slot
+
+    def quarter(yc, zc, r, up):
+        ring = Part.makeCylinder(r + t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)).cut(
+            Part.makeCylinder(r - t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)))
+        return ring.common(box(-fw / 2, fw / 2, yc - r - 1, yc, zc if up else zc - r - 1, zc + r + 1 if up else zc))
+    zf, rf = z0 + 0.6 + t / 2, 0.8             # front run, as it leaves the panel
+    zb, rb = -P['PcbT'] - 0.75, 0.75           # back run, into J3
+    strip = box(-fw / 2, fw / 2, yv + rf, y0 + 2.0, zf - t / 2, zf + t / 2)
+    down = box(-fw / 2, fw / 2, yv - t / 2, yv + t / 2, zb + rb, zf - rf)
+    back = box(-fw / 2, fw / 2, yv + rb, P['FpcBack'], zb - t / 2, zb + t / 2)
+    fpc = strip.fuse([quarter(yv + rf, zf - rf, rf, True), down, quarter(yv + rb, zb + rb, rb, False), back])
+    return g.cut(active), active, fpc.removeSplitter()
 
 
 def battery():
@@ -364,7 +378,14 @@ def side_cuts():
     usb = yz_rect(P['UsbY'], P['UsbZ'], w, h, h / 2 - 1e-3, x - 4, x + 2)
     w, h = P['Ph6WH']
     ph6 = yz_rect(P['Ph6Y'], P['Ph6Z'], w, h, 1.0, -x - 2, -x + 4)
-    return [usb, ph6] + slider_cuts()
+    return [usb, ph6, led_window()] + slider_cuts()
+
+
+def led_window():
+    """White plug through the side wall in front of the charge LED, printed with the BOOT icon."""
+    (lx, ly), (wy, wz) = P['LedXY'], P['LedWin']
+    zs = P['SeamZ']
+    return box(P['CaseX'] - P['Wall'], P['CaseX'], ly - wy / 2, ly + wy / 2, zs - wz, zs)
 
 
 def slider_geom():
@@ -452,7 +473,7 @@ def front_shell():
     rw = P['RimW']
     for sx in (-1, 1):
         xa, xb = sorted((sx * (x - w + 0.01), sx * (x - w - rw)))
-        adds.append(box(xa, xb, 0.0, P['PcbL'], 0.0, plate_bottom + 0.01))
+        adds.append(box(xa, xb, P['PcbY0'], P['PcbY0'] + P['PcbL'], 0.0, plate_bottom + 0.01))
     for hx, hy in P['Holes']:
         adds.append(cyl(P['BossD'], hx, hy, 0.0, plate_bottom + 0.01))
     s = s.fuse(adds).removeSplitter()
@@ -702,7 +723,7 @@ def main():
     bat = battery()
     front = front_shell()
     rear = rear_cover()
-    icon = reset_icon()
+    icon = Part.makeCompound([reset_icon(), led_window()])
     slider = build_slider()
     screws = [screw(hx, hy) for hx, hy in P['Screws']] + [screw(hx, hy, ceiling(), P['PocketScrewL'])
                                                          for hx, hy in pocket_screws()]
@@ -724,6 +745,14 @@ def main():
         P['TofCone'], overlap(cones, front), overlap(cones, g)))
     print('CHECK rear icon vs rear cover: overlap %.3f mm3, flush %s' % (
         overlap(icon, rear), abs(icon.BoundBox.ZMin - rear.BoundBox.ZMin) < 1e-6))
+    lw = led_window()
+    print('CHECK LED window: %.2f mm from the LED lens, %.2f mm3 of it in the rear cover, %.2f in the front shell' % (
+        lw.distToShape(proxies['D2 charge LED'])[0], overlap(lw, rear), overlap(lw, front)))
+    sx0, sy0, sx1, sy1 = P['FpcSlot']
+    slot = box(sx0, sx1, sy0, sy1, -P['PcbT'], 0.0)
+    print('CHECK FPC: %.3f mm3 in the board outside the slot, %.2f mm from the slot walls, %.3f mm3 into parts' % (
+        overlap(fpc, pcb), fpc.common(slot).distToShape(pcb)[0] if overlap(fpc, slot) > 0 else -1,
+        overlap(fpc, models.fuse(list(proxies.values())))))
     hx, hy, plunger, _ = pin_geom()
     clip = cyl(1.0, hx, hy, P['RearZ'] - 5, plunger + 0.3)
     others = pcb.fuse([models] + [v for k, v in proxies.items() if not k.startswith('SW2')])
@@ -760,7 +789,7 @@ def main():
     add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat)
     add('Case', 'FrontShell', 'Front shell - print black', front)
     add('Case', 'RearCover', 'Rear cover - print black', rear)
-    add('Case', 'RearIcon', 'Rear cover BOOT icon - print white', icon)
+    add('Case', 'RearIcon', 'Rear cover BOOT icon and LED window - print white', icon)
     add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
     for i, s in enumerate(screws, 1):
         add('Case', 'Screw%d' % i, 'M2 x %d flat head self-tapping %d' % (16 if i <= len(P['Screws'])

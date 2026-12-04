@@ -1,10 +1,13 @@
 # DTT v2 PCB (rev 5)
 
 ESP32-S3 board for the DTT v2: 2.0 in touch screen, VL53L4CD time-of-flight
-sensor, LSM6DSO + LIS3MDL 9DOF IMU, side PH6 accessory port. No LEDs, button
-or headphone jack. 38 x 64 mm (rev 4 is 44 x 92 mm) with four M2 case-screw
-holes. LCSC numbers on every part except the screen connector and the PH6
-header. The [case and cradle](../../../cad/dtt-v2/) are built around it.
+sensor, LSM6DSO + LIS3MDL 9DOF IMU, side PH6 accessory port and a charge LED.
+No button or headphone jack. 38 x 66 mm (rev 4 is 44 x 92 mm) with four M2
+case-screw holes. LCSC numbers on every part except the screen connector and
+the PH6 header. The [case](../../../cad/dtt-v2/) is built around it.
+
+The screen FPC goes through a 14 x 1.2 mm slot just below the glass to J3 on
+the back, which leaves the bottom edge free for the ToF, centred.
 
 Status: routed, KiCad 9 DRC clean. Not yet reviewed or fabbed.
 
@@ -30,6 +33,12 @@ the board, so once it is hand-edited in KiCad, stop running them.
 | 6 | I2C SCL |
 
 Existing 3.5 mm accessories use an adapter: tip GND, ring 1 OUT1, ring 2 OUT2.
+
+## Charge LED
+
+D2, a side-view red LED (Kingbright KPA-3010EC) at the right edge just above
+USB-C, shines through the case wall while the TP4054 charges: +3V3, 1k, D2,
+CHRG. It is off when the battery is full or USB is out.
 
 ## I2C addresses
 
@@ -63,5 +72,6 @@ module's schematic:
 - SW1 reuses the rev 4 footprint with its tight locating holes.
 - J4 is the surface-mount S6B-PH-SM4-TB (no pins through the front under the
   glass); confirm its LCSC number before ordering.
-- The ToF sits at the bottom right of the front face, beside the screen FPC,
-  looking through a window in the case bezel.
+- The FPC slot assumes a tail 11 to 13 mm wide that reaches J3; check both on
+  the sample.
+- D2 has little LCSC stock; any 3.0 x 1.0 mm side-view LED on the same pads fits.

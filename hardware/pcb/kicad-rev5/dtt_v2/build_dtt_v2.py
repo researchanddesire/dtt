@@ -22,7 +22,7 @@ KICAD_FP = Path('/usr/share/kicad/footprints')
 # panel is chosen; the board follows it.
 PARAMS = {
     'board_w': 38.0,
-    'board_h': 64.0,
+    'board_h': 66.0,           # the bottom 2 mm carries the ToF, centred below the FPC slot
     'corner_r': 3.0,
     'antenna_strip': 7.0,      # top strip kept free of copper for the S3 antenna
     'screen_w': 36.0,          # 2.0 in 240x320 module outline, assumed
@@ -31,6 +31,9 @@ PARAMS = {
     # Case screws: M2 self-tapping through the board into the front shell, at
     # the corners outside the screen glass and the S3 module.
     'holes': [(3.0, 2.5), (35.0, 2.5), (3.0, 61.5), (35.0, 61.5)],
+    # The screen FPC passes through this slot, just below the glass, to J3 on
+    # the back, leaving the bottom edge free for the ToF. 14 x 1.2 mm, round ends.
+    'fpc_slot': (12.0, 59.9, 26.0, 61.1),
 }
 
 # Nets routed 0.4 mm wide.
@@ -61,6 +64,7 @@ STD = {
     'PH6': ('Connector_JST', 'JST_PH_S6B-PH-SM4-TB_1x06-1MP_P2.00mm_Horizontal'),  # SMD: no pins through the front, under the glass
     'FPC21': ('Connector_FFC-FPC', 'TE_2-1734839-1_1x21-1MP_P0.5mm_Horizontal'),
     'TACT': ('Button_Switch_SMD', 'SW_Push_1P1T_XKB_TS-1187A'),
+    'LEDSIDE': ('LED_SMD', 'LED_Kingbright_KPA-3010_3x2x1mm'),
 }
 
 
@@ -142,8 +146,11 @@ PARTS = []
 # Placement (x, y, rotation before flip, side) in board mm from the top-left
 # corner, front view. Back-side parts are flipped left-right.
 PLACE = {'J1': (34.0, 36.0, 270, 'B'),
-    'R1': (35.5, 29.0, 0, 'B'),
-    'R2': (35.5, 27.5, 0, 'B'),
+    'R1': (32.5, 28.8, 0, 'B'),
+    'R2': (32.5, 27.3, 0, 'B'),
+    # Charge LED at the right edge just above USB-C, shining out through the case wall.
+    'D2': (37.0, 27.75, 90, 'B'),
+    'R24': (34.3, 26.0, 90, 'B'),
     'U1': (31.5, 22.5, 0, 'B'),
     'C1': (30.5, 44.0, 90, 'B'),
     'U2': (25.5, 37.5, 90, 'B'),
@@ -174,27 +181,26 @@ PLACE = {'J1': (34.0, 36.0, 270, 'B'),
     'TP1': (2.5, 9.5, 0, 'B'),
     'TP2': (5.0, 9.5, 0, 'B'),
     'TP3': (7.5, 9.5, 0, 'B'),
-    'J3': (19.0, 58.8, 0, 'B'),
-    'R12': (20.5, 52.5, 0, 'B'),
-    'Q2': (17.0, 53.0, 0, 'B'),
-    'R13': (20.5, 54.0, 0, 'B'),
+    'J3': (19.0, 55.3, 0, 'B'),   # opening faces the FPC slot below it
+    'R12': (30.0, 55.0, 0, 'B'),
+    'Q2': (30.0, 52.0, 0, 'B'),
+    'R13': (30.0, 56.5, 0, 'B'),
     'R14': (3.5, 13.0, 90, 'B'),
     'R15': (5.0, 13.0, 90, 'B'),
-    # ToF in the bottom right corner of the front, beside the screen FPC (which
-    # wraps round the bottom edge at x 13 to 25) and clear of the H2 screw boss.
-    'U5': (29.0, 61.7, 0, 'F'),
-    'C10': (28.3, 62.0, 90, 'B'),
-    'C11': (29.8, 62.0, 90, 'B'),
-    'R16': (31.3, 62.0, 90, 'B'),
-    'R17': (28.3, 60.0, 90, 'B'),
+    # ToF centred at the bottom of the front, below the FPC slot.
+    'U5': (19.0, 63.7, 0, 'F'),
+    'C10': (21.0, 63.6, 90, 'B'),
+    'C11': (22.5, 63.6, 90, 'B'),
+    'R16': (16.0, 63.6, 90, 'B'),
+    'R17': (17.5, 63.6, 90, 'B'),
     'U6': (15.3, 49.0, 0, 'B'),
     'C12': (15.3, 46.5, 0, 'B'),
-    'C13': (14.0, 52.2, 90, 'B'),
+    'C13': (14.0, 51.9, 90, 'B'),
     'U7': (20.0, 49.0, 0, 'B'),
     'C14': (20.0, 46.8, 0, 'B'),
     'C15': (22.5, 49.0, 90, 'B'),
     'J4': (7.0, 35.5, 90, 'B'),   # SMD PH6 is 17 mm long: above J2, left of the output drivers
-    'F1': (11.8, 54.2, 0, 'B'),
+    'F1': (14.6, 43.6, 90, 'B'),
     'U8': (11.5, 46.5, 90, 'B'),
     'U9': (11.5, 50.7, 90, 'B'),
     'R18': (14.0, 28.0, 0, 'B'),
@@ -239,6 +245,10 @@ part('U2', 'TP4054', 'SOT23-5', 'C32574', P, [
     ('4', 'VCC', 'VBUS'), ('5', 'PROG', 'CHG_PROG')])
 two('R3', '3.3k', 'R0402', 'C25890', P, 'CHG_PROG', 'GND')   # TP4054: 1000 V / R = 300 mA, 0.76C for the 702035
 two('R4', '10k', 'R0402', 'C25744', P, 'CHG_N', '+3V3')
+# Charge LED, side view: lit while the TP4054 charges (CHRG low), about 1.3 mA.
+two('R24', '1k', 'R0402', 'C11702', P, '+3V3', 'CHG_LED')
+part('D2', 'KPA-3010EC red', 'LEDSIDE', 'C598311', P, [
+    ('1', 'K', 'CHG_N'), ('2', 'A', 'CHG_LED'), ('3', 'NC', None)])
 two('C2', '10uF', 'C0805', 'C89827', P, 'VBAT', 'GND')
 part('J2', 'Battery', 'PH2', 'C295747', P, [
     ('1', '+', 'VBAT'), ('2', '-', 'GND'), ('MP', 'MP', 'GND')])
@@ -321,7 +331,7 @@ part('Q2', 'AO3400', 'SOT23', 'C2938367', U, [
 two('R13', '100k', 'R0402', 'C25741', U, 'LCD_BL', 'GND')
 two('R14', '4.7k', 'R0402', 'C25900', U, '+3V3', 'I2C_SDA')
 two('R15', '4.7k', 'R0402', 'C25900', U, '+3V3', 'I2C_SCL')
-# VL53L4CD, front face, below the screen
+# VL53L4CD, front face, centred below the screen
 part('U5', 'VL53L4CD', 'ST_VL53L4CD_LGA-12_4.4x2.4mm', 'C3178291', U, [
     ('1', 'AVDDVCSEL', '+3V3'), ('2', 'AVSSVCSEL', 'GND'), ('3', 'GND', 'GND'),
     ('4', 'GND2', 'GND'), ('5', 'XSHUT', 'TOF_XSHUT'), ('6', 'GND3', 'GND'),
@@ -619,6 +629,10 @@ def build_board():
     seg(R, 0, W - R, 0); seg(W, R, W, H - R); seg(W - R, H, R, H); seg(0, H - R, 0, R)
     arc(W - R, R, W - R, 0, 90); arc(W - R, H - R, W, H - R, 90)
     arc(R, H - R, R, H, 90); arc(R, R, 0, R, 90)
+    x0, y0, x1, y1 = PARAMS['fpc_slot']
+    r = (y1 - y0) / 2
+    seg(x0 + r, y0, x1 - r, y0); seg(x1 - r, y1, x0 + r, y1)
+    arc(x1 - r, y0 + r, x1 - r, y0, 180); arc(x0 + r, y0 + r, x0 + r, y1, 180)
 
     netinfo = {}
     nc = {(p['ref'], num): f'unconnected-({p["ref"]}-{nm}-Pad{num})'
