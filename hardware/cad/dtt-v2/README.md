@@ -45,7 +45,8 @@ same model is printed now and can be injection moulded later.
 - The seam is at the back of the PCB, so USB-C, the PH6 port and the switch
   window are all in the rear cover.
 - The screen's FPC goes down through a slot in the board just below the glass
-  to its connector on the back.
+  to its connector on the back, J3 (TE 2-1734839-1). KiCad has no 3D model
+  for J3, so the assembly draws it from TE's drawing.
 - A red LED at the board edge, just above USB-C, shines through a 1 mm
   pinhole at the seam while the battery charges.
 - BOOT is only for recovering from a bad firmware: push a paperclip into the
@@ -152,8 +153,9 @@ python3 hardware/cad/dtt-v2/draw_dtt_v2_parts.py
 
 ## Open items
 
-- Panel glass outline (36 x 52 mm) and the FPC's exit, width and length are
+- Panel glass outline (36 x 52 mm) and the FPC's exit and length are
   assumed until a sample arrives. The screen adhesive frame follows the glass.
+  At J3 the FPC is 11.0 mm wide, as TE's drawing asks for 21 pins.
 - The screws reach 2.5 mm into the front shell bosses. Check they hold.
 - The 3/4 in cup's head and neck are scaled from the 1 3/4 in cup by Uline's
   nub sizes. Measure a sample before the keyholes are final.

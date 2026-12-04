@@ -45,8 +45,16 @@ PARAMS = {
     'GlassFoam': (0.5, 'design: tape under the glass, over the trimmed USB-C shield legs'),
     'ActiveW': (30.6, 'panel: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'panel: 320 x 0.1275 mm'),
     'ActiveBottom': (8.0, 'assumed: driver-IC border at the FPC end'),
-    'FpcW': (13.0, 'assumed: tail into the 21-pin connector'),
-    'FpcBack': (9.5, 'board: J3 on the back, its contacts at Y 10'),
+    'FpcW': (11.0, 'TE 1734839 drawing: the tail is 0.5 x (21 + 1) wide where it goes into J3'),
+    'FpcBack': (8.45, 'TE 1734839 drawing: 3.5 min of bare contacts; assumed to go 3.5 into J3 from its front'),
+    'FpcBackZ': (0.75, 'assumed: tail centre below the board back face where it runs into J3'),
+    # J3: TE 2-1734839-1, the screen's 21-pin 0.5 mm top-contact FPC connector. KiCad has no 3D model for it.
+    'J3Front': (4.95, 'board: J3 front face (actuator side), from its footprint; the tail comes in here from the slot'),
+    'J3Body': (((15.93, 1.6), (14.62, 2.8), 2.0), 'TE 1734839 drawing: actuator width x depth, housing width x depth, '
+               'height'),
+    'J3Open': ((11.1, 0.5, 3.65), 'TE 1734839 drawing: tail opening 11.1 wide (DIM B); height and depth estimated'),
+    'J3Pins': ((21, 0.5, 0.2, 0.7), 'TE 1734839 drawing: pins, pitch, width, length out of the back of the housing'),
+    'J3Tabs': ((7.0, 9.7, 1.6), 'board: hold-down tabs on the housing sides over their pads, Y from, Y to, height'),
     # ToF
     'TofXY': ((0.0, 0.3), 'board: U5, front, centred below the FPC slot'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
     'TofWin': ((5.0, 2.4), 'design: pill opening at the bezel underside, long axis along the sensor; 0.2 inside the '
@@ -427,7 +435,25 @@ def board_proxies():
     parts['U5 ToF'] = box(tx - tw / 2, tx + tw / 2, ty - tl / 2, ty + tl / 2, 0, th)
     (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
     parts['D2 charge LED'] = box(lx - ld, lx, ly - ll / 2, ly + ll / 2, zb - lh, zb)
+    parts['J3 screen connector'] = j3_proxy(zb)
     return parts
+
+
+def j3_proxy(zb):
+    """J3 from TE's drawing: actuator and housing, the tail opening, the pins out of the back and the hold-down tabs."""
+    y0 = P['J3Front']
+    (aw, ad), (hw, hd), h = P['J3Body']
+    ow, oh, od = P['J3Open']
+    n, pitch, pw, pl = P['J3Pins']
+    ty0, ty1, th = P['J3Tabs']
+    y1 = y0 + ad + hd
+    zc = zb - P['FpcBackZ']                    # the tail's centre, as in glass()
+    body = box(-aw / 2, aw / 2, y0, y0 + ad, zb - h, zb).fuse(box(-hw / 2, hw / 2, y0 + ad, y1, zb - h, zb))
+    body = body.cut(box(-ow / 2, ow / 2, y0 - 0.01, y0 + od, zc - oh / 2, zc + oh / 2))
+    pins = [box(x - pw / 2, x + pw / 2, y1 - 0.01, y1 + pl, zb - 0.15, zb)
+            for x in [pitch * (i - (n - 1) / 2) for i in range(n)]]
+    tabs = [box(s * hw / 2, s * (hw / 2 + 0.45), ty0, ty1, zb - th, zb) for s in (-1, 1)]
+    return body.fuse(pins + tabs).removeSplitter()
 
 
 def glass():
@@ -448,7 +474,7 @@ def glass():
             Part.makeCylinder(r - t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)))
         return ring.common(box(-fw / 2, fw / 2, yc - r - 1, yc, zc if up else zc - r - 1, zc + r + 1 if up else zc))
     zf, rf = z0 + 0.6 + t / 2, 0.8             # front run, as it leaves the panel
-    zb, rb = -P['PcbT'] - 0.75, 0.75           # back run, into J3
+    zb, rb = -P['PcbT'] - P['FpcBackZ'], P['FpcBackZ']   # back run, into J3
     strip = box(-fw / 2, fw / 2, yv + rf, y0 + 2.0, zf - t / 2, zf + t / 2)
     down = box(-fw / 2, fw / 2, yv - t / 2, yv + t / 2, zb + rb, zf - rf)
     back = box(-fw / 2, fw / 2, yv + rb, P['FpcBack'], zb - t / 2, zb + t / 2)
