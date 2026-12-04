@@ -16,7 +16,6 @@ COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
 CASE = ['front', 'rear', 'rear_icon', 'slider']
 INSIDE = ['pcb', 'models', 'proxies', 'glass', 'active', 'fpc', 'battery', 'screws']
-CRADLE = ['cradle_black', 'cradle_blue', 'cups']
 UP_Y = [0, 1, 0]
 
 
@@ -40,13 +39,13 @@ def main():
     rear34 = {'dir': [-0.6, -0.5, 1.0], 'up': UP_Y}          # camera on the USB-C side, behind
     rear34_l = {'dir': [0.6, -0.5, 1.0], 'up': UP_Y}         # camera on the PH6 side, behind
     scenes = [
-        scene('DTT-v2-Hero.png', CASE + ['glass', 'active'] + CRADLE, front34, (1400, 1100)),
+        scene('DTT-v2-Hero.png', CASE + ['glass', 'active', 'cups'], front34, (1400, 1100)),
         scene('DTT-v2-Front.png', CASE + ['glass', 'active'], front34),
         scene('DTT-v2-Rear.png', CASE + ['screws'], rear34),
+        scene('DTT-v2-Rear-Cups.png', CASE + ['screws', 'cups'], rear34),
+        scene('DTT-v2-Back.png', CASE + ['screws'], {'dir': [0.0, 0.0, 1.0], 'up': UP_Y}, (900, 1200)),
         scene('DTT-v2-Side-PH6.png', CASE + ['screws'], rear34_l),
-        scene('DTT-v2-In-Cradle-Side.png', CASE + ['glass', 'active'] + CRADLE,
-              {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
-        scene('DTT-v2-In-Cradle-Rear.png', CASE + CRADLE, {'dir': [0.5, -0.4, 1.0], 'up': UP_Y}),
+        scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
               offsets={'front': (0, 0, 26), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
                        'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (14, 0, -13)}),
@@ -64,8 +63,9 @@ def main():
         scene('Section-Boot-Pin.png', CASE + INSIDE,
               {'dir': [0.05, 1.0, 0.02], 'up': [0, 0, 1], 'center': [-14, 42.5, -7.5], 'zoom': 2.8}, (1100, 900),
               prefix='secp_'),
-        scene('DTT-v2-Cradle.png', CRADLE, front34),
-        scene('DTT-v2-Cradle-Rear.png', CRADLE, {'dir': [0.45, -0.45, 1.0], 'up': UP_Y}),
+        scene('Section-Keyhole.png', CASE + INSIDE + ['cups'],
+              {'dir': [0.1, 1.0, 0.25], 'up': [0, 0, 1], 'center': [5, 4.0, -9], 'zoom': 1.7}, (1400, 900),
+              prefix='seck_'),
         scene('Part-Front-Shell-Inside.png', ['front'], {'dir': [0.35, 0.45, 1.0], 'up': UP_Y}, (1000, 800)),
         scene('Part-Rear-Cover-Inside.png', ['rear'], {'dir': [-0.35, -0.45, -1.0], 'up': UP_Y}, (1000, 800)),
         scene('Part-Switch-Cover.png', ['slider'], {'dir': [-1.0, -0.6, -0.8], 'up': UP_Y, 'zoom': 1.0}, (800, 700)),

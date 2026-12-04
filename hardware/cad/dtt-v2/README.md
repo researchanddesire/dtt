@@ -2,8 +2,8 @@
 
 The whole DTT v2 in one model: the [rev 5 board](../../pcb/kicad-rev5/dtt_v2/)
 with its parts, the 2.0 in touch panel, a 702035 LiPo, a two-part printed case
-with a blue switch cover, and the cradle it slides into.
-42 x 69 x 17.4 mm (the rev 4 case is 50 x 95 x 22).
+with a blue switch cover, and two suction cups that click into the rear cover.
+42 x 74.4 x 17.4 mm (the rev 4 case is 50 x 95 x 22).
 
 ![Hero](images/DTT-v2-Hero.png)
 
@@ -19,35 +19,34 @@ with a blue switch cover, and the cradle it slides into.
 | --- | --- | --- |
 | ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | |
 
-| Cradle | Cradle, wall side | In the cradle |
+| Back | With its cups | Through the lower keyhole |
 | --- | --- | --- |
-| ![Cradle](images/DTT-v2-Cradle.png) | ![Cradle rear](images/DTT-v2-Cradle-Rear.png) | ![In cradle](images/DTT-v2-In-Cradle-Side.png) |
+| ![Back](images/DTT-v2-Back.png) | ![Cups](images/DTT-v2-Rear-Cups.png) | ![Keyhole](images/Section-Keyhole.png) |
 
 ## How it goes together
 
 - The glass sits on a 0.5 mm foam gasket under the front shell bezel. The
-  board screws up to the front shell with four M2 x 16 flat-head screws
-  through the rear cover, countersunk flush.
+  board screws up to the front shell with four M2 flat-head screws: two
+  M2 x 16 through the rear cover at the bottom-left and top-right corners,
+  countersunk flush, and two M2 x 10 inside the keyhole pockets, driven
+  through the entry holes and flush with the pocket ceiling.
 - The seam is at the back of the PCB, so USB-C, the PH6 port and the switch
   window are all in the rear cover.
 - BOOT is only for recovering from a bad firmware: push a paperclip into the
   hole in the white arrow on the back and switch on while holding it. A tube
   inside guides the clip onto the button.
-- The battery lies behind USB-C and the module, on two ribs in the rear cover.
+- The battery lies behind USB-C and the module, on two ribs in the rear
+  cover, between the two keyholes. Its leads leave the lower end and rise
+  over the lower keyhole's roof to J2.
 - The ToF looks out through a pill-shaped window at the bottom right of the
   bezel. Its walls open outward, so the bezel stays clear of the sensor's 18°
   field out to about 26° off axis.
-- Cradle: 46 x 88 mm, no wider than the case needs. Slide the case in bottom
-  end first, under the hood, until the lever clicks behind its top end. Press
-  the blue tab toward the wall to release. The walls are low beside USB-C, the
-  switch and the PH6 port; the switch grip rides in a groove along the right
-  wall on the way out.
-- Two suction cups sit in line down the middle, both hidden behind the
-  cradle. Fit them before the case: push each head through its round hole and
-  slide it into the small end until it clicks. The lower cup slides down and
-  the upper one up, so on the wall the cradle can't shift either way. The
-  upper cup sits on a fixed tongue inside the U-shaped lever, so pressing the
-  tab never pulls on it.
+- Two suction cups click into keyholes in the rear cover, one below the
+  battery and one above it, both within 0.7 mm of the centreline. Push each
+  head through its round hole and slide the cup sideways until it clicks:
+  the lower one slides left, the upper one right (seen from the back), so on
+  the wall the case can't shift either way. Each head slides in a chamber
+  roofed over inside the cover, so the board stays enclosed.
 
 ## Print
 
@@ -56,15 +55,15 @@ with a blue switch cover, and the cradle it slides into.
 | Front shell | `parts/Front-Shell-Black.stl` | black | bezel face down |
 | Rear cover | `parts/Rear-Cover-Black.stl` + `parts/Rear-Cover-White.stl` (BOOT icon) as one object | black + white | outer face down |
 | Switch cover | `parts/Switch-Cover-Blue.stl` | blue | flange face down |
-| Cradle | `parts/Cradle-Black.stl` + `parts/Cradle-Blue.stl` as one object | black + blue | wall side down |
 
 ## Hardware
 
 | Qty | Part |
 | --- | --- |
-| 4 | M2 x 16 flat head self-tapping screw |
+| 2 | M2 x 16 flat head self-tapping screw |
+| 2 | M2 x 10 flat head self-tapping screw |
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug |
-| 2 | Suction cup, 35 mm, 15 mm head on an 8.5 mm neck (as the rev 4 backplate) |
+| 2 | Suction cup, Uline S-17648 (1 3/4 in, 44 mm), 15 mm head on an 8.5 mm neck |
 
 ## Source
 
@@ -72,7 +71,8 @@ with a blue switch cover, and the cradle it slides into.
 `parts/DTT-v2-Board.step` (the KiCad export). Every dimension and its basis is
 in `PARAMS`. It writes `DTT-v2.FCStd` (one group per subassembly plus a
 parameter sheet), `DTT-v2.step`, `parts/` and the checks: no interference
-anywhere, the case slides out clean, the teeth and lips hold.
+anywhere, and each cup goes in freely and holds the case up, down,
+sideways and off the wall.
 `render_dtt_v2.py` then makes the images.
 
 ```
@@ -85,4 +85,7 @@ python3 hardware/cad/dtt-v2/render_dtt_v2.py
 - Panel glass outline (36 x 52 mm) and FPC exit are assumed until a sample
   arrives.
 - The screws reach 2.5 mm into the front shell bosses. Check they hold.
-- No logo inlay yet, and the cradle has no stop fingers.
+- No logo inlay yet.
+- The cups reach about 12 mm past each end of the case.
+- A clockwise twist (seen from the front) is held only by the clicks for the
+  first 12°, since both cups then slide toward their entries.
