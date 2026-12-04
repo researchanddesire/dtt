@@ -14,7 +14,7 @@ BUILD = os.path.join(HERE, 'build')
 IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
-CASE = ['front', 'sticker', 'sticker_mark', 'tof_window', 'tof_tape', 'screen_tape', 'rear', 'rear_icon', 'slider']
+CASE = ['front', 'sticker', 'sticker_mark', 'tof_window', 'tof_tape', 'screen_tape', 'rear', 'slider']
 INSIDE = ['pcb', 'models', 'proxies', 'glass', 'active', 'fpc', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 # the ToF window and its adhesive in light colours for the close-ups (dark glass in the others)
@@ -50,7 +50,7 @@ def main():
         scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
               offsets={'front': (0, 0, 26), 'sticker': (0, 0, 32), 'sticker_mark': (0, 0, 32), 'tof_window': (0, 0, 20), 'tof_tape': (0, 0, 22), 'screen_tape': (0, 0, 19.5), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
-                       'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (14, 0, -13)}),
+                       'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (7, 0, 0)}),
         scene('DTT-v2-Switch-Side.png', CASE + INSIDE,
               {'dir': [-1.0, -0.3, -0.4], 'up': UP_Y, 'center': [21, 16, -4], 'zoom': 3.2}, (1000, 800)),
         scene('DTT-v2-Section-Long.png', CASE + INSIDE, {'dir': [-1.0, -0.3, -0.35], 'up': UP_Y}, (1400, 1000),
@@ -62,8 +62,8 @@ def main():
               {'dir': [-0.3, 0.45, -1.0], 'up': UP_Y, 'center': [0, 0.3, 3.0], 'zoom': 4.5}, (900, 700),
               colors=SEAL),
         scene('Exploded-ToF-Window.png', ['front', 'tof_tape', 'tof_window'],
-              {'dir': [0.45, 0.7, 0.75], 'up': [0, 0, 1], 'center': [0, 0.3, -0.5], 'zoom': 3.6}, (1000, 800),
-              offsets={'tof_tape': (0, 0, -2.5), 'tof_window': (0, 0, -5.0)}, colors=SEAL),
+              {'dir': [0.8, 0.12, 1.0], 'up': UP_Y, 'center': [0, 0.3, -0.5], 'zoom': 3.6}, (1000, 800),
+              offsets={'tof_tape': (0, 0, -3.0), 'tof_window': (0, 0, -6.0)}, colors=SEAL),
         scene('Part-Screen-Tape.png', ['screen_tape', 'glass', 'active'], front34, (900, 1000), colors=SEAL),
         scene('Part-ToF-Window.png', ['tof_tape', 'tof_window'],
               {'dir': [-0.5, -0.6, -1.0], 'up': UP_Y, 'zoom': 1.0}, (900, 650), colors=SEAL),

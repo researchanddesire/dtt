@@ -36,9 +36,10 @@ PARAMS = {
     'PcbW': (38.0, 'board'), 'PcbL': (66.0, 'board'), 'PcbY0': (-2.0, 'board: bottom edge'), 'PcbT': (1.6, 'board'),
     'PcbR': (3.0, 'board corners'),
     'FpcSlot': ((-7.0, 2.9, 7.0, 4.1), 'board: slot the screen FPC passes through, just below the glass'),
-    'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: M2 case-screw holes, 2.2 mm'),
+    'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: case-screw holes, 3.2 mm'),
     'Screws': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)],
-               'design: M2 x 16 flat head through the rear face at all four holes, clear of the keyholes'),
+               'design: the rev 4 DTT\'s screws (0408LTFB, #4 x 1/2 in Torx flat head, self-tapping) through the rear '
+               'face at all four holes, clear of the keyholes'),
     # screen: bare 2.0 in 240x320 IPS panel with CST816D touch; glass outline assumed until a sample is measured
     'GlassW': (36.0, 'assumed'), 'GlassL': (52.0, 'assumed'), 'GlassT': (2.3, 'assumed: LCD 1.3 + touch glass 1.0'),
     'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC goes down through the board slot below it'),
@@ -46,15 +47,15 @@ PARAMS = {
     'ActiveW': (30.6, 'panel: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'panel: 320 x 0.1275 mm'),
     'ActiveBottom': (8.0, 'assumed: driver-IC border at the FPC end'),
     'FpcW': (11.0, 'TE 1734839 drawing: the tail is 0.5 x (21 + 1) wide where it goes into J3'),
-    'FpcBack': (8.45, 'TE 1734839 drawing: 3.5 min of bare contacts; assumed to go 3.5 into J3 from its front'),
+    'FpcBack': (10.45, 'TE 1734839 drawing: 3.5 min of bare contacts; assumed to go 3.5 into J3 from its front'),
     'FpcBackZ': (0.75, 'assumed: tail centre below the board back face where it runs into J3'),
     # J3: TE 2-1734839-1, the screen's 21-pin 0.5 mm top-contact FPC connector. KiCad has no 3D model for it.
-    'J3Front': (4.95, 'board: J3 front face (actuator side), from its footprint; the tail comes in here from the slot'),
+    'J3Front': (6.95, 'board: J3 front face (actuator side), from its footprint; the tail comes in here from the slot'),
     'J3Body': (((15.93, 1.6), (14.62, 2.8), 2.0), 'TE 1734839 drawing: actuator width x depth, housing width x depth, '
                'height'),
     'J3Open': ((11.1, 0.5, 3.65), 'TE 1734839 drawing: tail opening 11.1 wide (DIM B); height and depth estimated'),
     'J3Pins': ((21, 0.5, 0.2, 0.7), 'TE 1734839 drawing: pins, pitch, width, length out of the back of the housing'),
-    'J3Tabs': ((7.0, 9.7, 1.6), 'board: hold-down tabs on the housing sides over their pads, Y from, Y to, height'),
+    'J3Tabs': ((9.0, 11.7, 1.6), 'board: hold-down tabs on the housing sides over their pads, Y from, Y to, height'),
     # ToF
     'TofXY': ((0.0, 0.3), 'board: U5, front, centred below the FPC slot'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
     'TofWin': ((5.0, 2.4), 'design: pill opening at the bezel underside, long axis along the sensor; 0.2 inside the '
@@ -80,14 +81,16 @@ PARAMS = {
     'Wall': (1.75, 'design: 0.25 beside the board'),
     'Draft': (1.0, 'design: walls, outside and in, narrowing away from the seam (the parting line of both shells), deg'),
     'PostDraft': (0.5, 'design: screw posts and bosses, deg a side'),
-    'LipGap': (0.15, 'design: the lip stops this far either side of each side opening; the front shell fills the gap'),
+    'LipGap': (0.6, 'design: the lip stops this far either side of each side opening and of the switch cover\'s channel; '
+               'the front shell\'s pocket for it stops 0.3 before that, so the wall beside each opening is solid'),
     'CaseX': (21.0, 'design: half width = board 19 + 0.25 + wall'),
     'CaseY0': (-4.0, 'design: bottom end face, 0.25 past the board plus the wall'),
     'CaseY1': (66.0, 'design: top end face, 0.25 past the board plus the wall'),
     'CaseR': (4.0, 'design: plan corners, board R3 + 1'),
     'TopZ': (3.9, 'design: bezel top, 1.0 mm plate over the glass with 0.1 clearance'),
     'TopFillet': (1.2, 'design: same round as the rev 4 enclosed case'),
-    'SeamZ': (-1.6, 'design: at the PCB back face, so every side opening is in the rear cover'),
+    'SeamZ': (-4.95, 'design: one straight line all round, at the floor of the switch window (GripZ[0] - SliderClear). '
+              'The switch window, USB-C and the LED slit are notches in the front shell, closed by the rear cover\'s edge'),
     'RearZ': (-13.5, 'design: battery back -12.0, 0.3 clearance, 1.2 floor'),
     'Floor': (1.2, 'design'),
     'BottomChamfer': (0.8, 'design'),
@@ -95,9 +98,14 @@ PARAMS = {
     'ScreenTape': ((0.3, 0.3), 'design: die-cut adhesive frame from the glass top to the bezel underside: inset from '
                    'the glass edge, and its opening this far past the bezel opening so it stays hidden'),
     'WindowChamfer': (0.6, 'design: 45 deg on the bezel opening'),
-    'BossD': (4.6, 'design: screw bosses in the front shell and posts in the rear cover'),
-    'PilotD': (1.6, 'design: M2 self-tapping pilot'), 'PilotDepth': (3.0, 'design: 0.5 past the screw tip'),
-    'ScrewClearD': (2.4, 'design'), 'CskD': (4.4, 'design: 82 deg countersink for an M2 flat head'),
+    'ScrewD': (2.8, '0408LTFB: #4 thread'), 'ScrewLen': (12.7, '0408LTFB: 1/2 in overall, head included'),
+    'ScrewTipZ': (2.5, 'design: screw tip in its boss, which puts the head 3.3 into the rear face'),
+    'BossD': (5.6, 'design: screw bosses in the front shell, twice the screw; the lower two stop 0.2 short of the glass'),
+    'PilotD': (2.4, 'design: #4 self-tapping pilot'), 'PilotDepth': (3.0, 'design: 0.5 past the screw tip'),
+    'ScrewClearD': (3.2, 'design'), 'CskD': (5.9, 'design: 82 deg countersink, #4 flat head 5.7 max'),
+    'CboreD': (6.3, 'design: counterbore from the rear face down to the countersink, as on the rev 4 enclosed case'),
+    'PostD': ((8.3, 5.6, 0.45), 'design: rear cover screw posts: round the counterbore and countersink, round the screw '
+              'above them, and how far above the countersink the post steps in'),
     'LipT': (0.85, 'design: rear cover lip inside the front shell wall'), 'LipH': (1.5, 'design'),
     'LipClear': (0.15, 'design'),
     'GlassRibs': ((9.0, 31.0, 53.0), 'design: ribs on each long wall of the front shell, Y, beside the glass; they '
@@ -107,10 +115,10 @@ PARAMS = {
     # side openings (device Y / Z)
     'LedXY': ((19.0, 36.25), 'board: D2, side-view charge LED on the back, lens at the board edge'),
     'LedBody': ((3.0, 2.0, 1.0), 'Kingbright KPA-3010: length along the edge, depth with the lens, height'),
-    'LedHole': ((1.0, 1.0), 'design: pinhole through the side wall, Y x Z: a notch in the top of the rear-cover wall '
-                'in front of the lens, closed above by the front shell'),
+    'LedSlit': (1.0, 'design: slit through the front shell wall in front of the lens, from the seam up to the board'),
     'UsbY': (28.0, 'board: J1'), 'UsbZ': (-3.23, 'board: J1 shell centre'), 'UsbWH': ((9.6, 3.8), 'design: HRO plug 8.3 x 2.6 + 0.6'),
-    'Ph6Y': (28.5, 'board: J4'), 'Ph6Z': (-4.6, 'board: J4 body centre'), 'Ph6WH': ((15.0, 7.2), 'design: PHR-6 housing 13 x 5'),
+    'Ph6Y': (28.5, 'board: J4'), 'Ph6Z': (-4.9, 'design: opening centre; J4\'s body is z -7.6 to the board'),
+    'Ph6WH': ((15.0, 6.6), 'design: PHR-6 housing 13 x 5; from 0.6 below J4 up to the board, split by the seam'),
     'Sw2XY': ((-14.0, 42.5), 'board: SW2 BOOT, a top-push TS-1187A on the board back, plunger toward the rear cover'),
     'Sw2Body': (5.1, 'TS-1187A'), 'Sw2H': (1.5, 'TS-1187A: board to plunger top'),
     'PinBoreD': (1.5, 'design: paperclip bore, prints about 1.2 as a vertical hole'),
@@ -124,7 +132,7 @@ PARAMS = {
     'StickerT': ((0.3, 0.25, 0.15), 'design: recess depth, sticker thickness (printed PET), gap round the sticker'),
     'StickerMark': ((-16.3, 62.8, 6.0), 'design: R+D mark (parts/RD-Logo.svg, from the Lockbox) on the sticker, its '
                     'left, top and height; left edge in line with the window chamfer'),
-    'IconInlayT': (0.6, 'design: white reset icon inlaid in the outer face, 2 layers at 0.30'),
+    'IconDepth': (0.6, 'design: reset icon moulded into the outer face as a recess, 2 layers at 0.30'),
     'IconR': (2.9, 'design: icon ring centre radius'), 'IconLine': (1.0, 'design: line width for a 0.6 nozzle'),
     'IconArc': ((45.0, 255.0), 'design: ring tail angle and clockwise sweep, seen from the back'),
     'IconHead': ((2.8, 1.9), 'design: arrowhead base and length'),
@@ -190,7 +198,6 @@ P = {k: v for k, (v, _) in PARAMS.items()}
 
 BLACK = (0.16, 0.16, 0.17)
 BLUE = (0.09, 0.42, 0.93)
-WHITE = (0.93, 0.93, 0.92)
 PCB = (0.12, 0.35, 0.22)
 GLASS = (0.05, 0.05, 0.07)
 SCREEN = (0.14, 0.22, 0.42)
@@ -232,16 +239,6 @@ def rrect_prism(x0, y0, x1, y1, r, z0, z1):
 def prism(points_xy, z0, z1):
     pts = [V(x, y, z0) for x, y in points_xy]
     return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, 0, z1 - z0))
-
-
-def prism_xz(points_xz, y0, y1):
-    pts = [V(x, y0, z) for x, z in points_xz]
-    return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, y1 - y0, 0))
-
-
-def prism_yz(points_yz, x0, x1):
-    pts = [V(x0, y, z) for y, z in points_yz]
-    return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(x1 - x0, 0, 0))
 
 
 def stadium_x(cy, cz, w, h, r, x0, x1):
@@ -336,11 +333,31 @@ def inside(z0, z1, side):
     return drafted(-x + w, y0 + w, x - w, y1 - w, P['CaseR'] - w, z0, z1, side)
 
 
-def post(x, y, d, z_root, z_tip):
-    """A screw post or boss, d at its tip, drafted thicker toward its root."""
+def post(x, y, d, z_root, z_tip, side=0):
+    """A screw post or boss, d at its tip, drafted thicker toward its root. With the side of the seam it is on, it
+    runs out as wide as itself into each wall of the case it cuts into or misses by under 1 mm, so it meets the
+    wall square, with no narrow slot, and a narrower post stacked on it never overhangs it."""
     h = abs(z_tip - z_root)
     r0, r1 = d / 2 + h * math.tan(math.radians(P['PostDraft'])), d / 2
-    return Part.makeCone(r0, r1, h, V(x, y, z_root)) if z_tip > z_root else Part.makeCone(r1, r0, h, V(x, y, z_tip))
+    s = Part.makeCone(r0, r1, h, V(x, y, z_root)) if z_tip > z_root else Part.makeCone(r1, r0, h, V(x, y, z_tip))
+    if not side:
+        return s
+    z0, z1 = sorted((z_root, z_tip))
+    deg = P['PostDraft'] if z_tip < z_root else -P['PostDraft']
+    near = lambda gap: 0 < gap < r1 + 1.0
+    xw = math.copysign(P['CaseX'] - P['Wall'], x)
+    webs = []
+    if near(abs(xw - x)):
+        webs.append(flared(*sorted((x, xw + math.copysign(0.5, x))), y - r1, y + r1, z0, z1, z_tip, deg))
+    for yw in (P['CaseY0'] + P['Wall'], P['CaseY1'] - P['Wall']):
+        if near(abs(yw - y)):
+            webs.append(flared(x - r1, x + r1, *sorted((y, yw + math.copysign(0.5, yw - y))), z0, z1, z_tip, deg))
+    if not webs:
+        return s
+    # trimmed 0.3 inside the case's outer faces, so a run-out into a corner never shows on them
+    cx, cy0, cy1 = P['CaseX'] - 0.3, P['CaseY0'] + 0.3, P['CaseY1'] - 0.3
+    outline = drafted(-cx, cy0, cx, cy1, P['CaseR'] - 0.3, z0 - 0.01, z1 + 0.01, side)
+    return s.fuse([w.common(outline) for w in webs]).removeSplitter()
 
 
 def flared(x0, x1, y0, y1, z0, z1, zref, deg):
@@ -386,7 +403,8 @@ def pin_geom():
 
 
 def reset_icon():
-    """A clockwise open-circle arrow round the BOOT pin hole, as seen from the back (X mirrored)."""
+    """A clockwise open-circle arrow round the BOOT pin hole, as seen from the back (X mirrored): the recess for it
+    in the rear face."""
     hx, hy, _, _ = pin_geom()
     zr = P['RearZ']
     r, lw = P['IconR'], P['IconLine']
@@ -410,7 +428,7 @@ def reset_icon():
     pts = [(x - tg[0] * 0.05, y - tg[1] * 0.05) if i != 1 else (x, y) for i, (x, y) in enumerate(pts)]
     head = Part.Face(Part.makePolygon([to_dev(*q) for q in pts] + [to_dev(*pts[0])]))
     face = band.fuse(head).removeSplitter()
-    return face.extrude(V(0, 0, P['IconInlayT']))
+    return face.extrude(V(0, 0, P['IconDepth']))
 
 
 def board_proxies():
@@ -427,7 +445,7 @@ def board_proxies():
         'SW1 slide switch': box(sx0, sx1, sy0, sy1, sz0, sz1).fuse(
             box(sx1 - 0.01, P['ActTipX'], ay - P['ActW'] / 2, ay + P['ActW'] / 2, az0, az1)),
         'SW2 BOOT button': sw2_proxy(zb),
-        'U6 IMU': box(-1.5 + P['TofXY'][0] * 0 - 3.7, -1.2, 47.5, 50.5, zb - 0.83, zb),
+        'U6 IMU': box(-5.2, -2.2, 13.75, 16.25, zb - 0.83, zb),
         'U7 magnetometer': box(0.0, 2.0, 14.0, 16.0, zb - 1.0, zb),
     }
     tx, ty = P['TofXY']
@@ -495,54 +513,66 @@ def active_y():
 
 # ----------------------------------------------------------------------------- case
 def side_cuts():
-    """Openings in the rear cover sides: USB-C, PH6, the LED pinhole, the switch window and the flange channel. Each
-    opens up to the seam, so the cover moulds without side actions; the front shell closes them from above."""
-    x, zs = P['CaseX'], P['SeamZ']
+    """Openings in the long sides, each a notch open to the seam, so both shells mould without side actions: USB-C, the
+    LED slit and the switch window in the front shell, closed by the rear cover's edge; PH6 split by the seam; and the
+    switch cover's channel. Returns the cuts for the front shell and for the rear cover."""
+    win, fchan, rchan = slider_cuts()
+    ph6 = ph6_opening()
+    return [usb_opening(), led_slit(), ph6, win, fchan], [ph6, rchan]
+
+
+def usb_pill():
+    """The USB-C opening's pill, round the plug through the side wall."""
     w, h = P['UsbWH']
-    usb = yz_rect(P['UsbY'], P['UsbZ'], w, h, h / 2 - 1e-3, x - 4, x + 2).fuse(
-        box(x - 4, x + 2, P['UsbY'] - w / 2, P['UsbY'] + w / 2, P['UsbZ'], zs + 0.01))
+    return yz_rect(P['UsbY'], P['UsbZ'], w, h, h / 2 - 1e-3, P['CaseX'] - 4, P['CaseX'] + 2)
+
+
+def usb_opening():
+    """USB-C opening in the front shell: the pill's upper half, its sides carried straight down to the seam."""
+    w = P['UsbWH'][0]
+    x, y = P['CaseX'], P['UsbY']
+    return usb_pill().fuse(box(x - 4, x + 2, y - w / 2, y + w / 2, P['SeamZ'] - 1, P['UsbZ'])).removeSplitter()
+
+
+def ph6_opening():
+    """PH6 opening, a rounded rectangle from just below J4 up to the board; the seam splits it between the shells."""
     w, h = P['Ph6WH']
-    ph6 = yz_rect(P['Ph6Y'], P['Ph6Z'], w, h, 1.0, -x - 2, -x + 4).fuse(
-        box(-x - 2, -x + 4, P['Ph6Y'] - w / 2, P['Ph6Y'] + w / 2, P['Ph6Z'], zs + 0.01))
-    return [usb, ph6, led_hole()] + slider_cuts()
+    return yz_rect(P['Ph6Y'], P['Ph6Z'], w, h, 1.0, -P['CaseX'] - 2, -P['CaseX'] + 4)
+
+
+def led_slit():
+    """Slit through the front shell wall in front of the charge LED's lens, from the seam up to the board."""
+    (_, ly), wy = P['LedXY'], P['LedSlit']
+    return box(P['CaseX'] - P['Wall'] - 0.3, P['CaseX'] + 1, ly - wy / 2, ly + wy / 2, P['SeamZ'] - 1, -P['PcbT'])
 
 
 def side_openings():
-    """(side, y0, y1) of each opening in a long side of the rear cover: +1 right (USB-C side), -1 left."""
+    """(side, y0, y1) of each opening in a long side, and of the switch cover's channel: +1 right (USB-C side), -1 left."""
     g = slider_geom()
-    (_, ly), (wy, _) = P['LedXY'], P['LedHole']
-    return [(1, P['UsbY'] - P['UsbWH'][0] / 2, P['UsbY'] + P['UsbWH'][0] / 2), (1, ly - wy / 2, ly + wy / 2),
-            (1, g['ya'] - g['wl'] / 2, g['ya'] + g['wl'] / 2),
-            (-1, P['Ph6Y'] - P['Ph6WH'][0] / 2, P['Ph6Y'] + P['Ph6WH'][0] / 2)]
+    half = g['fl'] / 2 + P['ActTravel'] / 2 + g['c']
+    (_, ly), wy = P['LedXY'], P['LedSlit']
+    uw, pw = P['UsbWH'][0] / 2, P['Ph6WH'][0] / 2
+    return [(1, P['UsbY'] - uw, P['UsbY'] + uw), (1, ly - wy / 2, ly + wy / 2), (1, g['ya'] - half, g['ya'] + half),
+            (-1, P['Ph6Y'] - pw, P['Ph6Y'] + pw)]
+
+
+def lip_runs():
+    """(side, y0, y1) of each run of the rear cover's lip along the long sides. It stops LipGap short of each opening;
+    runs under 2 mm are left out."""
+    out = []
+    for sx in (-1, 1):
+        runs = [(P['CaseR'] + 0.3, P['CaseY1'] - P['CaseR'] - 0.3)]
+        for side, oy0, oy1 in side_openings():
+            if side == sx:
+                a, b = oy0 - P['LipGap'], oy1 + P['LipGap']
+                runs = [r for y0, y1 in runs for r in ((y0, min(y1, a)), (max(y0, b), y1)) if r[1] - r[0] >= 2.0]
+        out += [(sx, y0, y1) for y0, y1 in runs]
+    return out
 
 
 def lip_x(sx, a, b):
     xa, xb = sorted((sx * a, sx * b))
     return xa, xb
-
-
-def front_tabs():
-    """Where the lip stops for a side opening, the front shell fills its lip pocket down to the seam; over the switch
-    window it reaches on down to the window's top."""
-    x, w, lt, lh, lc, zs = P['CaseX'], P['Wall'], P['LipT'], P['LipH'], P['LipClear'], P['SeamZ']
-    g = slider_geom()
-    tabs = []
-    zp = zs + lh + lc + 0.01
-    win = (g['ya'] - g['wl'] / 2, g['ya'] + g['wl'] / 2)
-    for sx, y0, y1 in side_openings():
-        if (y0, y1) != win:
-            tabs.append(flared(*lip_x(sx, x - w, x - w + lt + lc + 0.3), y0, y1, zs, zp, zp, P['Draft']))
-    # the switch tab, its outside flush with the rear cover's below the seam and the front shell's above it
-    tab = flared(*lip_x(1, x - w, x + 1), win[0] + 0.1, win[1] - 0.1, g['gz1'] + g['c'], zp, zp, P['Draft'])
-    tabs.append(tab.common(case_outline(g['gz1'], zs, -1).fuse(case_outline(zs, zp + 0.01, 1))))
-    return tabs
-
-
-def led_hole():
-    """Pinhole in front of the charge LED: a notch in the top of the rear-cover wall, closed above by the front shell."""
-    (lx, ly), (wy, wz) = P['LedXY'], P['LedHole']
-    zs = P['SeamZ']
-    return box(P['CaseX'] - P['Wall'] - 0.3, P['CaseX'] + 1, ly - wy / 2, ly + wy / 2, zs - wz, zs)
 
 
 def slider_geom():
@@ -557,18 +587,19 @@ def slider_geom():
     wl = gl + t + 2 * c                           # window length
     fl = wl + 2 * m + t                           # flange covers the window at both ends of the travel
     fz1 = min(gz1 + m, -P['PcbT'] - 0.2)       # the flange stops short of the PCB back face
-    return dict(xi=xi, xf=xf, xw=xw, gz0=gz0, gz1=gz1, fz0=gz0 - m, fz1=fz1, ya=ya, wl=wl, fl=fl, c=c)
+    return dict(xi=xi, xf=xf, xw=xw, gz0=gz0, gz1=gz1, fz0=gz0 - m, fz1=fz1, ya=ya, wl=wl, fl=fl, c=c, roof=gz0 - c)
 
 
 def slider_cuts():
+    """The switch window, a notch in the front shell whose floor is the rear cover's edge, and the channel the cover's
+    flange slides in, 0.1 into the inner wall, in the front shell (above the seam) and the rear cover (below it)."""
     g = slider_geom()
     ya, c = g['ya'], g['c']
-    # clears the flange over its whole travel and opens up to the seam, so the drafted wall leaves it room
-    half = g['fl'] / 2 + P['ActTravel'] / 2 + c
-    chan = box(g['xi'] - 0.3, g['xw'], ya - half, ya + half, g['fz0'] - c, P['SeamZ'] + 0.01)
-    # the window opens up to the seam; a tab on the front shell fills it down to the grip
-    win = box(g['xw'] - 0.2, P['CaseX'] + 2, ya - g['wl'] / 2, ya + g['wl'] / 2, g['gz0'] - c, P['SeamZ'] + 0.01)
-    return [chan, win]
+    win = box(g['xw'] - 0.3, P['CaseX'] + 2, ya - g['wl'] / 2, ya + g['wl'] / 2, P['SeamZ'] - 1, g['gz1'] + c)
+    half = g['fl'] / 2 + P['ActTravel'] / 2 + c   # the flange over its whole travel
+    fchan = box(g['xi'] - 0.3, g['xw'] + 0.1, ya - half, ya + half, P['SeamZ'] - 1, g['fz1'] + c)
+    rchan = box(g['xi'] - 0.3, g['xw'] + 0.1, ya - half, ya + half, g['fz0'] - c, P['SeamZ'] + 1)
+    return win, fchan, rchan
 
 
 def build_slider():
@@ -772,10 +803,7 @@ def front_shell():
     wx, wy0, wy1 = P['ActiveW'] / 2 + m, ay0 - m, ay1 + m
     s = s.cut(flared(-wx, wx, wy0, wy1, plate_bottom - 1, zt + 1, plate_bottom, P['Draft']))
     c = P['WindowChamfer']
-    s = s.cut(prism_yz([(wy0 - c, zt + 0.01), (wy0 + 0.01, zt - c), (wy0 + 0.01, zt + 0.01)], -wx - 1, wx + 1))
-    s = s.cut(prism_yz([(wy1 + c, zt + 0.01), (wy1 - 0.01, zt - c), (wy1 - 0.01, zt + 0.01)], -wx - 1, wx + 1))
-    s = s.cut(prism_xz([(-wx - c, zt + 0.01), (-wx + 0.01, zt - c), (-wx + 0.01, zt + 0.01)], wy0 - 1, wy1 + 1))
-    s = s.cut(prism_xz([(wx + c, zt + 0.01), (wx - 0.01, zt - c), (wx - 0.01, zt + 0.01)], wy0 - 1, wy1 + 1))
+    s = s.cut(flared(-wx, wx, wy0, wy1, zt - c, zt + 0.01, zt - c, 45))
     # ribs beside the glass on the long walls, which the PCB rests on, and bosses at the screw holes
     adds = []
     rw, rt = P['RibW'], P['RibT']
@@ -785,7 +813,11 @@ def front_shell():
             adds.append(flared(xa, xb, ry - rt / 2, ry + rt / 2, 0.0, plate_bottom + 0.01, plate_bottom,
                                P['PostDraft']))
     for hx, hy in P['Holes']:
-        adds.append(post(hx, hy, P['BossD'], plate_bottom + 0.01, 0.0))
+        boss = post(hx, hy, P['BossD'], plate_bottom + 0.01, 0.0, side=1)
+        if hy < P['GlassY0']:
+            boss = boss.common(flared(hx - 5, hx + 5, hy - 5, P['GlassY0'] - 0.2, -1.0, plate_bottom + 1, 0.0,
+                                      P['PostDraft']))
+        adds.append(boss)
     s = s.fuse(adds).removeSplitter()
     for hx, hy in P['Holes']:
         s = s.cut(cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']))
@@ -796,12 +828,12 @@ def front_shell():
     # recess for the printed sticker above the window
     sx0, sy0, sx1, sy1, sr = P['Sticker']
     s = s.cut(rrect_prism(sx0, sy0, sx1, sy1, sr, zt - P['StickerT'][0], zt + 1))
-    # lip joint: the rear cover's lip rises inside the front shell wall along the long sides
+    # lip joint: the rear cover's lip rises inside the front shell wall, in runs along the long sides
     lt, lh, lc = P['LipT'], P['LipH'], P['LipClear']
-    for sx in (-1, 1):
-        s = s.cut(flared(*lip_x(sx, x - w - 0.1, x - w + lt + lc), P['CaseR'], y1 - P['CaseR'], zs - 1, zs + lh + lc,
-                         zs, -P['Draft']))
-    s = s.fuse(front_tabs())
+    for sx, ly0, ly1 in lip_runs():
+        s = s.cut(flared(*lip_x(sx, x - w - 0.1, x - w + lt + lc), ly0 - 0.3, ly1 + 0.3, zs - 1, zs + lh + lc, zs,
+                         -P['Draft']))
+    s = s.cut(side_cuts()[0])
     return s.removeSplitter()
 
 
@@ -811,18 +843,21 @@ def rear_cover():
     s = case_outline(zr, zs, -1)
     s = try_chamfer(s, edges_at_z(s, zr), P['BottomChamfer'], 'rear cover bottom')
     s = s.cut(inside(zr + fl, zs + 1, -1))
-    # lip along the long sides, stopping short of each side opening
-    lt, lh, gap = P['LipT'], P['LipH'], P['LipGap']
-    lips = []
-    for sx in (-1, 1):
-        lip = flared(*lip_x(sx, x - w, x - w + lt), P['CaseR'] + 0.3, y1 - P['CaseR'] - 0.3, zs - 0.01, zs + lh, zs,
-                     -P['Draft'])
-        for side, oy0, oy1 in side_openings():
-            if side == sx:
-                lip = lip.cut(box(*lip_x(sx, x - w - 1, x + 1), oy0 - gap, oy1 + gap, zs - 1, zs + lh + 1))
-        lips.append(lip)
-    # screw posts up to the PCB back
-    posts = [post(hx, hy, P['BossD'], zr + fl - 0.01, zs) for hx, hy in P['Screws']]
+    # lip along the long sides, in runs between the side openings
+    lt, lh = P['LipT'], P['LipH']
+    lips = [flared(*lip_x(sx, x - w, x - w + lt), ly0, ly1, zs - 0.01, zs + lh, zs, -P['Draft'])
+            for sx, ly0, ly1 in lip_runs()]
+    # screw posts up to the PCB back, thick round the counterbore and countersink. Below the seam they run out into
+    # the walls; above it they stand 0.2 clear of the front shell's walls
+    dl, du, step = P['PostD']
+    zc, zb = screw_head_z() + csk_depth() + step, -P['PcbT']
+    clear = drafted(-x + w + 0.2, y0 + w + 0.2, x - w - 0.2, y1 - w - 0.2, P['CaseR'] - w - 0.2, zs, zb + 0.01, 1).fuse(
+        box(-x, x, y0, y1, zr, zs))
+    ds = du + 2 * (zb - zs) * math.tan(math.radians(P['PostDraft']))     # one cone from the step up to the board
+    posts = []
+    for hx, hy in P['Screws']:
+        posts += [post(hx, hy, dl, zr + fl - 0.01, zc, side=-1), post(hx, hy, ds, zc - 0.01, zs, side=-1),
+                  post(hx, hy, du, zs, zb).common(clear)]
     # ribs beside the battery
     bw, by0, bl, bx = P['BatW'], P['BatY0'], P['BatL'], P['BatX']
     ribs = [flared(*sorted((bx + sx * (bw / 2 + 0.3), bx + sx * (bw / 2 + 1.3))), by0 - 0.3, by0 + bl + 0.3,
@@ -831,33 +866,44 @@ def rear_cover():
     tube = post(hx, hy, P['PinTubeOD'], zr + fl - 0.01, tube_top)
     s = s.fuse(lips + posts + ribs + [tube] + chambers()).removeSplitter()
     s = s.cut(keyhole_cuts()).removeSplitter()
-    # BOOT pin hole through the back and up the tube, with a lead-in, and the white icon round it
+    # BOOT pin hole through the back and up the tube, with a lead-in, and the icon round it
     s = s.cut(cyl(P['PinBoreD'], hx, hy, zr - 1, tube_top + 1))
     rk, rb = P['PinCskD'] / 2, P['PinBoreD'] / 2
     s = s.cut(Part.makeCone(rk + 0.3, rb, rk - rb + 0.3, V(hx, hy, zr - 0.3)))
     s = s.cut(reset_icon())
     # sound hole under the buzzer
     s = s.cut(cyl(P['SoundHoleD'], *P['BuzzerXY'], zr - 1, zr + fl + 1))
-    # screw holes with countersinks on the outside
+    # screw holes: a counterbore from the outside down to the head, then the countersink
+    zh, t = screw_head_z(), math.tan(math.radians(41))
+    rk, rc = P['CskD'] / 2, P['ScrewClearD'] / 2
     for hx, hy in P['Screws']:
-        s = s.cut(cyl(P['ScrewClearD'], hx, hy, zr - 1, zs + 1))
-        rk, rc = P['CskD'] / 2, P['ScrewClearD'] / 2
-        h = (rk - rc) / math.tan(math.radians(41))
-        s = s.cut(Part.makeCone(rk + 0.5 * math.tan(math.radians(41)), rc, h + 0.5, V(hx, hy, zr - 0.5)))
-    s = s.cut(side_cuts()).removeSplitter()
+        s = s.cut(cyl(P['ScrewClearD'], hx, hy, zr - 1, zb + 1))
+        s = s.cut(cyl(P['CboreD'], hx, hy, zr - 1, zh))
+        s = s.cut(Part.makeCone(rk + 0.01 * t, rc, csk_depth() + 0.01, V(hx, hy, zh - 0.01)))
+    s = s.cut(side_cuts()[1]).removeSplitter()
     return s
 
 
-def screw(hx, hy, zr=None, length=16.0):
-    zr = P['RearZ'] if zr is None else zr
-    dk, d = P['CskD'] - 0.2, 2.0
+def screw_head_z():
+    """Top of each screw head, in its counterbore."""
+    return P['ScrewTipZ'] - P['ScrewLen']
+
+
+def csk_depth():
+    return (P['CskD'] - P['ScrewClearD']) / 2 / math.tan(math.radians(41))
+
+
+def screw(hx, hy):
+    """0408LTFB: #4 x 1/2 in Torx flat head, self-tapping, its head in the counterbore."""
+    zh, L = screw_head_z(), P['ScrewLen']
+    dk, d = P['CskD'] - 0.2, P['ScrewD']
     k = (dk - d) / 2 / math.tan(math.radians(41))
-    head = Part.makeCone(dk / 2, d / 2, k, V(hx, hy, zr))
-    shank = cyl(d, hx, hy, zr + k - 0.01, zr + length - 0.5)
-    tip = Part.makeCone(d / 2, 0.3, 0.5, V(hx, hy, zr + length - 0.5))
+    head = Part.makeCone(dk / 2, d / 2, k, V(hx, hy, zh))
+    shank = cyl(d, hx, hy, zh + k - 0.01, zh + L - 1.0)
+    tip = Part.makeCone(d / 2, 0.4, 1.0, V(hx, hy, zh + L - 1.0))
     s = head.fuse([shank, tip])
-    rec = cyl(1.6, hx, hy, zr - 0.1, zr + 0.8).fuse(
-        [cyl(0.6, hx + 0.85 * math.cos(math.pi * i / 3), hy + 0.85 * math.sin(math.pi * i / 3), zr - 0.1, zr + 0.8)
+    rec = cyl(1.6, hx, hy, zh - 0.1, zh + 0.9).fuse(
+        [cyl(0.6, hx + 0.85 * math.cos(math.pi * i / 3), hy + 0.85 * math.sin(math.pi * i / 3), zh - 0.1, zh + 0.9)
          for i in range(6)])
     return s.cut(rec).removeSplitter()
 
@@ -1048,7 +1094,6 @@ def main():
     bat = battery()
     front = front_shell()
     rear = rear_cover()
-    icon = reset_icon()
     sticker_base, sticker_mark = sticker()
     tcover = tof_cover()
     ttape = tof_tape()
@@ -1057,7 +1102,7 @@ def main():
     screws = [screw(hx, hy) for hx, hy in P['Screws']]
     cupd = cups()
 
-    for label, s in [('front shell', front), ('rear cover', rear), ('rear icon', icon), ('switch cover', slider)]:
+    for label, s in [('front shell', front), ('rear cover', rear), ('switch cover', slider)]:
         check(label, s)
     print('CHECK case %.1f x %.1f x %.1f mm' % (2 * P['CaseX'], P['CaseY1'] - P['CaseY0'], P['TopZ'] - P['RearZ']))
     pcb_all = pcb.fuse([models] + list(proxies.values()))
@@ -1101,16 +1146,33 @@ def main():
               ay0 - m - gy0, gy1 - ay1 - m, overlap(stape, front), overlap(stape, g),
               overlap(stape, active.translated(V(0, 0, 0.1)))))
     print('CHECK front shell vs FPC: overlap %.3f mm3, %.2f apart' % (overlap(front, fpc), front.distToShape(fpc)[0]))
-    print('CHECK rear icon vs rear cover: overlap %.3f mm3, flush %s' % (
-        overlap(icon, rear), abs(icon.BoundBox.ZMin - rear.BoundBox.ZMin) < 1e-6))
-    pilots = Part.makeCompound([cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']) for hx, hy in P['Holes']])
+    icon = reset_icon()
+    print('CHECK BOOT icon: a %.1f deep recess in the rear face, %.3f mm3 of the rear cover left in it' % (
+        P['IconDepth'], overlap(icon, rear)))
+    zh = screw_head_z()
+    heads = Part.makeCompound([cyl(P['CskD'] - 0.2, hx, hy, P['RearZ'] - 1, zh) for hx, hy in P['Screws']])
+    print('CHECK screws: #4 x %.1f, heads %.2f into the rear face, %.2f into the front shell bosses (pilots %.1f past the '
+          'tips); %.3f mm3 of the rear cover over the heads; lower bosses %.2f from the glass' % (
+              P['ScrewLen'], zh - P['RearZ'], P['ScrewTipZ'], P['PilotDepth'] - P['ScrewTipZ'], overlap(heads, rear),
+              front.common(box(-19.2, -12.0, -FAR, P['GlassY0'], -FAR, P['TopZ'] - 1.0)).distToShape(g)[0]))
+    sg = slider_geom()
+    print('CHECK seam at z %.2f, the switch window\'s floor %.2f: front shell down to %.2f, rear cover side wall up to '
+          '%.2f; lip runs %s' % (P['SeamZ'], sg['roof'], front.optimalBoundingBox().ZMin,
+                                 rear.common(box(20.5, 22, -FAR, FAR, -FAR, FAR)).optimalBoundingBox().ZMax,
+                                 ', '.join('%+d %.1f-%.1f' % r for r in lip_runs())))
+    shells = Part.makeCompound([front, rear])
+    slide = max(overlap(slider.translated(V(0, -P['ActTravel'] * i / 4, 0)), shells) for i in range(5))
+    goes_in = max(overlap(slider.translated(V(0, -P['ActTravel'] * k, -dz)), front)
+                  for k in (0, 1) for dz in (0.3, 0.6, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0))
+    print('CHECK switch cover: over its %.1f travel it meets %.3f mm3 of the shells; on the board, at either detent, '
+          'it goes into the front shell meeting %.3f mm3' % (P['ActTravel'], slide, goes_in))
     print('CHECK sticker: %.1f x %.1f mm, overlap with the front shell %.3f mm3, top %.2f under the bezel face, '
           'recess %.2f above the screw pilots' % (sticker_base.BoundBox.XLength, sticker_base.BoundBox.YLength,
                                                  overlap(sticker_base, front), P['TopZ'] - sticker_base.BoundBox.ZMax,
                                                  P['TopZ'] - P['StickerT'][0] - P['PilotDepth']))
     (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
-    ray = box(lx, P['CaseX'] + 1, ly - 0.3, ly + 0.3, P['SeamZ'] - lh + 0.2, P['SeamZ'] - 0.2)
-    print('CHECK LED pinhole: a 0.6 ray from the lens to the outside meets %.3f mm3 of the case' % (
+    ray = box(lx, P['CaseX'] + 1, ly - 0.3, ly + 0.3, -P['PcbT'] - lh + 0.2, -P['PcbT'] - 0.2)
+    print('CHECK LED slit: a 0.6 ray from the lens to the outside meets %.3f mm3 of the case' % (
         overlap(ray, Part.makeCompound([front, rear]))))
     bz = cyl(P['SoundHoleD'], *P['BuzzerXY'], P['RearZ'] - 1, -P['PcbT'] - 2.0)
     print('CHECK sound hole: from outside up to the buzzer it meets %.3f mm3 of the case, battery %.3f, board parts %.3f; '
@@ -1162,10 +1224,9 @@ def main():
     ttap = add('Case', 'TofWindowTape', 'ToF window adhesive ring, 0.1', ttape)
     add('Screen', 'ScreenTape', 'Screen adhesive frame, 0.1', stape)
     add('Case', 'RearCover', 'Rear cover - print black', rear)
-    add('Case', 'RearIcon', 'Rear cover BOOT icon - print white', icon)
     add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
     for i, s in enumerate(screws, 1):
-        add('Case', 'Screw%d' % i, 'M2 x 16 flat head self-tapping %d' % i, s)
+        add('Case', 'Screw%d' % i, '#4 x 1/2 in Torx flat head self-tapping (0408LTFB) %d' % i, s)
     for k, cup in cupd.items():
         add('Cups', 'Cup' + k, 'Suction cup %s, %s (proxy)' % ({'L': 'lower', 'U': 'upper'}[k], P['Cup']), cup)
     sheet = doc.addObject('Spreadsheet::Sheet', 'Parameters')
@@ -1174,12 +1235,11 @@ def main():
         sheet.set('A%d' % i, k); sheet.set('B%d' % i, str(v)); sheet.set('C%d' % i, note)
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
-    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, icon, slider]
+    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, slider]
                       + screws
                       + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
     sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
-    for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Rear-Cover-White', icon),
-                    ('Switch-Cover-Blue', slider)]:
+    for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Switch-Cover-Blue', slider)]:
         s.exportStep(os.path.join(PARTS, name + '.step'))
         mesh(s, os.path.join(PARTS, name + '.stl'), 0.02)
     import Import                                         # two named bodies: the window and its adhesive ring
@@ -1190,8 +1250,7 @@ def main():
            'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
            'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
            'tof_tape': (ttape, (0.93, 0.72, 0.25)), 'screen_tape': (stape, (0.93, 0.72, 0.25)),
-           'rear': (rear, BLACK),
-           'rear_icon': (icon, WHITE), 'slider': (slider, BLUE),
+           'rear': (rear, BLACK), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),
            'cups': (Part.makeCompound(list(cupd.values())), CUP),
            'proxies': (Part.makeCompound(list(proxies.values())), (0.35, 0.35, 0.38))}
