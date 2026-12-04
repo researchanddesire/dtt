@@ -65,6 +65,7 @@ STD = {
     'FPC21': ('Connector_FFC-FPC', 'TE_2-1734839-1_1x21-1MP_P0.5mm_Horizontal'),
     'TACT': ('Button_Switch_SMD', 'SW_Push_1P1T_XKB_TS-1187A'),
     'LEDSIDE': ('LED_SMD', 'LED_Kingbright_KPA-3010_3x2x1mm'),
+    'BUZ9': ('Buzzer_Beeper', 'Buzzer_Murata_PKMCS0909E'),
 }
 
 
@@ -171,11 +172,13 @@ PLACE = {'J1': (34.0, 36.0, 270, 'B'),
     'C6': (27.0, 46.6, 0, 'B'),
     'R8': (30.5, 47.0, 0, 'B'),
     'R9': (30.5, 48.3, 0, 'B'),
-    'U4': (19.0, 13.0, 0, 'B'),
+    'U4': (18.5, 13.0, 0, 'B'),   # 0.5 left of centre, so the buzzer fits on its right
     'C7': (33.0, 9.0, 0, 'B'),
     'C8': (30.0, 9.0, 0, 'B'),
-    'R10': (30.0, 11.5, 0, 'B'),
-    'C9': (30.0, 13.0, 0, 'B'),
+    # EN pull-up and cap right of C7, out of the buzzer's way
+    'R10': (36.4, 9.4, 0, 'B'),
+    'C9': (36.4, 7.9, 0, 'B'),
+    'LS1': (33.05, 15.4, 90, 'B'),   # buzzer, upper right of the back, beside the module
     'R11': (6.5, 13.0, 90, 'B'),
     'SW2': (5.0, 21.5, 90, 'B'),
     'TP1': (2.5, 9.5, 0, 'B'),
@@ -278,7 +281,7 @@ S3_NETS = {
     1: 'GND', 2: '+3V3', 3: 'EN', 4: 'VBAT_SENSE', 5: 'VBUS_SENSE', 6: 'CHG_N',
     7: 'TP_INT', 8: 'I2C_SDA', 9: 'I2C_SCL', 10: 'LCD_CS', 11: 'LCD_MOSI', 12: 'LCD_SCK',
     13: 'LCD_DC', 14: 'LCD_RST', 15: 'TP_RST', 16: 'TOF_XSHUT', 17: 'TOF_INT',
-    18: None, 19: 'USB_DN', 20: 'USB_DP', 21: 'LCD_BL', 47: 'IMU_INT1', 48: 'MAG_DRDY',
+    18: 'BUZ_A', 41: 'BUZ_B', 19: 'USB_DN', 20: 'USB_DP', 21: 'LCD_BL', 47: 'IMU_INT1', 48: 'MAG_DRDY',
     38: 'OUT1_EN', 39: 'OUT2_EN', 40: 'LCD_TE', 0: 'BOOT', 43: 'UART_TX', 44: 'UART_RX',
 }
 S3_PINS = [(1, 'GND'), (2, '3V3'), (3, 'EN'), (4, 'IO4'), (5, 'IO5'), (6, 'IO6'), (7, 'IO7'),
@@ -331,6 +334,9 @@ part('Q2', 'AO3400', 'SOT23', 'C2938367', U, [
 two('R13', '100k', 'R0402', 'C25741', U, 'LCD_BL', 'GND')
 two('R14', '4.7k', 'R0402', 'C25900', U, '+3V3', 'I2C_SDA')
 two('R15', '4.7k', 'R0402', 'C25900', U, '+3V3', 'I2C_SCL')
+# Piezo buzzer on the back, upper right, driven push-pull straight from two GPIOs
+# (one LEDC output and its inverse), so it sees 6.6 V peak to peak.
+part('LS1', 'PKMCS0909E4000-R1', 'BUZ9', 'C910763', U, [('1', '1', 'BUZ_A'), ('2', '2', 'BUZ_B')])
 # VL53L4CD, front face, centred below the screen
 part('U5', 'VL53L4CD', 'ST_VL53L4CD_LGA-12_4.4x2.4mm', 'C3178291', U, [
     ('1', 'AVDDVCSEL', '+3V3'), ('2', 'AVSSVCSEL', 'GND'), ('3', 'GND', 'GND'),

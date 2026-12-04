@@ -20,9 +20,9 @@ same model is printed now and can be injection moulded later.
 | --- | --- | --- |
 | ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | ![LED](images/Detail-Charge-LED.png) |
 
-| Sticker | ToF window | Screen ribbon through the board |
-| --- | --- | --- |
-| ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
+| Sticker | ToF window | Through the ToF window | Screen ribbon through the board |
+| --- | --- | --- | --- |
+| ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![ToF section](images/Section-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
 
 | Back | With its cups | From the side | Through the lower keyhole |
 | --- | --- | --- | --- |
@@ -30,8 +30,10 @@ same model is printed now and can be injection moulded later.
 
 ## How it goes together
 
-- The glass sits on a 0.5 mm foam gasket under the front shell bezel. The
-  board screws up to the front shell with four M2 x 16 flat-head screws
+- The glass sits on a 0.5 mm foam gasket and is bonded to the bezel by a
+  0.1 mm die-cut adhesive frame, so spit can't seep in round it. Three thin
+  ribs on each long wall of the front shell locate the glass, and the board
+  rests on their tips. The board screws up to the front shell with four M2 x 16 flat-head screws
   through the rear cover, countersunk flush.
 - A 36.9 x 7.7 mm PET sticker with the R+D mark sits in a 0.3 mm recess
   across the top of the bezel. `parts/Sticker.svg` has its artwork and cut
@@ -48,9 +50,15 @@ same model is printed now and can be injection moulded later.
 - The battery lies behind USB-C and the module, on two ribs in the rear
   cover, between the two keyholes. Its leads leave the lower end and rise
   over the lower keyhole's roof to J2.
-- The ToF looks out through a pill-shaped window centred at the bottom of the
+- The ToF looks out through a pill-shaped opening centred at the bottom of the
   bezel. Its walls open outward, so the bezel stays clear of the sensor's 18°
-  field out to about 26° off axis.
+  field out to about 26° off axis. Behind it a 0.5 mm IR-clear PMMA window,
+  bonded into a seat under the bezel with a 0.1 mm adhesive ring, keeps spit
+  off the sensor. It is 0.3 mm above the sensor, inside ST's 0.6 mm limit for
+  a window with no gasket (AN5231). Firmware runs ST's crosstalk calibration
+  with the window in place.
+- The piezo buzzer on the back of the board sounds through a 1.5 mm hole in
+  the back, which faces the wall, away from spit.
 - Two 3/4 in suction cups click into keyholes in the rear cover, one below
   the battery and one above it, on the centreline. Pressed on the wall they
   are flush with the ends of the case (0.2 mm inside). Push each
@@ -65,7 +73,8 @@ same model is printed now and can be injection moulded later.
 
 - Both shells part at the seam and pull straight out; the switch cover pulls
   sideways. Nothing is undercut.
-- Draft: 1° on the walls, 0.5° on posts, ribs, rims, lips and chamber walls.
+- Draft: 1° on the walls, 0.5° on posts, ribs, lips, the ToF window seat and
+  chamber walls.
 - USB-C, PH6, the switch window and the LED pinhole are notches open to the
   seam. Tabs on the front shell close them.
 - Left square for the toolmaker: holes (core pins), the keyhole slots and
@@ -94,6 +103,9 @@ python3 dfm_check.py --pull x parts/Switch-Cover-Blue.step
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug |
 | 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
 | 1 | Bezel sticker, 0.25 mm PET, cut to `parts/Sticker.svg` |
+| 1 | ToF window, 7 x 4 x 0.5 mm PMMA, R0.6 corners, over 87% transmission and under 1% haze at 940 nm (black IR-pass acrylic works) |
+| 1 | ToF window adhesive ring, 0.1 mm die-cut, 7 x 4 mm outside, 5.4 x 2.8 mm opening |
+| 1 | Screen adhesive frame, 0.1 mm die-cut, glass to bezel, outside the screen's active area |
 
 ## Source
 
@@ -120,5 +132,5 @@ python3 hardware/cad/dtt-v2/render_dtt_v2.py
   `DTT_CUP=S-17647` builds for the 1 1/8 in cup instead.
 - A clockwise twist (seen from the front) is held only by the clicks for the
   first 13°, since both cups then slide toward their entries.
-- Where the PCB rims join the long walls of the front shell they are 2.95 mm
-  thick. The toolmaker may want them cored against sink.
+- Check on the first print that the buzzer is loud enough through the back
+  hole, and the ToF's crosstalk with its window in place.

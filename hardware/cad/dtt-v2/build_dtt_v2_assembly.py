@@ -53,6 +53,13 @@ PARAMS = {
     'TofWinTaper': (20.0, 'design: window walls open outward, deg'),
     'TofApert': (1.3, 'estimate: emitter and receiver within 1.3 of the sensor centre, 0.3 radius'),
     'TofCone': (12.0, 'design: checked half-angle, the 18 deg field (9 deg half) plus 3 deg margin'),
+    'TofCover': ((7.0, 4.0, 0.5), 'design: IR-clear PMMA window over the sensor, L x W x T, bonded under a seat in '
+                 'the bezel so liquid on the face stays out. ST AN5231 rev 2: over 87% at 940 nm, haze under 1%, '
+                 'thinner is better'),
+    'TofCoverGap': (0.3, 'design: air gap from the sensor top to the window; AN5231 rev 2 asks under 0.6 for the '
+                    'VL53L4CD without a gasket'),
+    'TofCoverTape': (0.1, 'design: die-cut adhesive ring between the window and its seat'),
+    'TofSeat': ((0.3, 0.8, 0.1), 'design: seat under the bezel: pocket depth, wall round the pocket, gap round the window'),
     # battery: rev 4 uses a 702035 LiPo; a 502035 drops the case by 2 mm
     'BatT': (7.0, 'rev 4 battery 702035'), 'BatW': (20.0, 'rev 4 battery'), 'BatL': (35.0, 'rev 4 battery'),
     'BatX': (1.5, 'design: battery centre right of the board centre, clear of the PH6 connector J4 (body to X -8.8)'),
@@ -80,7 +87,10 @@ PARAMS = {
     'ScrewClearD': (2.4, 'design'), 'CskD': (4.4, 'design: 82 deg countersink for an M2 flat head'),
     'LipT': (0.85, 'design: rear cover lip inside the front shell wall'), 'LipH': (1.5, 'design'),
     'LipClear': (0.15, 'design'),
-    'RimW': (1.2, 'design: PCB rests on a rim beside the glass, X 18.05 to 19.25'),
+    'GlassRibs': ((9.0, 31.0, 53.0), 'design: ribs on each long wall of the front shell, Y, beside the glass; they '
+                  'locate it and the board rests on their tips'),
+    'RibW': (1.2, 'design: rib depth from the wall, to X 18.05, 0.05 off the glass'),
+    'RibT': (1.0, 'design: rib thickness, under 0.6 of the wall'),
     # side openings (device Y / Z)
     'LedXY': ((19.0, 36.25), 'board: D2, side-view charge LED on the back, lens at the board edge'),
     'LedBody': ((3.0, 2.0, 1.0), 'Kingbright KPA-3010: length along the edge, depth with the lens, height'),
@@ -92,6 +102,8 @@ PARAMS = {
     'Sw2Body': (5.1, 'TS-1187A'), 'Sw2H': (1.5, 'TS-1187A: board to plunger top'),
     'PinBoreD': (1.5, 'design: paperclip bore, prints about 1.2 as a vertical hole'),
     'PinCskD': (2.5, 'design: lead-in on the outer face'),
+    'BuzzerXY': ((14.05, 48.6), 'board: LS1, a 9 x 9 x 1.9 piezo on the board back, sound hole toward the rear cover'),
+    'SoundHoleD': (1.5, 'design: hole through the back under the buzzer; it faces the wall, away from drool'),
     'PinTubeOD': (3.4, 'design: guide tube up from the floor so the clip lands on the plunger'),
     'PinTubeGap': (1.0, 'design: tube top to the plunger'),
     'Sticker': ((-18.6, 55.8, 18.6, 63.8, 1.5), 'design: recess for the printed sticker on the bezel above the window, '
@@ -112,7 +124,7 @@ PARAMS = {
     'FlangeMargin': (0.9, 'design: flange past the window'),
     # suction cups: two keyholes in the rear cover, one below the battery and one above it. Each cup goes in through
     # a round entry hole and slides sideways into a click; the two slide opposite ways, so on the wall the case
-    # can't shift either way. The head slides in a chamber roofed over inside the cover, so the board stays enclosed.
+    # can't shift either way. The head slides in a chamber inside the cover; its roof has windows for the mould.
     # The cup's sizes and the keyhole's come from cup_params() below.
     'LeadRoom': (2.0, 'design: lower chamber to the battery, for its leads to rise over the roof'),
     'KeyTailW': (2.0, 'design: slot on from the click pocket to the chamber wall, narrower than the groove, so the roof '
@@ -320,7 +332,7 @@ def post(x, y, d, z_root, z_tip):
 
 def flared(x0, x1, y0, y1, z0, z1, zref, deg):
     """Box from z0 to z1, as drawn at zref; its sides move out by deg for each mm above zref and in below it
-    (a negative deg the other way). Ribs, rims, lips and tabs narrow toward their tips this way."""
+    (a negative deg the other way). Ribs, lips and tabs narrow toward their tips this way."""
     k = math.tan(math.radians(deg))
 
     def wire(z):
@@ -652,6 +664,38 @@ def tof_window(z0, z1):
     return Part.makeLoft([pill(za), pill(zb)], True)
 
 
+def tof_cover_z():
+    """Bottom and top of the ToF cover window."""
+    z0 = P['TofBody'][2] + P['TofCoverGap']
+    return z0, z0 + P['TofCover'][2]
+
+
+def tof_cover():
+    tx, ty = P['TofXY']
+    (L, W, _), (z0, z1) = P['TofCover'], tof_cover_z()
+    return rrect_prism(tx - L / 2, ty - W / 2, tx + L / 2, ty + W / 2, 0.6, z0, z1)
+
+
+def tof_seat(plate_bottom):
+    """The boss under the bezel the cover window is bonded into: (boss, pocket). The ToF opening goes on up through it
+    from the pocket's ceiling."""
+    tx, ty = P['TofXY']
+    (L, W, _), (_, z1) = P['TofCover'], tof_cover_z()
+    depth, wall, gap = P['TofSeat']
+    zc = z1 + P['TofCoverTape']                    # pocket ceiling
+    zb = zc - depth                                # seat bottom face
+    a, b = L / 2 + gap, W / 2 + gap
+    k = math.tan(math.radians(P['PostDraft']))
+    h = plate_bottom + 0.01 - zb
+
+    def ring(z, d):
+        return rounded_rect(tx - a - wall - d, ty - b - wall - d, tx + a + wall + d, ty + b + wall + d, 0.6 + wall + d,
+                            z).OuterWire
+    boss = Part.makeLoft([ring(zb, 0.0), ring(plate_bottom + 0.01, h * k)], True)
+    pocket = rrect_prism(tx - a, ty - b, tx + a, ty + b, 0.7, zb - 0.1, zc)
+    return boss, pocket
+
+
 def tof_cones(height=4.0):
     """The ToF emitter and receiver fields, as cones from the sensor top, for the clearance check."""
     tx, ty = P['TofXY']
@@ -679,20 +723,23 @@ def front_shell():
     s = s.cut(prism_yz([(wy1 + c, zt + 0.01), (wy1 - 0.01, zt - c), (wy1 - 0.01, zt + 0.01)], -wx - 1, wx + 1))
     s = s.cut(prism_xz([(-wx - c, zt + 0.01), (-wx + 0.01, zt - c), (-wx + 0.01, zt + 0.01)], wy0 - 1, wy1 + 1))
     s = s.cut(prism_xz([(wx + c, zt + 0.01), (wx - 0.01, zt - c), (wx - 0.01, zt + 0.01)], wy0 - 1, wy1 + 1))
-    # rims the PCB rests on, beside the glass along the long sides, and bosses at the screw holes
+    # ribs beside the glass on the long walls, which the PCB rests on, and bosses at the screw holes
     adds = []
-    rw = P['RimW']
+    rw, rt = P['RibW'], P['RibT']
     for sx in (-1, 1):
-        xa, xb = sorted((sx * (x - w + 0.01), sx * (x - w - rw)))
-        adds.append(flared(xa, xb, P['PcbY0'], P['PcbY0'] + P['PcbL'], 0.0, plate_bottom + 0.01, plate_bottom,
-                           P['PostDraft']))
+        xa, xb = sorted((sx * (x - w + 0.3), sx * (x - w - rw)))
+        for ry in P['GlassRibs']:
+            adds.append(flared(xa, xb, ry - rt / 2, ry + rt / 2, 0.0, plate_bottom + 0.01, plate_bottom,
+                               P['PostDraft']))
     for hx, hy in P['Holes']:
         adds.append(post(hx, hy, P['BossD'], plate_bottom + 0.01, 0.0))
     s = s.fuse(adds).removeSplitter()
     for hx, hy in P['Holes']:
         s = s.cut(cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']))
     # ToF window: a pill slot whose walls open outward, wide enough that the bezel never clips the field
-    s = s.cut(tof_window(plate_bottom, zt))
+    boss, pocket = tof_seat(plate_bottom)
+    s = s.fuse(boss).cut(pocket)
+    s = s.cut(tof_window(tof_cover_z()[1] + P['TofCoverTape'], zt))
     # recess for the printed sticker above the window
     sx0, sy0, sx1, sy1, sr = P['Sticker']
     s = s.cut(rrect_prism(sx0, sy0, sx1, sy1, sr, zt - P['StickerT'][0], zt + 1))
@@ -736,6 +783,8 @@ def rear_cover():
     rk, rb = P['PinCskD'] / 2, P['PinBoreD'] / 2
     s = s.cut(Part.makeCone(rk + 0.3, rb, rk - rb + 0.3, V(hx, hy, zr - 0.3)))
     s = s.cut(reset_icon())
+    # sound hole under the buzzer
+    s = s.cut(cyl(P['SoundHoleD'], *P['BuzzerXY'], zr - 1, zr + fl + 1))
     # screw holes with countersinks on the outside
     for hx, hy in P['Screws']:
         s = s.cut(cyl(P['ScrewClearD'], hx, hy, zr - 1, zs + 1))
@@ -948,6 +997,7 @@ def main():
     rear = rear_cover()
     icon = reset_icon()
     sticker_base, sticker_mark = sticker()
+    tcover = tof_cover()
     slider = build_slider()
     screws = [screw(hx, hy) for hx, hy in P['Screws']]
     cupd = cups()
@@ -966,6 +1016,10 @@ def main():
     cones = Part.makeCompound(tof_cones())
     print('CHECK ToF field (%.0f deg half-angle) vs front shell %.3f, glass %.3f mm3' % (
         P['TofCone'], overlap(cones, front), overlap(cones, g)))
+    print('CHECK ToF cover: %.1f x %.1f x %.1f, %.2f above the sensor, overlap front shell %.3f, board and parts %.3f, '
+          'FPC %.3f mm3; %.2f to the FPC' % (tcover.BoundBox.XLength, tcover.BoundBox.YLength, tcover.BoundBox.ZLength,
+                                            tcover.BoundBox.ZMin - P['TofBody'][2], overlap(tcover, front),
+                                            overlap(tcover, pcb_all), overlap(tcover, fpc), tcover.distToShape(fpc)[0]))
     print('CHECK rear icon vs rear cover: overlap %.3f mm3, flush %s' % (
         overlap(icon, rear), abs(icon.BoundBox.ZMin - rear.BoundBox.ZMin) < 1e-6))
     pilots = Part.makeCompound([cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']) for hx, hy in P['Holes']])
@@ -977,6 +1031,10 @@ def main():
     ray = box(lx, P['CaseX'] + 1, ly - 0.3, ly + 0.3, P['SeamZ'] - lh + 0.2, P['SeamZ'] - 0.2)
     print('CHECK LED pinhole: a 0.6 ray from the lens to the outside meets %.3f mm3 of the case' % (
         overlap(ray, Part.makeCompound([front, rear]))))
+    bz = cyl(P['SoundHoleD'], *P['BuzzerXY'], P['RearZ'] - 1, -P['PcbT'] - 2.0)
+    print('CHECK sound hole: from outside up to the buzzer it meets %.3f mm3 of the case, battery %.3f, board parts %.3f; '
+          '%.2f to the battery' % (overlap(bz, Part.makeCompound([front, rear])), overlap(bz, bat), overlap(bz, pcb_all),
+                                   bz.distToShape(bat)[0]))
     sx0, sy0, sx1, sy1 = P['FpcSlot']
     slot = box(sx0, sx1, sy0, sy1, -P['PcbT'], 0.0)
     print('CHECK FPC: %.3f mm3 in the board outside the slot, %.2f mm from the slot walls, %.3f mm3 into parts' % (
@@ -1019,6 +1077,7 @@ def main():
     add('Case', 'FrontShell', 'Front shell - print black', front)
     add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base)
     add('Case', 'StickerMark', 'Sticker R+D mark (print, for renders)', sticker_mark)
+    add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5, bonded in its seat', tcover)
     add('Case', 'RearCover', 'Rear cover - print black', rear)
     add('Case', 'RearIcon', 'Rear cover BOOT icon - print white', icon)
     add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
@@ -1032,7 +1091,7 @@ def main():
         sheet.set('A%d' % i, k); sheet.set('B%d' % i, str(v)); sheet.set('C%d' % i, note)
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
-    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, rear, icon, slider] + screws
+    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, rear, icon, slider] + screws
                       + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
     sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
     for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Rear-Cover-White', icon),
@@ -1042,7 +1101,7 @@ def main():
     # render meshes
     vis = {'pcb': (pcb, PCB), 'models': (models, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
            'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
-           'sticker_mark': (sticker_mark, BLUE),
+           'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.12, 0.04, 0.05)),
            'rear': (rear, BLACK),
            'rear_icon': (icon, WHITE), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),

@@ -1,7 +1,8 @@
 # DTT v2 PCB (rev 5)
 
 ESP32-S3 board for the DTT v2: 2.0 in touch screen, VL53L4CD time-of-flight
-sensor, LSM6DSO + LIS3MDL 9DOF IMU, side PH6 accessory port and a charge LED.
+sensor, LSM6DSO + LIS3MDL 9DOF IMU, side PH6 accessory port, a charge LED and
+a piezo buzzer.
 No button or headphone jack. 38 x 66 mm (rev 4 is 44 x 92 mm) with four M2
 case-screw holes. LCSC numbers on every part except the screen connector and
 the PH6 header. The [case](../../../cad/dtt-v2/) is built around it.
@@ -40,6 +41,16 @@ D2, a side-view red LED (Kingbright KPA-3010EC) at the right edge just above
 USB-C, shines through the case wall while the TP4054 charges: +3V3, 1k, D2,
 CHRG. It is off when the battery is full or USB is out.
 
+## Buzzer
+
+LS1, a Murata PKMCS0909E4000-R1 piezo (9 x 9 x 1.9 mm, C910763), sits on the
+back at the upper right, beside the module. The module is 0.5 mm left of
+centre to make room. GPIO18 (BUZ_A) and GPIO41 (BUZ_B) drive it push-pull
+with no other parts: one LEDC output and the same signal inverted, so it
+sees 6.6 V peak to peak, twice what one pin gives. It plays any tone and is
+loudest near 4 kHz (65 dB at 10 cm from 3 V). It sounds through a hole in
+the back of the case.
+
 ## I2C addresses
 
 Touch 0x15, ToF 0x29, IMU 0x6A, magnetometer 0x1C.
@@ -75,3 +86,4 @@ module's schematic:
 - The FPC slot assumes a tail 11 to 13 mm wide that reaches J3; check both on
   the sample.
 - D2 has little LCSC stock; any 3.0 x 1.0 mm side-view LED on the same pads fits.
+- LS1 is a JLCPCB extended part; check its stock before ordering.

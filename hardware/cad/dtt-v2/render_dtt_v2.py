@@ -14,7 +14,7 @@ BUILD = os.path.join(HERE, 'build')
 IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
-CASE = ['front', 'sticker', 'sticker_mark', 'rear', 'rear_icon', 'slider']
+CASE = ['front', 'sticker', 'sticker_mark', 'tof_window', 'rear', 'rear_icon', 'slider']
 INSIDE = ['pcb', 'models', 'proxies', 'glass', 'active', 'fpc', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 
@@ -47,7 +47,7 @@ def main():
         scene('DTT-v2-Side-PH6.png', CASE + INSIDE, rear34_l),
         scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
-              offsets={'front': (0, 0, 26), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
+              offsets={'front': (0, 0, 26), 'sticker': (0, 0, 32), 'sticker_mark': (0, 0, 32), 'tof_window': (0, 0, 20), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
                        'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (14, 0, -13)}),
         scene('DTT-v2-Switch-Side.png', CASE + INSIDE,
               {'dir': [-1.0, -0.3, -0.4], 'up': UP_Y, 'center': [21, 16, -4], 'zoom': 3.2}, (1000, 800)),
@@ -60,6 +60,9 @@ def main():
               {'dir': [-0.3, 0.45, -1.0], 'up': UP_Y, 'center': [0, 0.3, 3.0], 'zoom': 4.5}, (900, 700)),
         scene('Section-FPC.png', CASE + INSIDE,
               {'dir': [-1.0, -0.05, -0.12], 'up': UP_Y, 'center': [0, 4.0, -0.5], 'zoom': 4.0}, (1000, 900),
+              prefix='secx_'),
+        scene('Section-ToF-Window.png', CASE + INSIDE,
+              {'dir': [-1.0, -0.1, -0.15], 'up': UP_Y, 'center': [0, 1.0, 1.0], 'zoom': 8.0}, (1000, 800),
               prefix='secx_'),
         scene('Detail-Sticker.png', CASE + ['glass', 'active'],
               {'dir': [0.25, 0.4, -1.0], 'up': UP_Y, 'center': [-11, 59.5, 3.5], 'zoom': 2.6}, (1000, 800)),
