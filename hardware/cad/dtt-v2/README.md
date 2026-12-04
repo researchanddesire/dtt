@@ -148,10 +148,10 @@ Peel the window's liner and press it into its seat before the board goes in.
 
 `build_dtt_v2_assembly.py` builds everything in FreeCAD from
 `parts/DTT-v2-Board.step` (the KiCad export). Every dimension and its basis is
-in `PARAMS`. It writes `DTT-v2.FCStd` (one group per subassembly plus a
-parameter sheet), `DTT-v2.step`, `parts/` and the checks: no interference
-anywhere, and each cup goes in freely and holds the case up, down,
-sideways and off the wall.
+in `PARAMS`. It writes `DTT-v2.FCStd` (one group per subassembly, in the
+render colours, plus a parameter sheet), `DTT-v2.step`, `parts/` and the
+checks: no interference anywhere, and each cup goes in freely and holds the
+case up, down, sideways and off the wall.
 `render_dtt_v2.py` then makes the images, and `draw_dtt_v2_parts.py` the
 window and adhesive drawing (it needs Chrome or Chromium).
 

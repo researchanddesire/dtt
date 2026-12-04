@@ -1085,6 +1085,39 @@ def cup_checks(rear, cupd, parts):
     print('CHECK chambers to the screw posts: %.2f mm' % Part.makeCompound(ch).distToShape(posts)[0])
 
 
+def gui_colours(path, colours, bb):
+    """Add the GuiDocument.xml that a FreeCAD file saved without the GUI lacks: each body in its render
+    colour, the origins hidden, and an isometric view of the whole device."""
+    import zipfile
+    from xml.sax.saxutils import quoteattr
+
+    def prop(name, kind, body):
+        return '<Property name="%s" type="%s">%s</Property>' % (name, kind, body)
+
+    vps = []
+    for name, col in colours.items():
+        props = [prop('Visibility', 'App::PropertyBool', '<Bool value="%s"/>' % ('false' if col == 'hidden' else 'true'))]
+        if col not in (None, 'hidden'):
+            r, g, b = (int(round(v * 255)) for v in col)
+            props.append(prop('ShapeColor', 'App::PropertyColor', '<PropertyColor value="%d"/>' % ((r << 24) | (g << 16) | (b << 8))))
+        vps.append('<ViewProvider name="%s" expanded="0"><Properties Count="%d" TransientCount="0">%s</Properties></ViewProvider>'
+                   % (name, len(props), ''.join(props)))
+    # FreeCAD's isometric camera: quaternion (0.424708, 0.17592, 0.339851, 0.820473), looking from (1, -1, 1)
+    c, d = bb.Center, bb.DiagonalLength
+    dist = 2 * d
+    pos = [c[i] + dist * v / math.sqrt(3) for i, v in enumerate((1, -1, 1))]
+    cam = ('#Inventor V2.1 ascii\n\n\nOrthographicCamera {\n  viewportMapping ADJUST_CAMERA\n'
+           '  position %.4f %.4f %.4f\n  orientation 0.742885 0.307711 0.594456  1.21712\n'
+           '  nearDistance %.4f\n  farDistance %.4f\n  aspectRatio 1\n  focalDistance %.4f\n  height %.4f\n\n}\n'
+           % (pos[0], pos[1], pos[2], dist - d, dist + d, dist, 1.1 * d))
+    xml = ("<?xml version='1.0' encoding='utf-8'?>\n<Document SchemaVersion=\"1\" HasExpansion=\"0\">\n"
+           '<ViewProviderData Count="%d">%s</ViewProviderData>\n<Camera settings=%s/>\n</Document>\n'
+           % (len(vps), ''.join(vps), quoteattr(cam, {'\n': '&#10;'})))
+    with zipfile.ZipFile(path, 'a', zipfile.ZIP_DEFLATED) as z:
+        if 'GuiDocument.xml' not in z.namelist():
+            z.writestr('GuiDocument.xml', xml)
+
+
 def main():
     os.makedirs(PARTS, exist_ok=True)
     os.makedirs(BUILD, exist_ok=True)
@@ -1199,42 +1232,49 @@ def main():
     doc = App.newDocument('DTT_v2')
     groups = {}
 
-    def add(group, name, label, shape):
+    colours = {}
+
+    def add(group, name, label, shape, colour):
         if group not in groups:
             groups[group] = doc.addObject('App::Part', group)
             groups[group].Label = group
+            colours[groups[group].Name] = None
+            for f in [groups[group].Origin] + groups[group].Origin.OriginFeatures:
+                colours[f.Name] = 'hidden'
         o = doc.addObject('Part::Feature', name)
         o.Label = label
         o.Shape = shape
         groups[group].addObject(o)
+        colours[o.Name] = colour
         return o
 
-    add('Board', 'Pcb', 'PCB (KiCad export)', pcb)
-    add('Board', 'Components', 'Components (KiCad models)', models)
+    add('Board', 'Pcb', 'PCB (KiCad export)', pcb, PCB)
+    add('Board', 'Components', 'Components (KiCad models)', models, METAL)
     for name, s in proxies.items():
-        add('Board', 'Proxy_' + name.split()[0], name + ' (proxy)', s)
-    add('Screen', 'Glass', 'Touch panel glass', g)
-    add('Screen', 'Active', 'Active area', active)
-    add('Screen', 'Fpc', 'Screen FPC', fpc)
-    add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat)
-    add('Case', 'FrontShell', 'Front shell - print black', front)
-    add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base)
-    add('Case', 'StickerMark', 'Sticker R+D mark (print, for renders)', sticker_mark)
-    twin = add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5', tcover)
-    ttap = add('Case', 'TofWindowTape', 'ToF window adhesive ring, 0.1', ttape)
-    add('Screen', 'ScreenTape', 'Screen adhesive frame, 0.1', stape)
-    add('Case', 'RearCover', 'Rear cover - print black', rear)
-    add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
+        add('Board', 'Proxy_' + name.split()[0], name + ' (proxy)', s, (0.35, 0.35, 0.38))
+    add('Screen', 'Glass', 'Touch panel glass', g, GLASS)
+    add('Screen', 'Active', 'Active area', active, SCREEN)
+    add('Screen', 'Fpc', 'Screen FPC', fpc, (0.85, 0.6, 0.2))
+    add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat, BATTERY)
+    add('Case', 'FrontShell', 'Front shell - print black', front, BLACK)
+    add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base, (0.09, 0.09, 0.10))
+    add('Case', 'StickerMark', 'Sticker R+D mark (print, for renders)', sticker_mark, BLUE)
+    twin = add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5', tcover, (0.10, 0.14, 0.18))
+    ttap = add('Case', 'TofWindowTape', 'ToF window adhesive ring, 0.1', ttape, (0.93, 0.72, 0.25))
+    add('Screen', 'ScreenTape', 'Screen adhesive frame, 0.1', stape, (0.93, 0.72, 0.25))
+    add('Case', 'RearCover', 'Rear cover - print black', rear, BLACK)
+    add('Case', 'SwitchCover', 'Switch cover - print blue', slider, BLUE)
     for i, s in enumerate(screws, 1):
-        add('Case', 'Screw%d' % i, '#4 x 1/2 in Torx flat head self-tapping (0408LTFB) %d' % i, s)
+        add('Case', 'Screw%d' % i, '#4 x 1/2 in Torx flat head self-tapping (0408LTFB) %d' % i, s, (0.55, 0.55, 0.58))
     for k, cup in cupd.items():
-        add('Cups', 'Cup' + k, 'Suction cup %s, %s (proxy)' % ({'L': 'lower', 'U': 'upper'}[k], P['Cup']), cup)
+        add('Cups', 'Cup' + k, 'Suction cup %s, %s (proxy)' % ({'L': 'lower', 'U': 'upper'}[k], P['Cup']), cup, CUP)
     sheet = doc.addObject('Spreadsheet::Sheet', 'Parameters')
     sheet.set('A1', 'Parameter'); sheet.set('B1', 'Value'); sheet.set('C1', 'Basis')
     for i, (k, (v, note)) in enumerate(PARAMS.items(), 2):
         sheet.set('A%d' % i, k); sheet.set('B%d' % i, str(v)); sheet.set('C%d' % i, note)
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
+    gui_colours(os.path.join(HERE, 'DTT-v2.FCStd'), colours, Part.makeCompound([front, rear] + list(cupd.values())).BoundBox)
     Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, slider]
                       + screws
                       + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
