@@ -19,27 +19,27 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 | --- | --- | --- |
 | ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | ![LED](images/Detail-Charge-LED.png) |
 
-| ToF window | Screen ribbon through the board | |
+| R+D emblem | ToF window | Screen ribbon through the board |
 | --- | --- | --- |
-| ![ToF](images/Detail-ToF-Window.png) | ![FPC](images/Section-FPC.png) | |
+| ![Emblem](images/Detail-Emblem.png) | ![ToF](images/Detail-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
 
-| Back | With its cups | Through the lower keyhole |
-| --- | --- | --- |
-| ![Back](images/DTT-v2-Back.png) | ![Cups](images/DTT-v2-Rear-Cups.png) | ![Keyhole](images/Section-Keyhole.png) |
+| Back | With its cups | From the side | Through the lower keyhole |
+| --- | --- | --- | --- |
+| ![Back](images/DTT-v2-Back.png) | ![Cups](images/DTT-v2-Rear-Cups.png) | ![Side](images/DTT-v2-Side-Cups.png) | ![Keyhole](images/Section-Keyhole.png) |
 
 ## How it goes together
 
 - The glass sits on a 0.5 mm foam gasket under the front shell bezel. The
-  board screws up to the front shell with four M2 flat-head screws: two
-  M2 x 16 through the rear cover at the bottom-left and top-right corners,
-  countersunk flush, and two M2 x 10 inside the keyhole pockets, driven
-  through the entry holes and flush with the pocket ceiling.
+  board screws up to the front shell with four M2 x 16 flat-head screws
+  through the rear cover, countersunk flush.
+- The R+D emblem is engraved 0.6 mm into the top-left of the bezel and
+  filled blue.
 - The seam is at the back of the PCB, so USB-C, the PH6 port and the switch
   window are all in the rear cover.
 - The screen's FPC goes down through a slot in the board just below the glass
   to its connector on the back.
-- A red LED at the board edge, just above USB-C, shines through a white window
-  in the side wall while the battery charges.
+- A red LED at the board edge, just above USB-C, shines through a 1 mm
+  pinhole at the seam while the battery charges.
 - BOOT is only for recovering from a bad firmware: push a paperclip into the
   hole in the white arrow on the back and switch on while holding it. A tube
   inside guides the clip onto the button.
@@ -49,8 +49,9 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 - The ToF looks out through a pill-shaped window centred at the bottom of the
   bezel. Its walls open outward, so the bezel stays clear of the sensor's 18°
   field out to about 26° off axis.
-- Two suction cups click into keyholes in the rear cover, one below the
-  battery and one above it, both within 0.7 mm of the centreline. Push each
+- Two 3/4 in suction cups click into keyholes in the rear cover, one below
+  the battery and one above it, on the centreline. Pressed on the wall they
+  stay 2.4 mm inside each end of the case. Push each
   head through its round hole and slide the cup sideways until it clicks:
   the lower one slides left, the upper one right (seen from the back), so on
   the wall the case can't shift either way. Each head slides in a chamber
@@ -60,18 +61,17 @@ with a blue switch cover, and two suction cups that click into the rear cover.
 
 | Part | File | Colour | Orientation |
 | --- | --- | --- | --- |
-| Front shell | `parts/Front-Shell-Black.stl` | black | bezel face down |
-| Rear cover | `parts/Rear-Cover-Black.stl` + `parts/Rear-Cover-White.stl` (BOOT icon, LED window) as one object | black + white | outer face down |
+| Front shell | `parts/Front-Shell-Black.stl` + `parts/Front-Shell-Blue.stl` (emblem) as one object | black + blue | bezel face down |
+| Rear cover | `parts/Rear-Cover-Black.stl` + `parts/Rear-Cover-White.stl` (BOOT icon) as one object | black + white | outer face down |
 | Switch cover | `parts/Switch-Cover-Blue.stl` | blue | flange face down |
 
 ## Hardware
 
 | Qty | Part |
 | --- | --- |
-| 2 | M2 x 16 flat head self-tapping screw |
-| 2 | M2 x 10 flat head self-tapping screw |
+| 4 | M2 x 16 flat head self-tapping screw |
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug |
-| 2 | Suction cup, Uline S-17648 (1 3/4 in, 44 mm), 15 mm head on an 8.5 mm neck |
+| 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
 
 ## Source
 
@@ -93,7 +93,8 @@ python3 hardware/cad/dtt-v2/render_dtt_v2.py
 - Panel glass outline (36 x 52 mm) and the FPC's exit, width and length are
   assumed until a sample arrives.
 - The screws reach 2.5 mm into the front shell bosses. Check they hold.
-- No logo inlay yet.
-- The cups reach about 12 mm past each end of the case.
+- The 3/4 in cup's head and neck are scaled from the 1 3/4 in cup by Uline's
+  nub sizes. Measure a sample before the keyholes are final.
+  `DTT_CUP=S-17647` builds for the 1 1/8 in cup instead.
 - A clockwise twist (seen from the front) is held only by the clicks for the
-  first 12°, since both cups then slide toward their entries.
+  first 13°, since both cups then slide toward their entries.

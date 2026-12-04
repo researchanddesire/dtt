@@ -15,6 +15,7 @@ in parts/DTT-v2-Board.step and the part positions below, which match build_dtt_v
 """
 import math
 import os
+import re
 import sys
 import json
 
@@ -24,6 +25,7 @@ import Part
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARTS = os.path.join(HERE, 'parts')
 BUILD = os.path.join(HERE, 'build')
+LOGO = os.path.join(PARTS, 'RD-Logo.svg')
 BOARD_STEP = os.environ.get('DTT_BOARD_STEP', os.path.join(PARTS, 'DTT-v2-Board.step'))
 V = App.Vector
 FAR = 400.0
@@ -35,10 +37,8 @@ PARAMS = {
     'PcbR': (3.0, 'board corners'),
     'FpcSlot': ((-7.0, 2.9, 7.0, 4.1), 'board: slot the screen FPC passes through, just below the glass'),
     'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: M2 case-screw holes, 2.2 mm'),
-    'Screws': ([(-16.0, 2.5), (16.0, 61.5)], 'design: M2 x 16 through the rear face at two diagonal corners. The '
-               'keyhole entries take the other two, where a shorter screw sits inside the pocket'),
-    'PocketScrewL': (10.0, 'design: M2 x 10 flat head, head flush in the chamber ceiling, driven through the entry hole'),
-    'PocketCollar': ((6.4, 1.4), 'design: boss on the roof round the pocket screw, deep enough for its countersink'),
+    'Screws': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)],
+               'design: M2 x 16 flat head through the rear face at all four holes, clear of the keyholes'),
     # screen: bare 2.0 in 240x320 IPS panel with CST816D touch; glass outline assumed until a sample is measured
     'GlassW': (36.0, 'assumed'), 'GlassL': (52.0, 'assumed'), 'GlassT': (2.3, 'assumed: LCD 1.3 + touch glass 1.0'),
     'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC goes down through the board slot below it'),
@@ -56,13 +56,13 @@ PARAMS = {
     # battery: rev 4 uses a 702035 LiPo; a 502035 drops the case by 2 mm
     'BatT': (7.0, 'rev 4 battery 702035'), 'BatW': (20.0, 'rev 4 battery'), 'BatL': (35.0, 'rev 4 battery'),
     'BatX': (1.5, 'design: battery centre right of the board centre, clear of the PH6 connector J4 (body to X -8.8)'),
-    'BatY0': (14.8, 'design: lower keyhole chamber + its wall + 2.0 for the leads to rise over its roof'),
+    'BatY0': (14.8, 'design: battery bottom end; the keyhole clicks are placed from it'),
     'BatZ': (-5.0, 'design: battery front face, behind the ESP32 module and the USB-C shell'),
     # case
     'Wall': (1.75, 'design: 0.25 beside the board'),
     'CaseX': (21.0, 'design: half width = board 19 + 0.25 + wall'),
-    'CaseY0': (-5.75, 'design: bottom end face, 0.2 past the lower keyhole chamber'),
-    'CaseY1': (68.65, 'design: top end face, 0.2 past the upper keyhole chamber'),
+    'CaseY0': (-5.75, 'design: bottom end face. The board needs only -4.0; the cups hide behind the case either way'),
+    'CaseY1': (68.65, 'design: top end face. The board needs only 66.0'),
     'CaseR': (4.0, 'design: plan corners, board R3 + 1'),
     'TopZ': (3.9, 'design: bezel top, 1.0 mm plate over the glass with 0.1 clearance'),
     'TopFillet': (1.2, 'design: same round as the rev 4 enclosed case'),
@@ -73,7 +73,7 @@ PARAMS = {
     'WindowMargin': (0.4, 'design: bezel opening past the active area'),
     'WindowChamfer': (0.6, 'design: 45 deg on the bezel opening'),
     'BossD': (4.6, 'design: screw bosses in the front shell and posts in the rear cover'),
-    'PilotD': (1.6, 'design: M2 self-tapping pilot'), 'PilotDepth': (3.5, 'design: leaves 0.4 under the top'),
+    'PilotD': (1.6, 'design: M2 self-tapping pilot'), 'PilotDepth': (3.0, 'design: 0.5 past the screw tip; 0.3 under the emblem'),
     'ScrewClearD': (2.4, 'design'), 'CskD': (4.4, 'design: 82 deg countersink for an M2 flat head'),
     'LipT': (0.85, 'design: rear cover lip inside the front shell wall'), 'LipH': (1.5, 'design'),
     'LipClear': (0.15, 'design'),
@@ -81,7 +81,8 @@ PARAMS = {
     # side openings (device Y / Z)
     'LedXY': ((19.0, 36.25), 'board: D2, side-view charge LED on the back, lens at the board edge'),
     'LedBody': ((3.0, 2.0, 1.0), 'Kingbright KPA-3010: length along the edge, depth with the lens, height'),
-    'LedWin': ((2.4, 1.0), 'design: white light window through the side wall, Y x Z, from the seam down'),
+    'LedHole': ((1.0, 1.0), 'design: pinhole through the side wall, Y x Z: a notch in the top of the rear-cover wall '
+                'in front of the lens, closed above by the front shell'),
     'UsbY': (28.0, 'board: J1'), 'UsbZ': (-3.23, 'board: J1 shell centre'), 'UsbWH': ((9.6, 3.8), 'design: HRO plug 8.3 x 2.6 + 0.6'),
     'Ph6Y': (28.5, 'board: J4'), 'Ph6Z': (-4.6, 'board: J4 body centre'), 'Ph6WH': ((15.0, 7.2), 'design: PHR-6 housing 13 x 5'),
     'Sw2XY': ((-14.0, 42.5), 'board: SW2 BOOT, a top-push TS-1187A on the board back, plunger toward the rear cover'),
@@ -90,6 +91,9 @@ PARAMS = {
     'PinCskD': (2.5, 'design: lead-in on the outer face'),
     'PinTubeOD': (3.4, 'design: guide tube up from the floor so the clip lands on the plunger'),
     'PinTubeGap': (1.0, 'design: tube top to the plunger'),
+    'Emblem': ((-16.3, 66.2, 9.0), 'design: R+D mark (parts/RD-Logo.svg, from the Lockbox) on the bezel, top left: '
+               'left edge in line with the window chamfer, top and height'),
+    'EmblemT': (0.6, 'design: engraved and filled blue, 2 layers at 0.30'),
     'IconInlayT': (0.6, 'design: white reset icon inlaid in the outer face, 2 layers at 0.30'),
     'IconR': (2.9, 'design: icon ring centre radius'), 'IconLine': (1.0, 'design: line width for a 0.6 nozzle'),
     'IconArc': ((45.0, 255.0), 'design: ring tail angle and clockwise sweep, seen from the back'),
@@ -104,21 +108,52 @@ PARAMS = {
     # suction cups: two keyholes in the rear cover, one below the battery and one above it. Each cup goes in through
     # a round entry hole and slides sideways into a click; the two slide opposite ways, so on the wall the case
     # can't shift either way. The head slides in a chamber roofed over inside the cover, so the board stays enclosed.
-    'CupClick': (((-0.7, 4.0), (0.7, 58.9)), 'design: click centres, lower / upper. The lower entry is to the right '
-                 '(its cup slides left), the upper one to the left. 0.7 off the centreline keeps the lower chamber '
-                 'clear of the battery connector J2 and each entry hole inside the side wall'),
-    'CupSlide': (12.0, 'design: entry to click, the 8.5 groove leaves the 15.6 entry'),
-    'KeyEntryD': (15.6, 'rev 4: passes the 15 mm head'), 'KeySlotW': (8.9, 'rev 4: free on the 8.5 groove'),
-    'KeySnap': ((8.6, 8.0, 1.5), 'enclosed case 37d3090: click pocket, mouth and lead-in; the 8.5 groove squeezes '
-                'through the mouth and sits 0.1 loose'),
-    'KeyLandT': (2.4, 'rev 4: land under the head, in the 2.5 groove'),
+    # The cup's sizes and the keyhole's come from cup_params() below.
+    'LeadRoom': (2.0, 'design: lower chamber to the battery, for its leads to rise over the roof'),
     'HeadRoom': (0.5, 'design: over the head'), 'RoofT': (0.9, 'design: roof over each chamber, bridged when printed'),
     'ChamberWall': (1.0, 'design: chamber walls inside the cover'),
-    'CupD': (44.45, 'Uline S-17648, 1 3/4 in, what operations buys'), 'CupDepth': (14.0, 'estimate'),
-    'StemD': (15.0, 'measured (rev 4)'), 'StemLen': (3.0, 'measured (rev 4)'),
-    'GrooveD': (8.5, 'measured (rev 4)'), 'GrooveH': (2.5, 'measured (rev 4)'), 'HeadT': (3.0, 'measured (rev 4)'),
     'StemSeat': (0.1, 'design: stem shoulder off the rear face'),
 }
+
+# Suction cups the keyholes can be built for; DTT_CUP picks one. Uline gives each cup's diameter (at rest and pressed
+# on a flat surface) and its nub's diameter and height, in inches. The head, groove and stem are scaled by the nub
+# from the 1 3/4 in S-17648 measured for rev 4, so measure a sample before tooling.
+CUPS = {
+    'S-17646': ('Uline S-17646, 3/4 in', 19.05, 22.2, 9 / 32, 3 / 16),
+    'S-17647': ('Uline S-17647, 1 1/8 in', 28.6, 31.75, 5 / 16, 1 / 4),
+}
+REF = dict(D=44.45, NubD=9 / 16 * 25.4, NubH=5 / 16 * 25.4, Head=15.0, Stem=3.0, Groove=8.5, GrooveH=2.5, HeadT=3.0,
+           Depth=14.0)
+
+
+def cup_params(key):
+    name, d, pressed, nub_d, nub_h = CUPS[key]
+    kd, kh = nub_d * 25.4 / REF['NubD'], nub_h * 25.4 / REF['NubH']
+    head, groove, gh = REF['Head'] * kd, REF['Groove'] * kd, REF['GrooveH'] * kh
+    entry = head + 0.6
+    rc = entry / 2 + PARAMS['ChamberWall'][0]
+    by0, bl = PARAMS['BatY0'][0], PARAMS['BatL'][0]
+    yl, yu = by0 - PARAMS['LeadRoom'][0] - rc, by0 + bl + 0.3 + rc
+    r2 = lambda v: round(v, 2)
+    return {
+        'Cup': (key, name + ' (DTT_CUP picks another: ' + ', '.join(CUPS) + ')'),
+        'CupD': (d, 'Uline: at rest'), 'CupPressed': (pressed, 'Uline: pressed on a flat surface'),
+        'CupDepth': (r2(REF['Depth'] * d / REF['D']), 'estimate'),
+        'StemD': (r2(head), 'scaled from the Uline nub: head'), 'StemLen': (r2(REF['Stem'] * kh), 'scaled'),
+        'GrooveD': (r2(groove), 'scaled'), 'GrooveH': (r2(gh), 'scaled'), 'HeadT': (r2(REF['HeadT'] * kh), 'scaled'),
+        'KeyEntryD': (r2(entry), 'design: head + 0.6'), 'KeySlotW': (r2(groove + 0.4), 'design: free on the groove'),
+        'KeySnap': ((r2(groove + 0.1), r2(groove - 0.5 * kd), r2(1.5 * kd)),
+                    'design: click pocket, mouth and lead-in, scaled from the enclosed case (37d3090): the groove '
+                    'squeezes through the mouth and sits 0.1 loose'),
+        'KeyLandT': (r2(gh - 0.1), 'design: land under the head, in the groove'),
+        'CupSlide': (round(entry / 2 + groove / 2 + 0.05, 1), 'design: entry to click, the groove just leaves the entry'),
+        'CupClick': (((0.0, r2(yl)), (0.0, r2(yu))),
+                     'design: click centres, lower / upper, on the centreline and as close to the battery as the '
+                     'chambers allow. The lower entry is to the right (its cup slides left), the upper one to the left'),
+    }
+
+
+PARAMS.update(cup_params(os.environ.get('DTT_CUP', 'S-17646')))
 P = {k: v for k, (v, _) in PARAMS.items()}
 
 BLACK = (0.16, 0.16, 0.17)
@@ -378,14 +413,14 @@ def side_cuts():
     usb = yz_rect(P['UsbY'], P['UsbZ'], w, h, h / 2 - 1e-3, x - 4, x + 2)
     w, h = P['Ph6WH']
     ph6 = yz_rect(P['Ph6Y'], P['Ph6Z'], w, h, 1.0, -x - 2, -x + 4)
-    return [usb, ph6, led_window()] + slider_cuts()
+    return [usb, ph6, led_hole()] + slider_cuts()
 
 
-def led_window():
-    """White plug through the side wall in front of the charge LED, printed with the BOOT icon."""
-    (lx, ly), (wy, wz) = P['LedXY'], P['LedWin']
+def led_hole():
+    """Pinhole in front of the charge LED: a notch in the top of the rear-cover wall, closed above by the front shell."""
+    (lx, ly), (wy, wz) = P['LedXY'], P['LedHole']
     zs = P['SeamZ']
-    return box(P['CaseX'] - P['Wall'], P['CaseX'], ly - wy / 2, ly + wy / 2, zs - wz, zs)
+    return box(P['CaseX'] - P['Wall'] - 0.3, P['CaseX'] + 1, ly - wy / 2, ly + wy / 2, zs - wz, zs)
 
 
 def slider_geom():
@@ -429,6 +464,65 @@ def build_slider():
     w = P['ActW'] + 0.4
     s = s.cut(box(g['xi'] - 1, P['ActTipX'] + 0.4, P['ActY'] - w / 2, P['ActY'] + w / 2, az0 - 0.25, az1 + 0.25))
     return s.removeSplitter()
+
+
+def svg_polygons(d, steps=4):
+    """The subpaths of an SVG path (M, L, C, c and z only, as Illustrator writes them) as polygons."""
+    toks = re.findall(r'[A-Za-z]|-?(?:\d+\.\d*|\.\d+|\d+)', d)
+    polys, poly, cur, start, cmd, i = [], [], (0.0, 0.0), (0.0, 0.0), None, 0
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd, i = toks[i], i + 1
+            if cmd in 'zZ':
+                polys, poly, cur = polys + [poly], [], start
+            continue
+        n = 6 if cmd in 'Cc' else 2
+        q = [float(t) for t in toks[i:i + n]]
+        i += n
+        if cmd == 'c':
+            q = [v + cur[k % 2] for k, v in enumerate(q)]
+        if cmd == 'M':
+            cur = start = (q[0], q[1])
+            poly, cmd = [cur], 'L'
+        elif cmd == 'L':
+            cur = (q[0], q[1])
+            poly.append(cur)
+        elif cmd in 'Cc':
+            p0, p1, p2, p3 = cur, q[0:2], q[2:4], q[4:6]
+            for k in range(1, steps + 1):
+                u = k / steps
+                a = 1 - u
+                poly.append(tuple(a ** 3 * p0[j] + 3 * a * a * u * p1[j] + 3 * a * u * u * p2[j] + u ** 3 * p3[j]
+                                  for j in range(2)))
+            cur = p3
+        else:
+            raise ValueError('SVG command %s' % cmd)
+    return polys + ([poly] if poly else [])
+
+
+def emblem():
+    """The R+D mark engraved into the bezel top, as the blue inlay that fills it. The mark is the logo's paths above
+    the wordmark (SVG y < 560): its dark areas print blue and the letters between them stay black."""
+    svg = open(LOGO).read()
+    paths = [('st0' in a, svg_polygons(d)) for a, d in re.findall(r'<path([^>]*?)\sd="([^"]+)"', svg, re.S)]
+    paths = [(light, ps) for light, ps in paths if max(y for p in ps for _, y in p) < 560]
+    us = [u for _, ps in paths for p in ps for u, _ in p]
+    vs = [v for _, ps in paths for p in ps for _, v in p]
+    (xl, yt, h), t, zt = P['Emblem'], P['EmblemT'], P['TopZ']
+    k = h / (max(vs) - min(vs))
+
+    def solid(poly):
+        pts = []
+        for u, v in poly:
+            q = V(xl + (u - min(us)) * k, yt - (v - min(vs)) * k, zt - t)
+            if not pts or (q - pts[-1]).Length > 0.01:
+                pts.append(q)
+        if (pts[0] - pts[-1]).Length < 0.01:
+            pts.pop()
+        return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, 0, t))
+    dark = [solid(p) for light, ps in paths if not light for p in ps]
+    light = [solid(p) for is_light, ps in paths if is_light for p in ps]
+    return dark[0].fuse(dark[1:]).cut(light).removeSplitter()
 
 
 def tof_window(z0, z1):
@@ -481,6 +575,7 @@ def front_shell():
         s = s.cut(cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']))
     # ToF window: a pill slot whose walls open outward, wide enough that the bezel never clips the field
     s = s.cut(tof_window(plate_bottom, zt))
+    s = s.cut(emblem())
     # lip joint: the rear cover's lip rises inside the front shell wall along the long sides
     lt, lh, lc = P['LipT'], P['LipH'], P['LipClear']
     for sx in (-1, 1):
@@ -501,12 +596,8 @@ def rear_cover():
     for sx in (-1, 1):
         xa, xb = sorted((sx * (x - w), sx * (x - w + lt)))
         lips.append(box(xa, xb, P['CaseR'] + 0.3, y1 - P['CaseR'] - 0.3, zs - 0.01, zs + lh))
-    # screw posts up to the PCB back; at the other two holes a post stands on the keyhole roof for the pocket screw
+    # screw posts up to the PCB back
     posts = [cyl(P['BossD'], hx, hy, zr + fl - 0.01, zs) for hx, hy in P['Screws']]
-    zt = roof_top()
-    cd, ch = P['PocketCollar']
-    for hx, hy in pocket_screws():
-        posts += [cyl(P['BossD'], hx, hy, zt - 0.01, zs), cyl(cd, hx, hy, zt - 0.01, zt + ch)]
     # ribs beside the battery
     bw, by0, bl, bx = P['BatW'], P['BatY0'], P['BatL'], P['BatX']
     ribs = [box(bx + sx * (bw / 2 + 0.3), bx + sx * (bw / 2 + 1.3), by0 - 0.3, by0 + bl + 0.3, zr + fl - 0.01,
@@ -526,13 +617,6 @@ def rear_cover():
         rk, rc = P['CskD'] / 2, P['ScrewClearD'] / 2
         h = (rk - rc) / math.tan(math.radians(41))
         s = s.cut(Part.makeCone(rk + 0.5 * math.tan(math.radians(41)), rc, h + 0.5, V(hx, hy, zr - 0.5)))
-    # pocket screws: clearance up through the roof and post, countersunk into the chamber ceiling
-    zc = ceiling()
-    for hx, hy in pocket_screws():
-        s = s.cut(cyl(P['ScrewClearD'], hx, hy, zc - 1, zs + 1))
-        rk, rc = P['CskD'] / 2, P['ScrewClearD'] / 2
-        h = (rk - rc) / math.tan(math.radians(41))
-        s = s.cut(Part.makeCone(rk + 0.3 * math.tan(math.radians(41)), rc, h + 0.3, V(hx, hy, zc - 0.3)))
     s = s.cut(side_cuts()).removeSplitter()
     return s
 
@@ -569,10 +653,6 @@ def cup_keys():
     (lx, ly), (ux, uy) = P['CupClick']
     sl = P['CupSlide']
     return {'L': ((lx, ly), (lx + sl, ly), -1), 'U': ((ux, uy), (ux - sl, uy), 1)}
-
-
-def pocket_screws():
-    return [h for h in P['Holes'] if h not in P['Screws']]
 
 
 def stadium(key, r, z0, z1):
@@ -664,12 +744,13 @@ def cup_checks(rear, cupd, parts):
     dp, mouth, _ = P['KeySnap']
     print('CHECK clicks: the %.1f groove squeezes %.2f through the %.1f mouth into the %.1f pocket, %.2f loose there' % (
         P['GrooveD'], P['GrooveD'] - mouth, mouth, dp, dp - P['GrooveD']))
-    # sliding in: the cup from its entry to just before the mouth must meet nothing
+    # sliding in: the cup from its entry to just before the lead-in must meet nothing
+    stop = math.sqrt((dp / 2) ** 2 - (mouth / 2) ** 2) + P['KeySnap'][2] + 0.45
     for k, ((cx, cy), (ex, ey), d) in cup_keys().items():
         worst = 0.0
         for i in range(0, 21):
             a = P['CupSlide'] * i / 20
-            if P['CupSlide'] - a < 3.5:
+            if P['CupSlide'] - a < stop:
                 break
             worst = max(worst, overlap(cup_shape(cx, cy, dx=-d * (P['CupSlide'] - a)), rear))
         print('CHECK cup %s goes in: from the entry to the mouth worst %.3f mm3 in the rear cover' % (k, worst))
@@ -694,24 +775,23 @@ def cup_checks(rear, cupd, parts):
                 break
         print('CHECK case twisted %s about the middle: %s' % ('anticlockwise' if sgn > 0 else 'clockwise',
               'blocked by cup %s at %d deg' % (', '.join(hit[1]), hit[0]) if hit else 'COMES OFF'))
-    print('CHECK cups %.1f apart, %.1f between the %.1f discs; discs %.1f to %.1f in Y, case %.1f to %.1f' % (
-        uy - ly, uy - ly - P['CupD'], P['CupD'], ly - P['CupD'] / 2, uy + P['CupD'] / 2, P['CaseY0'], P['CaseY1']))
+    for label, dd in (('at rest', P['CupD']), ('pressed', P['CupPressed'])):
+        print('CHECK %s cups %.1f apart, %s %.1f: discs %.1f to %.1f in Y, case %.2f to %.2f, so %.2f inside the ends' % (
+            P['Cup'], uy - ly, label, dd, ly - dd / 2, uy + dd / 2, P['CaseY0'], P['CaseY1'],
+            min(ly - dd / 2 - P['CaseY0'], P['CaseY1'] - uy - dd / 2)))
     edge = rounded_rect(-P['CaseX'], P['CaseY0'], P['CaseX'], P['CaseY1'], P['CaseR'], zr).OuterWire
-    webs = []
+    edge_webs, csk_webs = [], []
     for k, ((cx, cy), (ex, ey), d) in cup_keys().items():
-        webs.append(edge.distToShape(Part.Vertex(V(ex, ey, zr)))[0] - P['KeyEntryD'] / 2)
-        webs += [math.hypot(ex - hx, ey - hy) - P['KeyEntryD'] / 2 - P['CskD'] / 2 for hx, hy in P['Screws']]
+        edge_webs.append(edge.distToShape(Part.Vertex(V(ex, ey, zr)))[0] - P['KeyEntryD'] / 2)
+        csk_webs += [math.hypot(ex - hx, ey - hy) - P['KeyEntryD'] / 2 - P['CskD'] / 2 for hx, hy in P['Screws']]
     print('CHECK entry holes: %.2f to the outside edge (the rear edge chamfer is %.1f), %.2f to a countersink' % (
-        min(webs[0], webs[3]), P['BottomChamfer'], min(webs[1], webs[2], webs[4], webs[5])))
+        min(edge_webs), P['BottomChamfer'], min(csk_webs)))
     ch = chambers()
     bb = battery().BoundBox
     print('CHECK battery to the chamber walls: lower %.2f (room for its leads), upper %.2f' % (
         bb.YMin - ch[0].BoundBox.YMax, ch[1].BoundBox.YMin - bb.YMax))
-    for hx, hy in pocket_screws():
-        (ex, ey) = [e for k, (c, e, d) in cup_keys().items() if math.hypot(hx - e[0], hy - e[1]) < 10][0]
-        reach = math.hypot(hx - ex, hy - ey) + P['CskD'] / 2
-        print('CHECK pocket screw at (%.1f, %.1f): its countersink reaches %.2f from the entry centre (hole radius %.1f)'
-              % (hx, hy, reach, P['KeyEntryD'] / 2))
+    posts = Part.makeCompound([cyl(P['BossD'], hx, hy, zr, P['SeamZ']) for hx, hy in P['Screws']])
+    print('CHECK chambers to the screw posts: %.2f mm' % Part.makeCompound(ch).distToShape(posts)[0])
 
 
 def main():
@@ -723,13 +803,14 @@ def main():
     bat = battery()
     front = front_shell()
     rear = rear_cover()
-    icon = Part.makeCompound([reset_icon(), led_window()])
+    icon = reset_icon()
+    badge = emblem()
     slider = build_slider()
-    screws = [screw(hx, hy) for hx, hy in P['Screws']] + [screw(hx, hy, ceiling(), P['PocketScrewL'])
-                                                         for hx, hy in pocket_screws()]
+    screws = [screw(hx, hy) for hx, hy in P['Screws']]
     cupd = cups()
 
-    for label, s in [('front shell', front), ('rear cover', rear), ('rear icon', icon), ('switch cover', slider)]:
+    for label, s in [('front shell', front), ('emblem', badge), ('rear cover', rear), ('rear icon', icon),
+                     ('switch cover', slider)]:
         check(label, s)
     print('CHECK case %.1f x %.1f x %.1f mm' % (2 * P['CaseX'], P['CaseY1'] - P['CaseY0'], P['TopZ'] - P['RearZ']))
     pcb_all = pcb.fuse([models] + list(proxies.values()))
@@ -745,9 +826,14 @@ def main():
         P['TofCone'], overlap(cones, front), overlap(cones, g)))
     print('CHECK rear icon vs rear cover: overlap %.3f mm3, flush %s' % (
         overlap(icon, rear), abs(icon.BoundBox.ZMin - rear.BoundBox.ZMin) < 1e-6))
-    lw = led_window()
-    print('CHECK LED window: %.2f mm from the LED lens, %.2f mm3 of it in the rear cover, %.2f in the front shell' % (
-        lw.distToShape(proxies['D2 charge LED'])[0], overlap(lw, rear), overlap(lw, front)))
+    print('CHECK emblem vs front shell: overlap %.3f mm3, flush %s, %.2f mm from the screw pilots' % (
+        overlap(badge, front), abs(badge.BoundBox.ZMax - P['TopZ']) < 1e-6,
+        badge.distToShape(Part.makeCompound([cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth'])
+                                             for hx, hy in P['Holes']]))[0]))
+    (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
+    ray = box(lx, P['CaseX'] + 1, ly - 0.3, ly + 0.3, P['SeamZ'] - lh + 0.2, P['SeamZ'] - 0.2)
+    print('CHECK LED pinhole: a 0.6 ray from the lens to the outside meets %.3f mm3 of the case' % (
+        overlap(ray, Part.makeCompound([front, rear]))))
     sx0, sy0, sx1, sy1 = P['FpcSlot']
     slot = box(sx0, sx1, sy0, sy1, -P['PcbT'], 0.0)
     print('CHECK FPC: %.3f mm3 in the board outside the slot, %.2f mm from the slot walls, %.3f mm3 into parts' % (
@@ -788,29 +874,30 @@ def main():
     add('Screen', 'Fpc', 'Screen FPC', fpc)
     add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat)
     add('Case', 'FrontShell', 'Front shell - print black', front)
+    add('Case', 'Emblem', 'Front shell R+D emblem - print blue', badge)
     add('Case', 'RearCover', 'Rear cover - print black', rear)
-    add('Case', 'RearIcon', 'Rear cover BOOT icon and LED window - print white', icon)
+    add('Case', 'RearIcon', 'Rear cover BOOT icon - print white', icon)
     add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
     for i, s in enumerate(screws, 1):
-        add('Case', 'Screw%d' % i, 'M2 x %d flat head self-tapping %d' % (16 if i <= len(P['Screws'])
-                                                                          else P['PocketScrewL'], i), s)
+        add('Case', 'Screw%d' % i, 'M2 x 16 flat head self-tapping %d' % i, s)
     for k, cup in cupd.items():
-        add('Cups', 'Cup' + k, 'Suction cup %s, %.0f mm (proxy)' % ({'L': 'lower', 'U': 'upper'}[k], P['CupD']), cup)
+        add('Cups', 'Cup' + k, 'Suction cup %s, %s (proxy)' % ({'L': 'lower', 'U': 'upper'}[k], P['Cup']), cup)
     sheet = doc.addObject('Spreadsheet::Sheet', 'Parameters')
     sheet.set('A1', 'Parameter'); sheet.set('B1', 'Value'); sheet.set('C1', 'Basis')
     for i, (k, (v, note)) in enumerate(PARAMS.items(), 2):
         sheet.set('A%d' % i, k); sheet.set('B%d' % i, str(v)); sheet.set('C%d' % i, note)
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
-    Part.makeCompound([pcb, models, g, active, fpc, bat, front, rear, icon, slider] + screws
+    Part.makeCompound([pcb, models, g, active, fpc, bat, front, badge, rear, icon, slider] + screws
                       + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
-    for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Rear-Cover-White', icon),
+    for name, s in [('Front-Shell-Black', front), ('Front-Shell-Blue', badge), ('Rear-Cover-Black', rear), ('Rear-Cover-White', icon),
                     ('Switch-Cover-Blue', slider)]:
         s.exportStep(os.path.join(PARTS, name + '.step'))
         mesh(s, os.path.join(PARTS, name + '.stl'), 0.02)
     # render meshes
     vis = {'pcb': (pcb, PCB), 'models': (models, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
-           'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'rear': (rear, BLACK),
+           'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'front_emblem': (badge, BLUE),
+           'rear': (rear, BLACK),
            'rear_icon': (icon, WHITE), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),
            'cups': (Part.makeCompound(list(cupd.values())), CUP),

@@ -14,7 +14,7 @@ BUILD = os.path.join(HERE, 'build')
 IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
-CASE = ['front', 'rear', 'rear_icon', 'slider']
+CASE = ['front', 'front_emblem', 'rear', 'rear_icon', 'slider']
 INSIDE = ['pcb', 'models', 'proxies', 'glass', 'active', 'fpc', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 
@@ -43,7 +43,7 @@ def main():
         scene('DTT-v2-Front.png', CASE + ['glass', 'active'], front34),
         scene('DTT-v2-Rear.png', CASE + ['screws'], rear34),
         scene('DTT-v2-Rear-Cups.png', CASE + ['screws', 'cups'], rear34),
-        scene('DTT-v2-Back.png', CASE + ['screws'], {'dir': [0.0, 0.0, 1.0], 'up': UP_Y}, (900, 1200)),
+        scene('DTT-v2-Back.png', CASE + ['screws'], {'dir': [0.3, 0.45, 1.0], 'up': UP_Y}, (900, 1200)),
         scene('DTT-v2-Side-PH6.png', CASE + ['screws'], rear34_l),
         scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
@@ -61,15 +61,17 @@ def main():
         scene('Section-FPC.png', CASE + INSIDE,
               {'dir': [-1.0, -0.05, -0.12], 'up': UP_Y, 'center': [0, 4.0, -0.5], 'zoom': 4.0}, (1000, 900),
               prefix='secx_'),
+        scene('Detail-Emblem.png', CASE + ['glass', 'active'],
+              {'dir': [0.25, 0.4, -1.0], 'up': UP_Y, 'center': [-10, 60, 3.5], 'zoom': 2.6}, (1000, 800)),
         scene('Detail-Charge-LED.png', CASE + ['glass', 'active'],
-              {'dir': [-1.0, -0.25, -0.35], 'up': UP_Y, 'center': [21, 32, -3], 'zoom': 2.6}, (1000, 800)),
+              {'dir': [-1.0, -0.15, -0.2], 'up': UP_Y, 'center': [21, 36.25, -2], 'zoom': 4.0}, (1000, 800)),
         scene('Detail-Boot-Pin.png', CASE + ['screws'],
               {'dir': [0.3, -0.35, 1.0], 'up': UP_Y, 'center': [-14, 42.5, -13.5], 'zoom': 4.0}, (900, 800)),
         scene('Section-Boot-Pin.png', CASE + INSIDE,
               {'dir': [0.05, 1.0, 0.02], 'up': [0, 0, 1], 'center': [-14, 42.5, -7.5], 'zoom': 2.8}, (1100, 900),
               prefix='secp_'),
         scene('Section-Keyhole.png', CASE + INSIDE + ['cups'],
-              {'dir': [0.1, 1.0, 0.25], 'up': [0, 0, 1], 'center': [5, 4.0, -9], 'zoom': 1.7}, (1400, 900),
+              {'dir': [0.1, 1.0, 0.25], 'up': [0, 0, 1], 'center': [3, 7.75, -9.5], 'zoom': 1.6}, (1400, 900),
               prefix='seck_'),
         scene('Part-Front-Shell-Inside.png', ['front'], {'dir': [0.35, 0.45, 1.0], 'up': UP_Y}, (1000, 800)),
         scene('Part-Rear-Cover-Inside.png', ['rear'], {'dir': [-0.35, -0.45, -1.0], 'up': UP_Y}, (1000, 800)),
