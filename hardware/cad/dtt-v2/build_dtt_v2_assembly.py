@@ -49,7 +49,8 @@ PARAMS = {
     'FpcBack': (9.5, 'board: J3 on the back, its contacts at Y 10'),
     # ToF
     'TofXY': ((0.0, 0.3), 'board: U5, front, centred below the FPC slot'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
-    'TofWin': ((5.4, 2.8), 'design: pill window at the bezel underside, long axis along the sensor'),
+    'TofWin': ((5.0, 2.4), 'design: pill opening at the bezel underside, long axis along the sensor; 0.2 inside the '
+               'adhesive ring\'s opening all round, more than the seat gap, so no adhesive shows in it'),
     'TofWinTaper': (20.0, 'design: window walls open outward, deg'),
     'TofApert': (1.3, 'estimate: emitter and receiver within 1.3 of the sensor centre, 0.3 radius'),
     'TofCone': (12.0, 'design: checked half-angle, the 18 deg field (9 deg half) plus 3 deg margin'),
@@ -59,7 +60,9 @@ PARAMS = {
     'TofCoverGap': (0.3, 'design: air gap from the sensor top to the window; AN5231 rev 2 asks under 0.6 for the '
                     'VL53L4CD without a gasket'),
     'TofCoverTape': (0.1, 'design: die-cut adhesive ring between the window and its seat'),
-    'TofSeat': ((0.3, 0.8, 0.1), 'design: seat under the bezel: pocket depth, wall round the pocket, gap round the window'),
+    'TofTapeHole': ((5.4, 2.8), 'design: pill opening in the adhesive ring; bands 0.6 at the sides, 0.8 at the ends'),
+    'TofSeat': ((0.3, 0.8, 0.15), 'design: seat under the bezel: pocket depth, wall round the pocket, gap round the '
+                'window (enough for a printed pocket)'),
     # battery: rev 4 uses a 702035 LiPo; a 502035 drops the case by 2 mm
     'BatT': (7.0, 'rev 4 battery 702035'), 'BatW': (20.0, 'rev 4 battery'), 'BatL': (35.0, 'rev 4 battery'),
     'BatX': (1.5, 'design: battery centre right of the board centre, clear of the PH6 connector J4 (body to X -8.8)'),
@@ -81,6 +84,8 @@ PARAMS = {
     'Floor': (1.2, 'design'),
     'BottomChamfer': (0.8, 'design'),
     'WindowMargin': (0.4, 'design: bezel opening past the active area'),
+    'ScreenTape': ((0.3, 0.3), 'design: die-cut adhesive frame from the glass top to the bezel underside: inset from '
+                   'the glass edge, and its opening this far past the bezel opening so it stays hidden'),
     'WindowChamfer': (0.6, 'design: 45 deg on the bezel opening'),
     'BossD': (4.6, 'design: screw bosses in the front shell and posts in the rear cover'),
     'PilotD': (1.6, 'design: M2 self-tapping pilot'), 'PilotDepth': (3.0, 'design: 0.5 past the screw tip'),
@@ -689,11 +694,33 @@ def tof_seat(plate_bottom):
     h = plate_bottom + 0.01 - zb
 
     def ring(z, d):
-        return rounded_rect(tx - a - wall - d, ty - b - wall - d, tx + a + wall + d, ty + b + wall + d, 0.6 + wall + d,
-                            z).OuterWire
+        return rounded_rect(tx - a - wall - d, ty - b - wall - d, tx + a + wall + d, ty + b + wall + d,
+                            0.6 + gap + wall + d, z).OuterWire
     boss = Part.makeLoft([ring(zb, 0.0), ring(plate_bottom + 0.01, h * k)], True)
-    pocket = rrect_prism(tx - a, ty - b, tx + a, ty + b, 0.7, zb - 0.1, zc)
+    pocket = rrect_prism(tx - a, ty - b, tx + a, ty + b, 0.6 + gap, zb - 0.1, zc)     # the window outline, offset
     return boss, pocket
+
+
+def tof_tape():
+    """Die-cut adhesive ring on the window's top face: the window outline less a pill opening."""
+    tx, ty = P['TofXY']
+    (L, W, _), (_, z1) = P['TofCover'], tof_cover_z()
+    hl, hw = P['TofTapeHole']
+    t = P['TofCoverTape']
+    ring = rrect_prism(tx - L / 2, ty - W / 2, tx + L / 2, ty + W / 2, 0.6, z1, z1 + t)
+    return ring.cut(rrect_prism(tx - hl / 2, ty - hw / 2, tx + hl / 2, ty + hw / 2, hw / 2, z1 - 1, z1 + t + 1))
+
+
+def screen_tape():
+    """Die-cut adhesive frame bonding the glass to the bezel underside, hidden behind the bezel."""
+    w, L, y0 = P['GlassW'], P['GlassL'], P['GlassY0']
+    inset, over = P['ScreenTape']
+    zg, zp = P['GlassFoam'] + P['GlassT'], P['TopZ'] - 1.0
+    ay0, ay1 = active_y()
+    m = P['WindowMargin'] + over
+    wx, wy0, wy1 = P['ActiveW'] / 2 + m, ay0 - m, ay1 + m
+    frame = rrect_prism(-w / 2 + inset, y0 + inset, w / 2 - inset, y0 + L - inset, 0.5, zg, zp)
+    return frame.cut(rrect_prism(-wx, wy0, wx, wy1, 0.5, zg - 1, zp + 1))
 
 
 def tof_cones(height=4.0):
@@ -998,6 +1025,8 @@ def main():
     icon = reset_icon()
     sticker_base, sticker_mark = sticker()
     tcover = tof_cover()
+    ttape = tof_tape()
+    stape = screen_tape()
     slider = build_slider()
     screws = [screw(hx, hy) for hx, hy in P['Screws']]
     cupd = cups()
@@ -1020,6 +1049,32 @@ def main():
           'FPC %.3f mm3; %.2f to the FPC' % (tcover.BoundBox.XLength, tcover.BoundBox.YLength, tcover.BoundBox.ZLength,
                                             tcover.BoundBox.ZMin - P['TofBody'][2], overlap(tcover, front),
                                             overlap(tcover, pcb_all), overlap(tcover, fpc), tcover.distToShape(fpc)[0]))
+    tx, ty = P['TofXY']
+    (cl, cw, _), (hl, hw), (ol, ow) = P['TofCover'], P['TofTapeHole'], P['TofWin']
+    gap, zc = P['TofSeat'][2], tof_cover_z()[1] + P['TofCoverTape']
+    opening = rrect_prism(tx - ol / 2, ty - ow / 2, tx + ol / 2, ty + ow / 2, ow / 2, zc - 0.5, zc + 0.05)
+    worst = []
+    d = 0.99 * gap
+    for dx, dy in [(0, 0), (d, 0), (-d, 0), (0, d), (0, -d), (d * 0.7, d * 0.7), (-d * 0.7, -d * 0.7)]:
+        mv = V(dx, dy, 0)
+        worst.append(max(overlap(tcover.translated(mv), front), overlap(ttape.translated(mv), front),
+                         overlap(ttape.translated(mv), opening)))
+    print('CHECK ToF adhesive ring: %.2f thick, bands %.2f at the sides and %.2f at the ends; the bezel opening is '
+          '%.2f inside its opening all round (seat gap %.2f); moved anywhere in its seat, the window and ring meet '
+          '%.3f mm3 of the shell and the opening; ring vs window %.3f, ToF field %.3f mm3' % (
+              ttape.BoundBox.ZLength, (cw - hw) / 2, (cl - hl) / 2, min(hw - ow, hl - ol) / 2, gap, max(worst),
+              overlap(ttape, tcover), overlap(cones, ttape)))
+    zg, zp = P['GlassFoam'] + P['GlassT'], P['TopZ'] - 1.0
+    inset, over = P['ScreenTape']
+    ay0, ay1 = active_y()
+    m = P['WindowMargin'] + over
+    gy0, gy1 = P['GlassY0'] + inset, P['GlassY0'] + P['GlassL'] - inset
+    print('CHECK screen adhesive frame: %.1f x %.1f x %.2f, bands %.2f at the sides, %.2f at the bottom, %.2f at the '
+          'top; overlap front shell %.3f, glass %.3f, active area %.3f mm3' % (
+              stape.BoundBox.XLength, stape.BoundBox.YLength, zp - zg, P['GlassW'] / 2 - inset - P['ActiveW'] / 2 - m,
+              ay0 - m - gy0, gy1 - ay1 - m, overlap(stape, front), overlap(stape, g),
+              overlap(stape, active.translated(V(0, 0, 0.1)))))
+    print('CHECK front shell vs FPC: overlap %.3f mm3, %.2f apart' % (overlap(front, fpc), front.distToShape(fpc)[0]))
     print('CHECK rear icon vs rear cover: overlap %.3f mm3, flush %s' % (
         overlap(icon, rear), abs(icon.BoundBox.ZMin - rear.BoundBox.ZMin) < 1e-6))
     pilots = Part.makeCompound([cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']) for hx, hy in P['Holes']])
@@ -1077,7 +1132,9 @@ def main():
     add('Case', 'FrontShell', 'Front shell - print black', front)
     add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base)
     add('Case', 'StickerMark', 'Sticker R+D mark (print, for renders)', sticker_mark)
-    add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5, bonded in its seat', tcover)
+    twin = add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5', tcover)
+    ttap = add('Case', 'TofWindowTape', 'ToF window adhesive ring, 0.1', ttape)
+    add('Screen', 'ScreenTape', 'Screen adhesive frame, 0.1', stape)
     add('Case', 'RearCover', 'Rear cover - print black', rear)
     add('Case', 'RearIcon', 'Rear cover BOOT icon - print white', icon)
     add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
@@ -1091,17 +1148,22 @@ def main():
         sheet.set('A%d' % i, k); sheet.set('B%d' % i, str(v)); sheet.set('C%d' % i, note)
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
-    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, rear, icon, slider] + screws
+    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, icon, slider]
+                      + screws
                       + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
     sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
     for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Rear-Cover-White', icon),
                     ('Switch-Cover-Blue', slider)]:
         s.exportStep(os.path.join(PARTS, name + '.step'))
         mesh(s, os.path.join(PARTS, name + '.stl'), 0.02)
+    import Import                                         # two named bodies: the window and its adhesive ring
+    Import.export([twin, ttap], os.path.join(PARTS, 'ToF-Window.step'))
+    stape.exportStep(os.path.join(PARTS, 'Screen-Adhesive.step'))
     # render meshes
     vis = {'pcb': (pcb, PCB), 'models': (models, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
            'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
-           'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.12, 0.04, 0.05)),
+           'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
+           'tof_tape': (ttape, (0.93, 0.72, 0.25)), 'screen_tape': (stape, (0.93, 0.72, 0.25)),
            'rear': (rear, BLACK),
            'rear_icon': (icon, WHITE), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),

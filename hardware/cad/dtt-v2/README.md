@@ -24,6 +24,10 @@ same model is printed now and can be injection moulded later.
 | --- | --- | --- | --- |
 | ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![ToF section](images/Section-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
 
+| ToF window into its seat | ToF window and ring | Screen adhesive frame |
+| --- | --- | --- |
+| ![ToF parts](images/Exploded-ToF-Window.png) | ![ToF window](images/Part-ToF-Window.png) | ![Screen frame](images/Part-Screen-Tape.png) |
+
 | Back | With its cups | From the side | Through the lower keyhole |
 | --- | --- | --- | --- |
 | ![Back](images/DTT-v2-Back.png) | ![Cups](images/DTT-v2-Rear-Cups.png) | ![Side](images/DTT-v2-Side-Cups.png) | ![Keyhole](images/Section-Keyhole.png) |
@@ -55,8 +59,10 @@ same model is printed now and can be injection moulded later.
   field out to about 26° off axis. Behind it a 0.5 mm IR-clear PMMA window,
   bonded into a seat under the bezel with a 0.1 mm adhesive ring, keeps spit
   off the sensor. It is 0.3 mm above the sensor, inside ST's 0.6 mm limit for
-  a window with no gasket (AN5231). Firmware runs ST's crosstalk calibration
-  with the window in place.
+  a window with no gasket (AN5231). The ring's opening is 0.2 mm wider all
+  round than the bezel's, more than the window's 0.15 mm play in its seat, so
+  no adhesive shows and the ring bonds 0.6 mm wide wherever the window sits.
+  Firmware runs ST's crosstalk calibration with the window in place.
 - The piezo buzzer on the back of the board sounds through a 1.5 mm hole in
   the back, which faces the wall, away from spit.
 - Two 3/4 in suction cups click into keyholes in the rear cover, one below
@@ -103,9 +109,11 @@ python3 dfm_check.py --pull x parts/Switch-Cover-Blue.step
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug |
 | 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
 | 1 | Bezel sticker, 0.25 mm PET, cut to `parts/Sticker.svg` |
-| 1 | ToF window, 7 x 4 x 0.5 mm PMMA, R0.6 corners, over 87% transmission and under 1% haze at 940 nm (black IR-pass acrylic works) |
-| 1 | ToF window adhesive ring, 0.1 mm die-cut, 7 x 4 mm outside, 5.4 x 2.8 mm opening |
-| 1 | Screen adhesive frame, 0.1 mm die-cut, glass to bezel, outside the screen's active area |
+| 1 | ToF window with adhesive ring: 7 x 4 x 0.5 mm clear PMMA, over 87% transmission and under 1% haze at 940 nm, with a 0.1 mm 3M 93010LE ring on one face. `parts/ToF-Window.step`, sheet 1 of `parts/ToF-Window-and-Tapes.pdf` |
+| 1 | Screen adhesive frame, 0.1 mm 3M 93010LE, die-cut. `parts/Screen-Adhesive.step`, sheet 2 |
+
+An acrylic lens maker or a die-cut converter can make both from the PDF.
+Peel the window's liner and press it into its seat before the board goes in.
 
 ## Source
 
@@ -115,17 +123,19 @@ in `PARAMS`. It writes `DTT-v2.FCStd` (one group per subassembly plus a
 parameter sheet), `DTT-v2.step`, `parts/` and the checks: no interference
 anywhere, and each cup goes in freely and holds the case up, down,
 sideways and off the wall.
-`render_dtt_v2.py` then makes the images.
+`render_dtt_v2.py` then makes the images, and `draw_dtt_v2_parts.py` the
+window and adhesive drawing (it needs Chrome or Chromium).
 
 ```
 FreeCADCmd hardware/cad/dtt-v2/build_dtt_v2_assembly.py
 python3 hardware/cad/dtt-v2/render_dtt_v2.py
+python3 hardware/cad/dtt-v2/draw_dtt_v2_parts.py
 ```
 
 ## Open items
 
 - Panel glass outline (36 x 52 mm) and the FPC's exit, width and length are
-  assumed until a sample arrives.
+  assumed until a sample arrives. The screen adhesive frame follows the glass.
 - The screws reach 2.5 mm into the front shell bosses. Check they hold.
 - The 3/4 in cup's head and neck are scaled from the 1 3/4 in cup by Uline's
   nub sizes. Measure a sample before the keyholes are final.
