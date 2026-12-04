@@ -75,11 +75,12 @@ class Grid:
         img = Image.new('L', (self.W, self.H), 0)
         d = ImageDraw.Draw(img)
         for i in range(poly_set.OutlineCount()):
-            o = poly_set.Outline(i)
-            pts = [self.px(pcbnew.ToMM(o.CPoint(k).x), pcbnew.ToMM(o.CPoint(k).y))
-                   for k in range(o.PointCount())]
-            if len(pts) >= 3:
-                d.polygon(pts, fill=1, outline=1)
+            for j, o in enumerate([poly_set.Outline(i)]
+                                  + [poly_set.Hole(i, h) for h in range(poly_set.HoleCount(i))]):
+                pts = [self.px(pcbnew.ToMM(o.CPoint(k).x), pcbnew.ToMM(o.CPoint(k).y))
+                       for k in range(o.PointCount())]
+                if len(pts) >= 3:   # holes (the FPC slot) are cleared again
+                    d.polygon(pts, fill=0 if j else 1, outline=0 if j else 1)
         return np.array(img) > 0
 
 
