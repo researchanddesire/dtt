@@ -56,13 +56,13 @@ PARAMS = {
     # battery: rev 4 uses a 702035 LiPo; a 502035 drops the case by 2 mm
     'BatT': (7.0, 'rev 4 battery 702035'), 'BatW': (20.0, 'rev 4 battery'), 'BatL': (35.0, 'rev 4 battery'),
     'BatX': (1.5, 'design: battery centre right of the board centre, clear of the PH6 connector J4 (body to X -8.8)'),
-    'BatY0': (14.8, 'design: battery bottom end; the keyhole clicks are placed from it'),
+    'BatY0': (14.35, 'design: battery bottom end. The keyhole clicks are placed from it, and this centres them on the case'),
     'BatZ': (-5.0, 'design: battery front face, behind the ESP32 module and the USB-C shell'),
     # case
     'Wall': (1.75, 'design: 0.25 beside the board'),
     'CaseX': (21.0, 'design: half width = board 19 + 0.25 + wall'),
-    'CaseY0': (-5.75, 'design: bottom end face. The board needs only -4.0; the cups hide behind the case either way'),
-    'CaseY1': (68.65, 'design: top end face. The board needs only 66.0'),
+    'CaseY0': (-4.0, 'design: bottom end face, 0.25 past the board plus the wall'),
+    'CaseY1': (66.0, 'design: top end face, 0.25 past the board plus the wall'),
     'CaseR': (4.0, 'design: plan corners, board R3 + 1'),
     'TopZ': (3.9, 'design: bezel top, 1.0 mm plate over the glass with 0.1 clearance'),
     'TopFillet': (1.2, 'design: same round as the rev 4 enclosed case'),
@@ -91,8 +91,8 @@ PARAMS = {
     'PinCskD': (2.5, 'design: lead-in on the outer face'),
     'PinTubeOD': (3.4, 'design: guide tube up from the floor so the clip lands on the plunger'),
     'PinTubeGap': (1.0, 'design: tube top to the plunger'),
-    'Emblem': ((-16.3, 66.2, 9.0), 'design: R+D mark (parts/RD-Logo.svg, from the Lockbox) on the bezel, top left: '
-               'left edge in line with the window chamfer, top and height'),
+    'Emblem': ((-16.3, 63.8, 8.0), 'design: R+D mark (parts/RD-Logo.svg, from the Lockbox) on the bezel, top left: '
+               'left edge in line with the window chamfer, top and height; 1.0 from the chamfer and the top round'),
     'EmblemT': (0.6, 'design: engraved and filled blue, 2 layers at 0.30'),
     'IconInlayT': (0.6, 'design: white reset icon inlaid in the outer face, 2 layers at 0.30'),
     'IconR': (2.9, 'design: icon ring centre radius'), 'IconLine': (1.0, 'design: line width for a 0.6 nozzle'),

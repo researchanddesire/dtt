@@ -3,7 +3,7 @@
 The whole DTT v2 in one model: the [rev 5 board](../../pcb/kicad-rev5/dtt_v2/)
 with its parts, the 2.0 in touch panel, a 702035 LiPo, a two-part printed case
 with a blue switch cover, and two suction cups that click into the rear cover.
-42 x 74.4 x 17.4 mm (the rev 4 case is 50 x 95 x 22).
+42 x 70 x 17.4 mm (the rev 4 case is 50 x 95 x 22).
 
 ![Hero](images/DTT-v2-Hero.png)
 
@@ -51,7 +51,7 @@ with a blue switch cover, and two suction cups that click into the rear cover.
   field out to about 26° off axis.
 - Two 3/4 in suction cups click into keyholes in the rear cover, one below
   the battery and one above it, on the centreline. Pressed on the wall they
-  stay 2.4 mm inside each end of the case. Push each
+  are flush with the ends of the case (0.2 mm inside). Push each
   head through its round hole and slide the cup sideways until it clicks:
   the lower one slides left, the upper one right (seen from the back), so on
   the wall the case can't shift either way. Each head slides in a chamber
