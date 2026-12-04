@@ -366,7 +366,7 @@ two('C15', '100nF', 'C0402', 'C56392', U, '+3V3', 'GND')
 
 # Accessory port -------------------------------------------------------------
 A = 'port'
-part('J4', 'PH6 accessory', 'PH6', 'TBD', A, [
+part('J4', 'PH6 accessory', 'PH6', 'C265405', A, [
     ('1', 'GND', 'GND'), ('2', 'VSYS', 'VSYS_PORT'), ('3', 'OUT1', 'OUT1'),
     ('4', 'OUT2', 'OUT2'), ('5', 'SDA', 'I2C_SDA'), ('6', 'SCL', 'I2C_SCL')])
 part('F1', '0.5A PTC', 'F0805', 'C269104', A, [('1', '1', 'VSYS'), ('2', '2', 'VSYS_PORT')])
@@ -435,6 +435,10 @@ def build_footprints():
     pretty.mkdir()
     for lib, name in STD.values():
         shutil.copy(KICAD_FP / f'{lib}.pretty' / f'{name}.kicad_mod', pretty)
+    # JLCPCB drills 0.3 mm at least on two layers: open up the module's thermal vias from 0.2
+    s3, via = pretty / 'ESP32-S3-WROOM-1.kicad_mod', '(size 0.6 0.6) (drill 0.2)'
+    assert s3.read_text().count(via) == 12, 'S3 module thermal vias not found'
+    s3.write_text(s3.read_text().replace(via, '(size 0.6 0.6) (drill 0.3)'))
     for name, text in custom_footprints().items():
         (pretty / f'{name}.kicad_mod').write_text(text)
     # Slide switch footprint proven on rev4 (with its locating holes).
@@ -754,7 +758,7 @@ def build_project():
     pro = json.loads((REV4 / '217A_dttrainer_rev4.kicad_pro').read_text())
     pro['meta']['filename'] = f'{STEM}.kicad_pro'
     rules = pro['board']['design_settings']['rules']
-    rules['min_through_hole_diameter'] = 0.2   # S3 module thermal vias
+    rules['min_through_hole_diameter'] = 0.3   # JLCPCB two-layer minimum (S3 module thermal vias)
     rules['min_copper_edge_clearance'] = 0.3
     pro['sheets'] = [[uid('root'), 'Root']] + [[uid('sheet', k), t] for k, _, t in SHEETS]
     classes = pro['net_settings']['classes']

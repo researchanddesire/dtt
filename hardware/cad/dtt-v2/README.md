@@ -105,8 +105,11 @@ python3 dfm_check.py --pull x parts/Switch-Cover-Blue.step
 
 | Qty | Part |
 | --- | --- |
+| 1 | [DTT v2 board](../../pcb/kicad-rev5/dtt_v2/), assembled from its `production/` files |
+| 1 | 2.0 in 240 x 320 IPS panel with CST816D touch and a 21-pin 0.5 mm FPC, the one in Waveshare's 2inch Capacitive Touch LCD |
+| 1 | Foam gasket under the panel, 0.5 mm double-sided foam tape |
 | 4 | M2 x 16 flat head self-tapping screw |
-| 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug |
+| 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug with + on pin 1 (as rev 4) |
 | 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
 | 1 | Bezel sticker, 0.25 mm PET, cut to `parts/Sticker.svg` |
 | 1 | ToF window with adhesive ring: 7 x 4 x 0.5 mm clear PMMA, over 87% transmission and under 1% haze at 940 nm, with a 0.1 mm 3M 93010LE ring on one face. `parts/ToF-Window.step`, sheet 1 of `parts/ToF-Window-and-Tapes.pdf` |
@@ -114,6 +117,21 @@ python3 dfm_check.py --pull x parts/Switch-Cover-Blue.step
 
 An acrylic lens maker or a die-cut converter can make both from the PDF.
 Peel the window's liner and press it into its seat before the board goes in.
+
+## Build
+
+1. Trim the USB-C shell legs flush on the front of the board.
+2. Peel the ToF window's liner and press it into its seat under the bezel.
+3. Stick the screen adhesive frame round the bezel opening and peel its
+   second liner.
+4. Press the panel face down onto the frame, between the ribs, FPC at the
+   ToF end. Put the foam gasket on its back.
+5. Pass the FPC through the board's slot, lay the board on the rib tips, and
+   latch the FPC into J3 on the back.
+6. Lay the battery on the rear cover's ribs and plug it into J2.
+7. Fit the switch cover, close the rear cover and drive the four screws.
+8. Stick the sticker in its recess. Click the cups in: the lower one slides
+   left, the upper one right, seen from the back.
 
 ## Source
 
