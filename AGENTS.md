@@ -96,7 +96,9 @@ LICENSES, and third-party notices. This is the canonical DTT repository;
   import fails.
 - `docs/` mirrors `simple-docs/content/dtt`; edit user-guide content upstream.
   `sync-user-docs.yml` (via `software/scripts/sync_user_docs.py`) refreshes it and never
-  writes `assembly-docs/`. Engineering pages belong in `developer-docs/docs/`.
+  writes `assembly-docs/`. It pushes to `main` with the rad-version-control app
+  token; the default token cannot pass main's rulesets. Engineering pages belong
+  in `developer-docs/docs/`.
 - Write concise descriptions of the design as it is. Omit change narratives
   and confidence/status properties from CAD models and product documentation.
 
