@@ -22,15 +22,19 @@ KICAD_FP = Path('/usr/share/kicad/footprints')
 # panel is chosen; the board follows it.
 PARAMS = {
     'board_w': 38.0,
-    'board_h': 64.0,
+    'board_h': 66.0,           # the bottom 2 mm carries the ToF, centred below the FPC slot
     'corner_r': 3.0,
     'antenna_strip': 7.0,      # top strip kept free of copper for the S3 antenna
     'screen_w': 36.0,          # 2.0 in 240x320 module outline, assumed
     'screen_h': 52.0,
     'origin': (100.0, 100.0),  # board top-left in KiCad coordinates
-    # Case screws: M2 self-tapping through the board into the front shell, at
-    # the corners outside the screen glass and the S3 module.
+    # Case screws: the rev 4 DTT's #4 x 1/2 in self-tapping screws (0408LTFB)
+    # through the board into the front shell, at the corners outside the screen
+    # glass and the S3 module, in 3.2 mm holes.
     'holes': [(3.0, 2.5), (35.0, 2.5), (3.0, 61.5), (35.0, 61.5)],
+    # The screen FPC passes through this slot, just below the glass, to J3 on
+    # the back, leaving the bottom edge free for the ToF. 14 x 1.2 mm, round ends.
+    'fpc_slot': (12.0, 59.9, 26.0, 61.1),
 }
 
 # Nets routed 0.4 mm wide.
@@ -61,6 +65,8 @@ STD = {
     'PH6': ('Connector_JST', 'JST_PH_S6B-PH-SM4-TB_1x06-1MP_P2.00mm_Horizontal'),  # SMD: no pins through the front, under the glass
     'FPC21': ('Connector_FFC-FPC', 'TE_2-1734839-1_1x21-1MP_P0.5mm_Horizontal'),
     'TACT': ('Button_Switch_SMD', 'SW_Push_1P1T_XKB_TS-1187A'),
+    'LEDSIDE': ('LED_SMD', 'LED_Kingbright_KPA-3010_3x2x1mm'),
+    'BUZ9': ('Buzzer_Beeper', 'Buzzer_Murata_PKMCS0909E'),
 }
 
 
@@ -142,8 +148,11 @@ PARTS = []
 # Placement (x, y, rotation before flip, side) in board mm from the top-left
 # corner, front view. Back-side parts are flipped left-right.
 PLACE = {'J1': (34.0, 36.0, 270, 'B'),
-    'R1': (35.5, 29.0, 0, 'B'),
-    'R2': (35.5, 27.5, 0, 'B'),
+    'R1': (32.5, 28.8, 0, 'B'),
+    'R2': (32.5, 27.3, 0, 'B'),
+    # Charge LED at the right edge just above USB-C, shining out through the case wall.
+    'D2': (37.0, 27.75, 90, 'B'),
+    'R24': (34.3, 26.0, 90, 'B'),
     'U1': (31.5, 22.5, 0, 'B'),
     'C1': (30.5, 44.0, 90, 'B'),
     'U2': (25.5, 37.5, 90, 'B'),
@@ -164,39 +173,42 @@ PLACE = {'J1': (34.0, 36.0, 270, 'B'),
     'C6': (27.0, 46.6, 0, 'B'),
     'R8': (30.5, 47.0, 0, 'B'),
     'R9': (30.5, 48.3, 0, 'B'),
-    'U4': (19.0, 13.0, 0, 'B'),
+    'U4': (18.5, 13.0, 0, 'B'),   # 0.5 left of centre, so the buzzer fits on its right
     'C7': (33.0, 9.0, 0, 'B'),
     'C8': (30.0, 9.0, 0, 'B'),
-    'R10': (30.0, 11.5, 0, 'B'),
-    'C9': (30.0, 13.0, 0, 'B'),
+    # EN pull-up and cap right of C7, out of the buzzer's way
+    'R10': (36.4, 9.4, 0, 'B'),
+    'C9': (36.4, 7.9, 0, 'B'),
+    'LS1': (33.05, 15.4, 90, 'B'),   # buzzer, upper right of the back, beside the module
     'R11': (6.5, 13.0, 90, 'B'),
     'SW2': (5.0, 21.5, 90, 'B'),
     'TP1': (2.5, 9.5, 0, 'B'),
     'TP2': (5.0, 9.5, 0, 'B'),
     'TP3': (7.5, 9.5, 0, 'B'),
-    'J3': (19.0, 58.8, 0, 'B'),
-    'R12': (20.5, 52.5, 0, 'B'),
-    'Q2': (17.0, 53.0, 0, 'B'),
-    'R13': (20.5, 54.0, 0, 'B'),
+    # Opening faces the FPC slot below it, 2.85 mm away, so the cable's stiffened
+    # tail lies flat before the cable bends into the slot.
+    'J3': (19.0, 53.3, 0, 'B'),
+    'R12': (30.0, 55.0, 0, 'B'),
+    'Q2': (30.0, 52.0, 0, 'B'),
+    'R13': (30.0, 56.5, 0, 'B'),
     'R14': (3.5, 13.0, 90, 'B'),
     'R15': (5.0, 13.0, 90, 'B'),
-    # ToF in the bottom right corner of the front, beside the screen FPC (which
-    # wraps round the bottom edge at x 13 to 25) and clear of the H2 screw boss.
-    'U5': (29.0, 61.7, 0, 'F'),
-    'C10': (28.3, 62.0, 90, 'B'),
-    'C11': (29.8, 62.0, 90, 'B'),
-    'R16': (31.3, 62.0, 90, 'B'),
-    'R17': (28.3, 60.0, 90, 'B'),
+    # ToF centred at the bottom of the front, below the FPC slot.
+    'U5': (19.0, 63.7, 0, 'F'),
+    'C10': (21.0, 63.6, 90, 'B'),
+    'C11': (22.5, 63.6, 90, 'B'),
+    'R16': (16.0, 63.6, 90, 'B'),
+    'R17': (17.5, 63.6, 90, 'B'),
     'U6': (15.3, 49.0, 0, 'B'),
     'C12': (15.3, 46.5, 0, 'B'),
-    'C13': (14.0, 52.2, 90, 'B'),
+    'C13': (12.0, 49.7, 0, 'B'),
     'U7': (20.0, 49.0, 0, 'B'),
     'C14': (20.0, 46.8, 0, 'B'),
     'C15': (22.5, 49.0, 90, 'B'),
     'J4': (7.0, 35.5, 90, 'B'),   # SMD PH6 is 17 mm long: above J2, left of the output drivers
-    'F1': (11.8, 54.2, 0, 'B'),
+    'F1': (14.6, 43.6, 90, 'B'),
     'U8': (11.5, 46.5, 90, 'B'),
-    'U9': (11.5, 50.7, 90, 'B'),
+    'U9': (5.0, 46.25, 0, 'B'),    # between J4 and J2, out of J3's way
     'R18': (14.0, 28.0, 0, 'B'),
     'Q3': (14.5, 31.0, 0, 'B'),
     'R19': (17.5, 28.0, 0, 'B'),
@@ -239,6 +251,10 @@ part('U2', 'TP4054', 'SOT23-5', 'C32574', P, [
     ('4', 'VCC', 'VBUS'), ('5', 'PROG', 'CHG_PROG')])
 two('R3', '3.3k', 'R0402', 'C25890', P, 'CHG_PROG', 'GND')   # TP4054: 1000 V / R = 300 mA, 0.76C for the 702035
 two('R4', '10k', 'R0402', 'C25744', P, 'CHG_N', '+3V3')
+# Charge LED, side view: lit while the TP4054 charges (CHRG low), about 1.3 mA.
+two('R24', '1k', 'R0402', 'C11702', P, '+3V3', 'CHG_LED')
+part('D2', 'KPA-3010EC red', 'LEDSIDE', 'C598311', P, [
+    ('1', 'K', 'CHG_N'), ('2', 'A', 'CHG_LED'), ('3', 'NC', None)])
 two('C2', '10uF', 'C0805', 'C89827', P, 'VBAT', 'GND')
 part('J2', 'Battery', 'PH2', 'C295747', P, [
     ('1', '+', 'VBAT'), ('2', '-', 'GND'), ('MP', 'MP', 'GND')])
@@ -268,7 +284,7 @@ S3_NETS = {
     1: 'GND', 2: '+3V3', 3: 'EN', 4: 'VBAT_SENSE', 5: 'VBUS_SENSE', 6: 'CHG_N',
     7: 'TP_INT', 8: 'I2C_SDA', 9: 'I2C_SCL', 10: 'LCD_CS', 11: 'LCD_MOSI', 12: 'LCD_SCK',
     13: 'LCD_DC', 14: 'LCD_RST', 15: 'TP_RST', 16: 'TOF_XSHUT', 17: 'TOF_INT',
-    18: None, 19: 'USB_DN', 20: 'USB_DP', 21: 'LCD_BL', 47: 'IMU_INT1', 48: 'MAG_DRDY',
+    18: 'BUZ_A', 41: 'BUZ_B', 19: 'USB_DN', 20: 'USB_DP', 21: 'LCD_BL', 47: 'IMU_INT1', 48: 'MAG_DRDY',
     38: 'OUT1_EN', 39: 'OUT2_EN', 40: 'LCD_TE', 0: 'BOOT', 43: 'UART_TX', 44: 'UART_RX',
 }
 S3_PINS = [(1, 'GND'), (2, '3V3'), (3, 'EN'), (4, 'IO4'), (5, 'IO5'), (6, 'IO6'), (7, 'IO7'),
@@ -321,7 +337,10 @@ part('Q2', 'AO3400', 'SOT23', 'C2938367', U, [
 two('R13', '100k', 'R0402', 'C25741', U, 'LCD_BL', 'GND')
 two('R14', '4.7k', 'R0402', 'C25900', U, '+3V3', 'I2C_SDA')
 two('R15', '4.7k', 'R0402', 'C25900', U, '+3V3', 'I2C_SCL')
-# VL53L4CD, front face, below the screen
+# Piezo buzzer on the back, upper right, driven push-pull straight from two GPIOs
+# (one LEDC output and its inverse), so it sees 6.6 V peak to peak.
+part('LS1', 'PKMCS0909E4000-R1', 'BUZ9', 'C910763', U, [('1', '1', 'BUZ_A'), ('2', '2', 'BUZ_B')])
+# VL53L4CD, front face, centred below the screen
 part('U5', 'VL53L4CD', 'ST_VL53L4CD_LGA-12_4.4x2.4mm', 'C3178291', U, [
     ('1', 'AVDDVCSEL', '+3V3'), ('2', 'AVSSVCSEL', 'GND'), ('3', 'GND', 'GND'),
     ('4', 'GND2', 'GND'), ('5', 'XSHUT', 'TOF_XSHUT'), ('6', 'GND3', 'GND'),
@@ -350,7 +369,7 @@ two('C15', '100nF', 'C0402', 'C56392', U, '+3V3', 'GND')
 
 # Accessory port -------------------------------------------------------------
 A = 'port'
-part('J4', 'PH6 accessory', 'PH6', 'TBD', A, [
+part('J4', 'PH6 accessory', 'PH6', 'C265405', A, [
     ('1', 'GND', 'GND'), ('2', 'VSYS', 'VSYS_PORT'), ('3', 'OUT1', 'OUT1'),
     ('4', 'OUT2', 'OUT2'), ('5', 'SDA', 'I2C_SDA'), ('6', 'SCL', 'I2C_SCL')])
 part('F1', '0.5A PTC', 'F0805', 'C269104', A, [('1', '1', 'VSYS'), ('2', '2', 'VSYS_PORT')])
@@ -419,13 +438,17 @@ def build_footprints():
     pretty.mkdir()
     for lib, name in STD.values():
         shutil.copy(KICAD_FP / f'{lib}.pretty' / f'{name}.kicad_mod', pretty)
+    # JLCPCB drills 0.3 mm at least on two layers: open up the module's thermal vias from 0.2
+    s3, via = pretty / 'ESP32-S3-WROOM-1.kicad_mod', '(size 0.6 0.6) (drill 0.2)'
+    assert s3.read_text().count(via) == 12, 'S3 module thermal vias not found'
+    s3.write_text(s3.read_text().replace(via, '(size 0.6 0.6) (drill 0.3)'))
     for name, text in custom_footprints().items():
         (pretty / f'{name}.kicad_mod').write_text(text)
     # Slide switch footprint proven on rev4 (with its locating holes).
     s1 = (REV4 / '217A_dttrainer_rev4.pretty' / 'S1.kicad_mod').read_text()
     s1 = s1.replace('(footprint "S1"', '(footprint "SW_SPDT_JS102011JAQN"', 1)
     (pretty / 'SW_SPDT_JS102011JAQN.kicad_mod').write_text(s1)
-    shutil.copy(KICAD_FP / 'MountingHole.pretty' / 'MountingHole_2.2mm_M2.kicad_mod', pretty)
+    shutil.copy(KICAD_FP / 'MountingHole.pretty' / 'MountingHole_3.2mm_M3.kicad_mod', pretty)
     shutil.copy(KICAD_FP / 'TestPoint.pretty' / 'TestPoint_Pad_D1.0mm.kicad_mod',
                 pretty / 'TestPoint_Pad_1.0mm.kicad_mod')
     t = (pretty / 'TestPoint_Pad_1.0mm.kicad_mod').read_text()
@@ -619,6 +642,10 @@ def build_board():
     seg(R, 0, W - R, 0); seg(W, R, W, H - R); seg(W - R, H, R, H); seg(0, H - R, 0, R)
     arc(W - R, R, W - R, 0, 90); arc(W - R, H - R, W, H - R, 90)
     arc(R, H - R, R, H, 90); arc(R, R, 0, R, 90)
+    x0, y0, x1, y1 = PARAMS['fpc_slot']
+    r = (y1 - y0) / 2
+    seg(x0 + r, y0, x1 - r, y0); seg(x1 - r, y1, x0 + r, y1)
+    arc(x1 - r, y0 + r, x1 - r, y0, 180); arc(x0 + r, y0 + r, x0 + r, y1, 180)
 
     netinfo = {}
     nc = {(p['ref'], num): f'unconnected-({p["ref"]}-{nm}-Pad{num})'
@@ -630,10 +657,10 @@ def build_board():
 
     pretty = str(HERE / f'{LIB}.pretty')
     for i, (x, y) in enumerate(PARAMS['holes'], 1):   # board-only: no symbol, not in the BOM
-        fp = pcbnew.FootprintLoad(pretty, 'MountingHole_2.2mm_M2')
-        fp.SetFPID(pcbnew.LIB_ID(LIB, 'MountingHole_2.2mm_M2'))
+        fp = pcbnew.FootprintLoad(pretty, 'MountingHole_3.2mm_M3')
+        fp.SetFPID(pcbnew.LIB_ID(LIB, 'MountingHole_3.2mm_M3'))
         fp.SetReference(f'H{i}')
-        fp.SetValue('M2 case screw')
+        fp.SetValue('#4 case screw')
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM
                          | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         board.Add(fp)
@@ -734,7 +761,7 @@ def build_project():
     pro = json.loads((REV4 / '217A_dttrainer_rev4.kicad_pro').read_text())
     pro['meta']['filename'] = f'{STEM}.kicad_pro'
     rules = pro['board']['design_settings']['rules']
-    rules['min_through_hole_diameter'] = 0.2   # S3 module thermal vias
+    rules['min_through_hole_diameter'] = 0.3   # JLCPCB two-layer minimum (S3 module thermal vias)
     rules['min_copper_edge_clearance'] = 0.3
     pro['sheets'] = [[uid('root'), 'Root']] + [[uid('sheet', k), t] for k, _, t in SHEETS]
     classes = pro['net_settings']['classes']

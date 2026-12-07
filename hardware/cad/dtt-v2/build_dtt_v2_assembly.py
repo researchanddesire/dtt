@@ -1,4 +1,4 @@
-"""Build the DTT v2 assembly: board, screen, battery, case, switch cover and the slide-in cradle.
+"""Build the DTT v2 assembly: board, screen, battery, case, switch cover and the suction cups.
 
 Headless FreeCAD 1.0+:
     FreeCADCmd build_dtt_v2_assembly.py
@@ -15,6 +15,7 @@ in parts/DTT-v2-Board.step and the part positions below, which match build_dtt_v
 """
 import math
 import os
+import re
 import sys
 import json
 
@@ -24,6 +25,7 @@ import Part
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARTS = os.path.join(HERE, 'parts')
 BUILD = os.path.join(HERE, 'build')
+LOGO = os.path.join(PARTS, 'RD-Logo.svg')
 BOARD_STEP = os.environ.get('DTT_BOARD_STEP', os.path.join(PARTS, 'DTT-v2-Board.step'))
 V = App.Vector
 FAR = 400.0
@@ -31,55 +33,106 @@ FAR = 400.0
 # name: (value, basis)
 PARAMS = {
     # board (hardware/pcb/kicad-rev5/dtt_v2)
-    'PcbW': (38.0, 'board'), 'PcbL': (64.0, 'board'), 'PcbT': (1.6, 'board'), 'PcbR': (3.0, 'board corners'),
-    'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: M2 case-screw holes, 2.2 mm'),
+    'PcbW': (38.0, 'board'), 'PcbL': (66.0, 'board'), 'PcbY0': (-2.0, 'board: bottom edge'), 'PcbT': (1.6, 'board'),
+    'PcbR': (3.0, 'board corners'),
+    'FpcSlot': ((-7.0, 2.9, 7.0, 4.1), 'board: slot the screen FPC passes through, just below the glass'),
+    'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: case-screw holes, 3.2 mm'),
+    'Screws': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)],
+               'design: the rev 4 DTT\'s screws (0408LTFB, #4 x 1/2 in Torx flat head, self-tapping) through the rear '
+               'face at all four holes, clear of the keyholes'),
     # screen: bare 2.0 in 240x320 IPS panel with CST816D touch; glass outline assumed until a sample is measured
     'GlassW': (36.0, 'assumed'), 'GlassL': (52.0, 'assumed'), 'GlassT': (2.3, 'assumed: LCD 1.3 + touch glass 1.0'),
-    'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC wraps round the board end below it'),
+    'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC goes down through the board slot below it'),
     'GlassFoam': (0.5, 'design: tape under the glass, over the trimmed USB-C shield legs'),
     'ActiveW': (30.6, 'panel: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'panel: 320 x 0.1275 mm'),
     'ActiveBottom': (8.0, 'assumed: driver-IC border at the FPC end'),
-    'FpcW': (13.0, 'assumed: tail into the 21-pin connector'),
+    'FpcW': (11.0, 'TE 1734839 drawing: the tail is 0.5 x (21 + 1) wide where it goes into J3'),
+    'FpcBack': (10.45, 'TE 1734839 drawing: 3.5 min of bare contacts; assumed to go 3.5 into J3 from its front'),
+    'FpcBackZ': (0.75, 'assumed: tail centre below the board back face where it runs into J3'),
+    # J3: TE 2-1734839-1, the screen's 21-pin 0.5 mm top-contact FPC connector. KiCad has no 3D model for it.
+    'J3Front': (6.95, 'board: J3 front face (actuator side), from its footprint; the tail comes in here from the slot'),
+    'J3Body': (((15.93, 1.6), (14.62, 2.8), 2.0), 'TE 1734839 drawing: actuator width x depth, housing width x depth, '
+               'height'),
+    'J3Open': ((11.1, 0.5, 3.65), 'TE 1734839 drawing: tail opening 11.1 wide (DIM B); height and depth estimated'),
+    'J3Pins': ((21, 0.5, 0.2, 0.7), 'TE 1734839 drawing: pins, pitch, width, length out of the back of the housing'),
+    'J3Tabs': ((9.0, 11.7, 1.6), 'board: hold-down tabs on the housing sides over their pads, Y from, Y to, height'),
     # ToF
-    'TofXY': ((10.0, 2.3), 'board: U5, front, bottom right'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
-    'TofWin': ((5.4, 2.8), 'design: pill window at the bezel underside, long axis along the sensor'),
+    'TofXY': ((0.0, 0.3), 'board: U5, front, centred below the FPC slot'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
+    'TofWin': ((5.0, 2.4), 'design: pill opening at the bezel underside, long axis along the sensor; 0.2 inside the '
+               'adhesive ring\'s opening all round, more than the seat gap, so no adhesive shows in it'),
     'TofWinTaper': (20.0, 'design: window walls open outward, deg'),
     'TofApert': (1.3, 'estimate: emitter and receiver within 1.3 of the sensor centre, 0.3 radius'),
     'TofCone': (12.0, 'design: checked half-angle, the 18 deg field (9 deg half) plus 3 deg margin'),
+    'TofCover': ((7.0, 4.0, 0.5), 'design: IR-clear PMMA window over the sensor, L x W x T, bonded under a seat in '
+                 'the bezel so liquid on the face stays out. ST AN5231 rev 2: over 87% at 940 nm, haze under 1%, '
+                 'thinner is better'),
+    'TofCoverGap': (0.3, 'design: air gap from the sensor top to the window; AN5231 rev 2 asks under 0.6 for the '
+                    'VL53L4CD without a gasket'),
+    'TofCoverTape': (0.1, 'design: die-cut adhesive ring between the window and its seat'),
+    'TofTapeHole': ((5.4, 2.8), 'design: pill opening in the adhesive ring; bands 0.6 at the sides, 0.8 at the ends'),
+    'TofSeat': ((0.3, 0.8, 0.15), 'design: seat under the bezel: pocket depth, wall round the pocket, gap round the '
+                'window (enough for a printed pocket)'),
     # battery: rev 4 uses a 702035 LiPo; a 502035 drops the case by 2 mm
     'BatT': (7.0, 'rev 4 battery 702035'), 'BatW': (20.0, 'rev 4 battery'), 'BatL': (35.0, 'rev 4 battery'),
-    'BatY0': (14.5, 'design: centred on the board length, clear of the FPC connector and the top end'),
+    'BatX': (1.5, 'design: battery centre right of the board centre, clear of the PH6 connector J4 (body to X -8.8)'),
+    'BatY0': (14.35, 'design: battery bottom end. The keyhole clicks are placed from it, and this centres them on the case'),
     'BatZ': (-5.0, 'design: battery front face, behind the ESP32 module and the USB-C shell'),
     # case
     'Wall': (1.75, 'design: 0.25 beside the board'),
+    'Draft': (1.0, 'design: walls, outside and in, narrowing away from the seam (the parting line of both shells), deg'),
+    'PostDraft': (0.5, 'design: screw posts and bosses, deg a side'),
+    'LipGap': (0.6, 'design: the lip stops this far either side of each side opening and of the switch cover\'s channel; '
+               'the front shell\'s pocket for it stops 0.3 before that, so the wall beside each opening is solid'),
     'CaseX': (21.0, 'design: half width = board 19 + 0.25 + wall'),
-    'CaseY0': (-3.1, 'design: bottom end face; 1.35 inside for the screen FPC bend'),
-    'CaseY1': (66.0, 'design: top end face'),
+    'CaseY0': (-4.0, 'design: bottom end face, 0.25 past the board plus the wall'),
+    'CaseY1': (66.0, 'design: top end face, 0.25 past the board plus the wall'),
     'CaseR': (4.0, 'design: plan corners, board R3 + 1'),
     'TopZ': (3.9, 'design: bezel top, 1.0 mm plate over the glass with 0.1 clearance'),
     'TopFillet': (1.2, 'design: same round as the rev 4 enclosed case'),
-    'SeamZ': (-1.6, 'design: at the PCB back face, so every side opening is in the rear cover'),
+    'SeamZ': (-4.95, 'design: one straight line all round, at the floor of the switch window (GripZ[0] - SliderClear). '
+              'The switch window, USB-C and the LED slit are notches in the front shell, closed by the rear cover\'s edge'),
     'RearZ': (-13.5, 'design: battery back -12.0, 0.3 clearance, 1.2 floor'),
     'Floor': (1.2, 'design'),
     'BottomChamfer': (0.8, 'design'),
     'WindowMargin': (0.4, 'design: bezel opening past the active area'),
+    'ScreenTape': ((0.3, 0.3), 'design: die-cut adhesive frame from the glass top to the bezel underside: inset from '
+                   'the glass edge, and its opening this far past the bezel opening so it stays hidden'),
     'WindowChamfer': (0.6, 'design: 45 deg on the bezel opening'),
-    'BossD': (4.6, 'design: screw bosses in the front shell and posts in the rear cover'),
-    'PilotD': (1.6, 'design: M2 self-tapping pilot'), 'PilotDepth': (3.5, 'design: leaves 0.4 under the top'),
-    'ScrewClearD': (2.4, 'design'), 'CskD': (4.4, 'design: 82 deg countersink for an M2 flat head'),
+    'ScrewD': (2.8, '0408LTFB: #4 thread'), 'ScrewLen': (12.7, '0408LTFB: 1/2 in overall, head included'),
+    'ScrewTipZ': (2.5, 'design: screw tip in its boss, which puts the head 3.3 into the rear face'),
+    'BossD': (5.6, 'design: screw bosses in the front shell, twice the screw; the lower two stop 0.2 short of the glass'),
+    'PilotD': (2.4, 'design: #4 self-tapping pilot'), 'PilotDepth': (3.0, 'design: 0.5 past the screw tip'),
+    'ScrewClearD': (3.2, 'design'), 'CskD': (5.9, 'design: 82 deg countersink, #4 flat head 5.7 max'),
+    'CboreD': (6.3, 'design: counterbore from the rear face down to the countersink, as on the rev 4 enclosed case'),
+    'PostD': ((8.3, 5.6, 0.45), 'design: rear cover screw posts: round the counterbore and countersink, round the screw '
+              'above them, and how far above the countersink the post steps in'),
     'LipT': (0.85, 'design: rear cover lip inside the front shell wall'), 'LipH': (1.5, 'design'),
     'LipClear': (0.15, 'design'),
-    'RimW': (1.2, 'design: PCB rests on a rim beside the glass, X 18.05 to 19.25'),
+    'GlassRibs': ((9.0, 31.0, 53.0), 'design: ribs on each long wall of the front shell, Y, beside the glass; they '
+                  'locate it and the board rests on their tips'),
+    'RibW': (1.2, 'design: rib depth from the wall, to X 18.05, 0.05 off the glass'),
+    'RibT': (1.0, 'design: rib thickness, under 0.6 of the wall'),
     # side openings (device Y / Z)
+    'LedXY': ((19.0, 36.25), 'board: D2, side-view charge LED on the back, lens at the board edge'),
+    'LedBody': ((3.0, 2.0, 1.0), 'Kingbright KPA-3010: length along the edge, depth with the lens, height'),
+    'LedSlit': (1.0, 'design: slit through the front shell wall in front of the lens, from the seam up to the board'),
     'UsbY': (28.0, 'board: J1'), 'UsbZ': (-3.23, 'board: J1 shell centre'), 'UsbWH': ((9.6, 3.8), 'design: HRO plug 8.3 x 2.6 + 0.6'),
-    'Ph6Y': (28.5, 'board: J4'), 'Ph6Z': (-4.6, 'board: J4 body centre'), 'Ph6WH': ((15.0, 7.2), 'design: PHR-6 housing 13 x 5'),
+    'Ph6Y': (28.5, 'board: J4'), 'Ph6Z': (-4.9, 'design: opening centre; J4\'s body is z -7.6 to the board'),
+    'Ph6WH': ((15.0, 6.6), 'design: PHR-6 housing 13 x 5; from 0.6 below J4 up to the board, split by the seam'),
     'Sw2XY': ((-14.0, 42.5), 'board: SW2 BOOT, a top-push TS-1187A on the board back, plunger toward the rear cover'),
     'Sw2Body': (5.1, 'TS-1187A'), 'Sw2H': (1.5, 'TS-1187A: board to plunger top'),
     'PinBoreD': (1.5, 'design: paperclip bore, prints about 1.2 as a vertical hole'),
     'PinCskD': (2.5, 'design: lead-in on the outer face'),
+    'BuzzerXY': ((14.05, 48.6), 'board: LS1, a 9 x 9 x 1.9 piezo on the board back, sound hole toward the rear cover'),
+    'SoundHoleD': (1.5, 'design: hole through the back under the buzzer; it faces the wall, away from drool'),
     'PinTubeOD': (3.4, 'design: guide tube up from the floor so the clip lands on the plunger'),
     'PinTubeGap': (1.0, 'design: tube top to the plunger'),
-    'IconInlayT': (0.6, 'design: white reset icon inlaid in the outer face, 2 layers at 0.30'),
+    'Sticker': ((-18.6, 55.8, 18.6, 63.8, 1.5), 'design: recess for the printed sticker on the bezel above the window, '
+                'x0, y0, x1, y1, corner radius; 1.0 from the window chamfer and the top round'),
+    'StickerT': ((0.3, 0.25, 0.15), 'design: recess depth, sticker thickness (printed PET), gap round the sticker'),
+    'StickerMark': ((-16.3, 62.8, 6.0), 'design: R+D mark (parts/RD-Logo.svg, from the Lockbox) on the sticker, its '
+                    'left, top and height; left edge in line with the window chamfer'),
+    'IconDepth': (0.6, 'design: reset icon moulded into the outer face as a recess, 2 layers at 0.30'),
     'IconR': (2.9, 'design: icon ring centre radius'), 'IconLine': (1.0, 'design: line width for a 0.6 nozzle'),
     'IconArc': ((45.0, 255.0), 'design: ring tail angle and clockwise sweep, seen from the back'),
     'IconHead': ((2.8, 1.9), 'design: arrowhead base and length'),
@@ -90,45 +143,61 @@ PARAMS = {
     'GripL': (5.0, 'design'), 'GripZ': ((-4.8, -2.3), 'design: window height'), 'GripProud': (0.4, 'design'),
     'SliderClear': (0.15, 'design'), 'FlangeT': (0.7, 'design: between the switch body (X 18.5) and the wall'),
     'FlangeMargin': (0.9, 'design: flange past the window'),
-    # cradle: plate the case slides into, held by lips over its top round, a hood over the bottom end and
-    # a release lever whose teeth catch the top end; two suction cups in keyholes on the centreline
-    'RestGap': (1.0, 'design: plate front to the case rear'), 'PlateT': (6.0, 'design'),
-    'WallClear': (0.2, 'design'), 'RailT': (2.0, 'design'),
-    'WallTopAbove': (1.2, 'design: wall top above the bezel'), 'HookEngage': (0.6, 'design: lip reach over the case'),
-    'LipChamfer': (0.6, 'design'), 'InnerChamfer': (1.0, 'design: 45 deg foot inside the walls'),
-    'LowWallH': (3.5, 'design: wall height where the side ports are, below their openings'),
-    'PortGapR': ((8.8, 35.0), 'design: right wall low from the switch window to past USB-C'),
-    'SwitchGroove': (0.3, 'design: clearance round the switch grip in its groove along the right wall'),
-    'PortGapL': ((19.0, 38.0), 'design: left wall low over the PH6 port'),
-    'SwoopY0': (50.0, 'design: wall top starts to fall'), 'SwoopY1': (63.0, 'design: wall reaches the plate'),
-    'PlateTop': (83.0, 'design: 17 past the case top end, room for the press tab'),
-    'LowCupY': (14.0, 'design: lower cup snap point; its disc ends 1.8 inside the plate bottom'),
-    'CupEntry': ((12.0, -12.0), 'design: entry offset from the snap, lower / upper cup. The lower cup slides down '
-                 'to lock and the upper one up, so on the wall the plate is held both ways without the clicks'),
-    'TongueX': (9.4, 'design: half width of the fixed tongue inside the lever that carries the upper cup '
-                '(entry 15.6 plus 1.6 webs)'),
-    'TongueTop': (72.0, 'design: tongue free end, just under the press tab'), 'TongueWeb': (1.6, 'design'),
-    'CornerR': (6.0, 'design'),
-    'EdgeR': (1.0, 'design'), 'BedChamfer': (0.6, 'design'),
-    'KeyEntryD': (15.6, 'rev 4'), 'KeySlotW': (8.9, 'rev 4'), 'KeySnapD': (8.4, 'rev 4'), 'KeySnapWrap': (190.0, 'rev 4'),
-    'KeySnapLead': (1.5, 'rev 4'), 'KeyLandT': (2.4, 'rev 4'),
-    'CupD': (35.0, 'rev 4'), 'CupDepth': (14.0, 'rev 4'), 'StemD': (15.0, 'rev 4'), 'StemLen': (3.0, 'rev 4'),
-    'GrooveD': (8.5, 'rev 4'), 'GrooveH': (2.5, 'rev 4'), 'HeadT': (3.0, 'rev 4'), 'StemSeat': (0.1, 'rev 4'),
-    'LatchX': (15.3, 'design: lever half width; the arms run from the tongue slots out to here, 0.2 short of the ledges'), 'LatchRootY': (44.0, 'design'), 'LatchSlot': (1.5, 'design'),
-    'LatchReliefD': (2.5, 'design'), 'LatchT': (2.0, 'design: flex zone, thinned from the front'),
-    'LatchRootRamp': (6.0, 'design'), 'LatchFlexEndY': (62.0, 'design'),
-    'ToothX': (((-15.0, -11.2), (11.2, 15.0)), 'design: a tooth on each lever arm'),
-    'ToothRise': (3.0, 'design: catches the top end face above its rear chamfer'), 'ToothClear': (0.2, 'design'),
-    'ToothFlat': (1.0, 'design'), 'RampAngle': (30.0, 'design'),
-    'GripN': (4, 'design'), 'GripPitch': (2.0, 'design'), 'GripW': (1.0, 'design'), 'GripDepth': (0.9, 'design'),
-    'TouchInlayT': (0.6, 'design: blue inlay'),
-    'LedgeReach': (3.0, 'design: ledge under each side of the case'), 'LedgeY1': (62.0, 'design'),
+    # suction cups: two keyholes in the rear cover, one below the battery and one above it. Each cup goes in through
+    # a round entry hole and slides sideways into a click; the two slide opposite ways, so on the wall the case
+    # can't shift either way. The head slides in a chamber inside the cover; its roof has windows for the mould.
+    # The cup's sizes and the keyhole's come from cup_params() below.
+    'LeadRoom': (2.0, 'design: lower chamber to the battery, for its leads to rise over the roof'),
+    'KeyTailW': (2.0, 'design: slot on from the click pocket to the chamber wall, narrower than the groove, so the roof '
+                 'over the holes reaches the wall'),
+    'HeadRoom': (0.5, 'design: over the head'), 'RoofT': (0.9, 'design: roof over each chamber, bridged when printed'),
+    'ChamberWall': (1.0, 'design: chamber walls inside the cover'),
+    'StemSeat': (0.1, 'design: stem shoulder off the rear face'),
 }
+
+# Suction cups the keyholes can be built for; DTT_CUP picks one. Uline gives each cup's diameter (at rest and pressed
+# on a flat surface) and its nub's diameter and height, in inches. The head, groove and stem are scaled by the nub
+# from the 1 3/4 in S-17648 measured for rev 4, so measure a sample before tooling.
+CUPS = {
+    'S-17646': ('Uline S-17646, 3/4 in', 19.05, 22.2, 9 / 32, 3 / 16),
+    'S-17647': ('Uline S-17647, 1 1/8 in', 28.6, 31.75, 5 / 16, 1 / 4),
+}
+REF = dict(D=44.45, NubD=9 / 16 * 25.4, NubH=5 / 16 * 25.4, Head=15.0, Stem=3.0, Groove=8.5, GrooveH=2.5, HeadT=3.0,
+           Depth=14.0)
+
+
+def cup_params(key):
+    name, d, pressed, nub_d, nub_h = CUPS[key]
+    kd, kh = nub_d * 25.4 / REF['NubD'], nub_h * 25.4 / REF['NubH']
+    head, groove, gh = REF['Head'] * kd, REF['Groove'] * kd, REF['GrooveH'] * kh
+    entry = head + 0.6
+    rc = entry / 2 + PARAMS['ChamberWall'][0]
+    by0, bl = PARAMS['BatY0'][0], PARAMS['BatL'][0]
+    yl, yu = by0 - PARAMS['LeadRoom'][0] - rc, by0 + bl + 0.3 + rc
+    r2 = lambda v: round(v, 2)
+    return {
+        'Cup': (key, name + ' (DTT_CUP picks another: ' + ', '.join(CUPS) + ')'),
+        'CupD': (d, 'Uline: at rest'), 'CupPressed': (pressed, 'Uline: pressed on a flat surface'),
+        'CupDepth': (r2(REF['Depth'] * d / REF['D']), 'estimate'),
+        'StemD': (r2(head), 'scaled from the Uline nub: head'), 'StemLen': (r2(REF['Stem'] * kh), 'scaled'),
+        'GrooveD': (r2(groove), 'scaled'), 'GrooveH': (r2(gh), 'scaled'), 'HeadT': (r2(REF['HeadT'] * kh), 'scaled'),
+        'KeyEntryD': (r2(entry), 'design: head + 0.6'), 'KeySlotW': (r2(groove + 0.4), 'design: free on the groove'),
+        'KeySnap': ((r2(groove + 0.1), r2(groove - 0.5 * kd), r2(1.5 * kd)),
+                    'design: click pocket, mouth and lead-in, scaled from the enclosed case (37d3090): the groove '
+                    'squeezes through the mouth and sits 0.1 loose'),
+        'KeyLandT': (r2(gh - 0.1), 'design: land under the head, in the groove'),
+        'CupSlide': (round(entry / 2 + groove / 2 + 0.05, 1), 'design: entry to click, the groove just leaves the entry'),
+        'CupClick': (((0.0, r2(yl)), (0.0, r2(yu))),
+                     'design: click centres, lower / upper, on the centreline and as close to the battery as the '
+                     'chambers allow. The lower entry is to the right (its cup slides left), the upper one to the left'),
+    }
+
+
+PARAMS.update(cup_params(os.environ.get('DTT_CUP', 'S-17646')))
 P = {k: v for k, (v, _) in PARAMS.items()}
 
 BLACK = (0.16, 0.16, 0.17)
 BLUE = (0.09, 0.42, 0.93)
-WHITE = (0.93, 0.93, 0.92)
 PCB = (0.12, 0.35, 0.22)
 GLASS = (0.05, 0.05, 0.07)
 SCREEN = (0.14, 0.22, 0.42)
@@ -170,16 +239,6 @@ def rrect_prism(x0, y0, x1, y1, r, z0, z1):
 def prism(points_xy, z0, z1):
     pts = [V(x, y, z0) for x, y in points_xy]
     return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, 0, z1 - z0))
-
-
-def prism_xz(points_xz, y0, y1):
-    pts = [V(x, y0, z) for x, z in points_xz]
-    return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, y1 - y0, 0))
-
-
-def prism_yz(points_yz, x0, x1):
-    pts = [V(x0, y, z) for y, z in points_yz]
-    return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(x1 - x0, 0, 0))
 
 
 def stadium_x(cy, cz, w, h, r, x0, x1):
@@ -227,7 +286,9 @@ def try_chamfer(shape, edges, d, label):
     try:
         s = shape.makeChamfer(d, edges)
         if s.isValid() and len(s.Solids) == 1:
+            print('%s: chamfer %.2f on %d edges' % (label, d, len(edges)))
             return s
+        print('%s: chamfer gave an invalid shape, skipped' % label)
     except Exception as ex:
         print('%s: chamfer failed (%s)' % (label, ex))
     return shape
@@ -250,9 +311,65 @@ def flat_face(solids, z):
     return [f for f in s.Faces if abs(f.CenterOfMass.z - z) < 1e-6 and abs(f.normalAt(0, 0).z) > 0.99][0]
 
 
-def case_outline(z0, z1, grow=0.0):
-    return rrect_prism(-P['CaseX'] - grow, P['CaseY0'] - grow, P['CaseX'] + grow, P['CaseY1'] + grow,
-                       P['CaseR'] + grow, z0, z1)
+def drafted(x0, y0, x1, y1, r, z0, z1, side):
+    """Rounded-rectangle prism from z0 to z1, as drawn at the seam. On the front shell's side of the seam (side 1)
+    or the rear cover's (side -1) it narrows by the draft for each mm away from the seam."""
+    t, zs = math.tan(math.radians(P['Draft'])), P['SeamZ']
+
+    def wire(z):
+        d = max(0.0, (z - zs) * side) * t
+        return rounded_rect(x0 + d, y0 + d, x1 - d, y1 - d, r - d, z).OuterWire
+    zz = [z0] + ([zs] if (z0 - zs) * (z1 - zs) < 0 else []) + [z1]
+    return Part.makeLoft([wire(z) for z in zz], True, True)
+
+
+def case_outline(z0, z1, side):
+    return drafted(-P['CaseX'], P['CaseY0'], P['CaseX'], P['CaseY1'], P['CaseR'], z0, z1, side)
+
+
+def inside(z0, z1, side):
+    """The space inside the walls of the front shell (side 1) or the rear cover (side -1)."""
+    x, y0, y1, w = P['CaseX'], P['CaseY0'], P['CaseY1'], P['Wall']
+    return drafted(-x + w, y0 + w, x - w, y1 - w, P['CaseR'] - w, z0, z1, side)
+
+
+def post(x, y, d, z_root, z_tip, side=0):
+    """A screw post or boss, d at its tip, drafted thicker toward its root. With the side of the seam it is on, it
+    runs out as wide as itself into each wall of the case it cuts into or misses by under 1 mm, so it meets the
+    wall square, with no narrow slot, and a narrower post stacked on it never overhangs it."""
+    h = abs(z_tip - z_root)
+    r0, r1 = d / 2 + h * math.tan(math.radians(P['PostDraft'])), d / 2
+    s = Part.makeCone(r0, r1, h, V(x, y, z_root)) if z_tip > z_root else Part.makeCone(r1, r0, h, V(x, y, z_tip))
+    if not side:
+        return s
+    z0, z1 = sorted((z_root, z_tip))
+    deg = P['PostDraft'] if z_tip < z_root else -P['PostDraft']
+    near = lambda gap: 0 < gap < r1 + 1.0
+    xw = math.copysign(P['CaseX'] - P['Wall'], x)
+    webs = []
+    if near(abs(xw - x)):
+        webs.append(flared(*sorted((x, xw + math.copysign(0.5, x))), y - r1, y + r1, z0, z1, z_tip, deg))
+    for yw in (P['CaseY0'] + P['Wall'], P['CaseY1'] - P['Wall']):
+        if near(abs(yw - y)):
+            webs.append(flared(x - r1, x + r1, *sorted((y, yw + math.copysign(0.5, yw - y))), z0, z1, z_tip, deg))
+    if not webs:
+        return s
+    # trimmed 0.3 inside the case's outer faces, so a run-out into a corner never shows on them
+    cx, cy0, cy1 = P['CaseX'] - 0.3, P['CaseY0'] + 0.3, P['CaseY1'] - 0.3
+    outline = drafted(-cx, cy0, cx, cy1, P['CaseR'] - 0.3, z0 - 0.01, z1 + 0.01, side)
+    return s.fuse([w.common(outline) for w in webs]).removeSplitter()
+
+
+def flared(x0, x1, y0, y1, z0, z1, zref, deg):
+    """Box from z0 to z1, as drawn at zref; its sides move out by deg for each mm above zref and in below it
+    (a negative deg the other way). Ribs, lips and tabs narrow toward their tips this way."""
+    k = math.tan(math.radians(deg))
+
+    def wire(z):
+        d = (z - zref) * k
+        return Part.makePolygon([V(x0 - d, y0 - d, z), V(x1 + d, y0 - d, z), V(x1 + d, y1 + d, z),
+                                 V(x0 - d, y1 + d, z), V(x0 - d, y0 - d, z)])
+    return Part.makeLoft([wire(z0), wire(z1)], True, True)
 
 
 # ----------------------------------------------------------------------------- board and stack
@@ -286,7 +403,8 @@ def pin_geom():
 
 
 def reset_icon():
-    """A clockwise open-circle arrow round the BOOT pin hole, as seen from the back (X mirrored)."""
+    """A clockwise open-circle arrow round the BOOT pin hole, as seen from the back (X mirrored): the recess for it
+    in the rear face."""
     hx, hy, _, _ = pin_geom()
     zr = P['RearZ']
     r, lw = P['IconR'], P['IconLine']
@@ -310,7 +428,7 @@ def reset_icon():
     pts = [(x - tg[0] * 0.05, y - tg[1] * 0.05) if i != 1 else (x, y) for i, (x, y) in enumerate(pts)]
     head = Part.Face(Part.makePolygon([to_dev(*q) for q in pts] + [to_dev(*pts[0])]))
     face = band.fuse(head).removeSplitter()
-    return face.extrude(V(0, 0, P['IconInlayT']))
+    return face.extrude(V(0, 0, P['IconDepth']))
 
 
 def board_proxies():
@@ -321,18 +439,39 @@ def board_proxies():
     ay = P['ActY']
     parts = {
         'J1 USB-C': box(10.2, 19.15, 24.3, 31.7, zb - 3.26, zb),
-        'J2 battery connector': box(-17.5, -10.1, 6.4, 14.6, zb - 6.0, zb),
-        'J4 PH6 port': box(-16.8, -7.2, 20.5, 36.5, zb - 6.0, zb),
+        'J2 battery connector': box(-17.75, -9.85, 6.1, 13.7, zb - 6.0, zb).fuse(
+            box(-15.3, -12.3, 11.6, 15.1, zb - 0.3, zb)),
+        'J4 PH6 port': box(-16.4, -8.8, 20.55, 36.45, zb - 6.0, zb).fuse(box(-10.9, -7.4, 23.0, 34.0, zb - 0.3, zb)),
         'SW1 slide switch': box(sx0, sx1, sy0, sy1, sz0, sz1).fuse(
             box(sx1 - 0.01, P['ActTipX'], ay - P['ActW'] / 2, ay + P['ActW'] / 2, az0, az1)),
         'SW2 BOOT button': sw2_proxy(zb),
-        'U6 IMU': box(-1.5 + P['TofXY'][0] * 0 - 3.7, -1.2, 47.5, 50.5, zb - 0.83, zb),
+        'U6 IMU': box(-5.2, -2.2, 13.75, 16.25, zb - 0.83, zb),
         'U7 magnetometer': box(0.0, 2.0, 14.0, 16.0, zb - 1.0, zb),
     }
     tx, ty = P['TofXY']
     tw, tl, th = P['TofBody']
     parts['U5 ToF'] = box(tx - tw / 2, tx + tw / 2, ty - tl / 2, ty + tl / 2, 0, th)
+    (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
+    parts['D2 charge LED'] = box(lx - ld, lx, ly - ll / 2, ly + ll / 2, zb - lh, zb)
+    parts['J3 screen connector'] = j3_proxy(zb)
     return parts
+
+
+def j3_proxy(zb):
+    """J3 from TE's drawing: actuator and housing, the tail opening, the pins out of the back and the hold-down tabs."""
+    y0 = P['J3Front']
+    (aw, ad), (hw, hd), h = P['J3Body']
+    ow, oh, od = P['J3Open']
+    n, pitch, pw, pl = P['J3Pins']
+    ty0, ty1, th = P['J3Tabs']
+    y1 = y0 + ad + hd
+    zc = zb - P['FpcBackZ']                    # the tail's centre, as in glass()
+    body = box(-aw / 2, aw / 2, y0, y0 + ad, zb - h, zb).fuse(box(-hw / 2, hw / 2, y0 + ad, y1, zb - h, zb))
+    body = body.cut(box(-ow / 2, ow / 2, y0 - 0.01, y0 + od, zc - oh / 2, zc + oh / 2))
+    pins = [box(x - pw / 2, x + pw / 2, y1 - 0.01, y1 + pl, zb - 0.15, zb)
+            for x in [pitch * (i - (n - 1) / 2) for i in range(n)]]
+    tabs = [box(s * hw / 2, s * (hw / 2 + 0.45), ty0, ty1, zb - th, zb) for s in (-1, 1)]
+    return body.fuse(pins + tabs).removeSplitter()
 
 
 def glass():
@@ -343,22 +482,28 @@ def glass():
     aw, al = P['ActiveW'], P['ActiveL']
     ay0 = y0 + P['ActiveBottom']
     active = box(-aw / 2, aw / 2, ay0, ay0 + al, z0 + t - 0.05, z0 + t + 0.001)
-    # FPC: from under the glass bottom edge down round the board end to the connector on the back
-    fw = P['FpcW']
-    zf = z0 + 0.6
-    strip = box(-fw / 2, fw / 2, 0.0, y0 + 2.0, zf, zf + 0.12)
-    bend = (Part.makeCylinder(1.6, fw, V(0, 0, -0.8), V(1, 0, 0)).cut(
-        Part.makeCylinder(1.48, fw, V(0, 0, -0.8), V(1, 0, 0)))).common(box(-fw / 2, fw / 2, -3, 0.0, -3, 3))
-    bend.translate(V(-fw / 2, 0, 0))
-    back = box(-fw / 2, fw / 2, 0.0, 5.5, -P['PcbT'] - 1.3, -P['PcbT'] - 1.18)
-    fpc = strip.fuse([bend, back])
-    return g.cut(active), active, fpc
+    # FPC: from under the glass bottom edge down through the board slot to the connector on the back
+    fw, t = P['FpcW'], 0.12
+    sx0, sy0, sx1, sy1 = P['FpcSlot']
+    yv = (sy0 + sy1) / 2                       # runs down the middle of the slot
+
+    def quarter(yc, zc, r, up):
+        ring = Part.makeCylinder(r + t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)).cut(
+            Part.makeCylinder(r - t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)))
+        return ring.common(box(-fw / 2, fw / 2, yc - r - 1, yc, zc if up else zc - r - 1, zc + r + 1 if up else zc))
+    zf, rf = z0 + 0.6 + t / 2, 0.8             # front run, as it leaves the panel
+    zb, rb = -P['PcbT'] - P['FpcBackZ'], P['FpcBackZ']   # back run, into J3
+    strip = box(-fw / 2, fw / 2, yv + rf, y0 + 2.0, zf - t / 2, zf + t / 2)
+    down = box(-fw / 2, fw / 2, yv - t / 2, yv + t / 2, zb + rb, zf - rf)
+    back = box(-fw / 2, fw / 2, yv + rb, P['FpcBack'], zb - t / 2, zb + t / 2)
+    fpc = strip.fuse([quarter(yv + rf, zf - rf, rf, True), down, quarter(yv + rb, zb + rb, rb, False), back])
+    return g.cut(active), active, fpc.removeSplitter()
 
 
 def battery():
     w, L, t = P['BatW'], P['BatL'], P['BatT']
-    y0, z1 = P['BatY0'], P['BatZ']
-    b = box(-w / 2, w / 2, y0, y0 + L, z1 - t, z1)
+    y0, z1, xc = P['BatY0'], P['BatZ'], P['BatX']
+    b = box(xc - w / 2, xc + w / 2, y0, y0 + L, z1 - t, z1)
     return try_fillet(b, [e for e in b.Edges if abs(e.BoundBox.YMax - e.BoundBox.YMin) > 1], (1.0,), 'battery')
 
 
@@ -368,13 +513,66 @@ def active_y():
 
 # ----------------------------------------------------------------------------- case
 def side_cuts():
-    """Openings in the rear cover sides: USB-C, PH6, switch window and flange channel."""
-    x = P['CaseX']
+    """Openings in the long sides, each a notch open to the seam, so both shells mould without side actions: USB-C, the
+    LED slit and the switch window in the front shell, closed by the rear cover's edge; PH6 split by the seam; and the
+    switch cover's channel. Returns the cuts for the front shell and for the rear cover."""
+    win, fchan, rchan = slider_cuts()
+    ph6 = ph6_opening()
+    return [usb_opening(), led_slit(), ph6, win, fchan], [ph6, rchan]
+
+
+def usb_pill():
+    """The USB-C opening's pill, round the plug through the side wall."""
     w, h = P['UsbWH']
-    usb = yz_rect(P['UsbY'], P['UsbZ'], w, h, h / 2 - 1e-3, x - 4, x + 2)
+    return yz_rect(P['UsbY'], P['UsbZ'], w, h, h / 2 - 1e-3, P['CaseX'] - 4, P['CaseX'] + 2)
+
+
+def usb_opening():
+    """USB-C opening in the front shell: the pill's upper half, its sides carried straight down to the seam."""
+    w = P['UsbWH'][0]
+    x, y = P['CaseX'], P['UsbY']
+    return usb_pill().fuse(box(x - 4, x + 2, y - w / 2, y + w / 2, P['SeamZ'] - 1, P['UsbZ'])).removeSplitter()
+
+
+def ph6_opening():
+    """PH6 opening, a rounded rectangle from just below J4 up to the board; the seam splits it between the shells."""
     w, h = P['Ph6WH']
-    ph6 = yz_rect(P['Ph6Y'], P['Ph6Z'], w, h, 1.0, -x - 2, -x + 4)
-    return [usb, ph6] + slider_cuts()
+    return yz_rect(P['Ph6Y'], P['Ph6Z'], w, h, 1.0, -P['CaseX'] - 2, -P['CaseX'] + 4)
+
+
+def led_slit():
+    """Slit through the front shell wall in front of the charge LED's lens, from the seam up to the board."""
+    (_, ly), wy = P['LedXY'], P['LedSlit']
+    return box(P['CaseX'] - P['Wall'] - 0.3, P['CaseX'] + 1, ly - wy / 2, ly + wy / 2, P['SeamZ'] - 1, -P['PcbT'])
+
+
+def side_openings():
+    """(side, y0, y1) of each opening in a long side, and of the switch cover's channel: +1 right (USB-C side), -1 left."""
+    g = slider_geom()
+    half = g['fl'] / 2 + P['ActTravel'] / 2 + g['c']
+    (_, ly), wy = P['LedXY'], P['LedSlit']
+    uw, pw = P['UsbWH'][0] / 2, P['Ph6WH'][0] / 2
+    return [(1, P['UsbY'] - uw, P['UsbY'] + uw), (1, ly - wy / 2, ly + wy / 2), (1, g['ya'] - half, g['ya'] + half),
+            (-1, P['Ph6Y'] - pw, P['Ph6Y'] + pw)]
+
+
+def lip_runs():
+    """(side, y0, y1) of each run of the rear cover's lip along the long sides. It stops LipGap short of each opening;
+    runs under 2 mm are left out."""
+    out = []
+    for sx in (-1, 1):
+        runs = [(P['CaseR'] + 0.3, P['CaseY1'] - P['CaseR'] - 0.3)]
+        for side, oy0, oy1 in side_openings():
+            if side == sx:
+                a, b = oy0 - P['LipGap'], oy1 + P['LipGap']
+                runs = [r for y0, y1 in runs for r in ((y0, min(y1, a)), (max(y0, b), y1)) if r[1] - r[0] >= 2.0]
+        out += [(sx, y0, y1) for y0, y1 in runs]
+    return out
+
+
+def lip_x(sx, a, b):
+    xa, xb = sorted((sx * a, sx * b))
+    return xa, xb
 
 
 def slider_geom():
@@ -389,16 +587,19 @@ def slider_geom():
     wl = gl + t + 2 * c                           # window length
     fl = wl + 2 * m + t                           # flange covers the window at both ends of the travel
     fz1 = min(gz1 + m, -P['PcbT'] - 0.2)       # the flange stops short of the PCB back face
-    return dict(xi=xi, xf=xf, xw=xw, gz0=gz0, gz1=gz1, fz0=gz0 - m, fz1=fz1, ya=ya, wl=wl, fl=fl, c=c)
+    return dict(xi=xi, xf=xf, xw=xw, gz0=gz0, gz1=gz1, fz0=gz0 - m, fz1=fz1, ya=ya, wl=wl, fl=fl, c=c, roof=gz0 - c)
 
 
 def slider_cuts():
+    """The switch window, a notch in the front shell whose floor is the rear cover's edge, and the channel the cover's
+    flange slides in, 0.1 into the inner wall, in the front shell (above the seam) and the rear cover (below it)."""
     g = slider_geom()
     ya, c = g['ya'], g['c']
-    chan = box(g['xi'] - 0.3, P['CaseX'] - P['Wall'] + 0.01, ya - g['fl'] / 2 - c, ya + g['fl'] / 2 + c,
-               g['fz0'] - c, g['fz1'] + c)
-    win = box(g['xw'] - 0.2, P['CaseX'] + 2, ya - g['wl'] / 2, ya + g['wl'] / 2, g['gz0'] - c, g['gz1'] + c)
-    return [chan, win]
+    win = box(g['xw'] - 0.3, P['CaseX'] + 2, ya - g['wl'] / 2, ya + g['wl'] / 2, P['SeamZ'] - 1, g['gz1'] + c)
+    half = g['fl'] / 2 + P['ActTravel'] / 2 + c   # the flange over its whole travel
+    fchan = box(g['xi'] - 0.3, g['xw'] + 0.1, ya - half, ya + half, P['SeamZ'] - 1, g['fz1'] + c)
+    rchan = box(g['xi'] - 0.3, g['xw'] + 0.1, ya - half, ya + half, g['fz0'] - c, P['SeamZ'] + 1)
+    return win, fchan, rchan
 
 
 def build_slider():
@@ -420,6 +621,101 @@ def build_slider():
     return s.removeSplitter()
 
 
+def svg_polygons(d, steps=4):
+    """The subpaths of an SVG path (M, L, C, c and z only, as Illustrator writes them) as polygons."""
+    toks = re.findall(r'[A-Za-z]|-?(?:\d+\.\d*|\.\d+|\d+)', d)
+    polys, poly, cur, start, cmd, i = [], [], (0.0, 0.0), (0.0, 0.0), None, 0
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd, i = toks[i], i + 1
+            if cmd in 'zZ':
+                polys, poly, cur = polys + [poly], [], start
+            continue
+        n = 6 if cmd in 'Cc' else 2
+        q = [float(t) for t in toks[i:i + n]]
+        i += n
+        if cmd == 'c':
+            q = [v + cur[k % 2] for k, v in enumerate(q)]
+        if cmd == 'M':
+            cur = start = (q[0], q[1])
+            poly, cmd = [cur], 'L'
+        elif cmd == 'L':
+            cur = (q[0], q[1])
+            poly.append(cur)
+        elif cmd in 'Cc':
+            p0, p1, p2, p3 = cur, q[0:2], q[2:4], q[4:6]
+            for k in range(1, steps + 1):
+                u = k / steps
+                a = 1 - u
+                poly.append(tuple(a ** 3 * p0[j] + 3 * a * a * u * p1[j] + 3 * a * u * u * p2[j] + u ** 3 * p3[j]
+                                  for j in range(2)))
+            cur = p3
+        else:
+            raise ValueError('SVG command %s' % cmd)
+    return polys + ([poly] if poly else [])
+
+
+def logo_mark():
+    """The R+D mark: the logo's paths above the wordmark (SVG y < 560), as (light, polygons, d) per path, and the
+    mark's bounding box (u0, v0, u1, v1) in SVG units."""
+    svg = open(LOGO).read()
+    paths = [('st0' in a, svg_polygons(d), d) for a, d in re.findall(r'<path([^>]*?)\sd="([^"]+)"', svg, re.S)]
+    paths = [p for p in paths if max(y for poly in p[1] for _, y in poly) < 560]
+    us = [u for p in paths for poly in p[1] for u, _ in poly]
+    vs = [v for p in paths for poly in p[1] for _, v in poly]
+    return paths, (min(us), min(vs), max(us), max(vs))
+
+
+def sticker():
+    """The printed sticker in its recess, black with the R+D mark in blue (for the model and renders)."""
+    x0, y0, x1, y1, r = P['Sticker']
+    depth, t, gap = P['StickerT']
+    zb = P['TopZ'] - depth
+    base = rrect_prism(x0 + gap, y0 + gap, x1 - gap, y1 - gap, r - gap, zb, zb + t)
+    paths, (u0, v0, u1, v1) = logo_mark()
+    (xl, yt, h) = P['StickerMark']
+    k = h / (v1 - v0)
+
+    def solid(poly):
+        pts = []
+        for u, v in poly:
+            q = V(xl + (u - u0) * k, yt - (v - v0) * k, zb + t - 0.02)
+            if not pts or (q - pts[-1]).Length > 0.01:
+                pts.append(q)
+        if (pts[0] - pts[-1]).Length < 0.01:
+            pts.pop()
+        return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, 0, 0.03))
+    dark = [solid(poly) for light, ps, _ in paths if not light for poly in ps]
+    light = [solid(poly) for is_light, ps, _ in paths if is_light for poly in ps]
+    return base, dark[0].fuse(dark[1:]).cut(light).removeSplitter()
+
+
+def sticker_svg(path):
+    """Artwork for the label printer, in mm, as seen from the front: the cut line filled black and the R+D mark in the
+    product blue (a placeholder until the blue is matched to the switch cover)."""
+    x0, y0, x1, y1, r = P['Sticker']
+    gap = P['StickerT'][2]
+    x0, y0, x1, y1, r = x0 + gap, y0 + gap, x1 - gap, y1 - gap, r - gap
+    w, h = x1 - x0, y1 - y0
+    paths, (u0, v0, u1, v1) = logo_mark()
+    (xl, yt, mh) = P['StickerMark']
+    k = mh / (v1 - v0)
+    f = lambda v: '%.3f' % v
+    cut = ('M%s,0 H%s A%s,%s 0 0 1 %s,%s V%s A%s,%s 0 0 1 %s,%s H%s A%s,%s 0 0 1 0,%s V%s A%s,%s 0 0 1 %s,0 Z'
+           % (f(r), f(w - r), f(r), f(r), f(w), f(r), f(h - r), f(r), f(r), f(w - r), f(h), f(r), f(r), f(r),
+              f(h - r), f(r), f(r), f(r), f(r)))
+    tr = 'translate(%s,%s) scale(%.6f) translate(%s,%s)' % (f(xl - x0), f(y1 - yt), k, f(-u0), f(-v0))
+    body = ['<path id="cut" d="%s" fill="#1d1d1f" stroke="#ff00ff" stroke-width="0.05"/>' % cut,
+            '<g id="mark" transform="%s">' % tr]
+    body += ['  <path d="%s" fill="%s"/>' % (' '.join(d.split()), '#1d1d1f' if light else '#176bee')
+             for light, _, d in sorted(paths, key=lambda q: q[0])]
+    body.append('</g>')
+    open(path, 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                          '<!-- DTT v2 bezel sticker, %s x %s mm, seen from the front. Magenta: cut line. -->\n'
+                          '<svg xmlns="http://www.w3.org/2000/svg" width="%smm" height="%smm" viewBox="0 0 %s %s">\n%s\n</svg>\n'
+                          % (f(w), f(h), f(w), f(h), f(w), f(h), '\n'.join(body)))
+
+
 def tof_window(z0, z1):
     tx, ty = P['TofXY']
     (L, W), g = P['TofWin'], math.tan(math.radians(P['TofWinTaper']))
@@ -428,6 +724,60 @@ def tof_window(z0, z1):
     pill = lambda z: rounded_rect(tx - L / 2 - grow(z), ty - W / 2 - grow(z), tx + L / 2 + grow(z),
                                   ty + W / 2 + grow(z), W / 2 + grow(z), z).OuterWire
     return Part.makeLoft([pill(za), pill(zb)], True)
+
+
+def tof_cover_z():
+    """Bottom and top of the ToF cover window."""
+    z0 = P['TofBody'][2] + P['TofCoverGap']
+    return z0, z0 + P['TofCover'][2]
+
+
+def tof_cover():
+    tx, ty = P['TofXY']
+    (L, W, _), (z0, z1) = P['TofCover'], tof_cover_z()
+    return rrect_prism(tx - L / 2, ty - W / 2, tx + L / 2, ty + W / 2, 0.6, z0, z1)
+
+
+def tof_seat(plate_bottom):
+    """The boss under the bezel the cover window is bonded into: (boss, pocket). The ToF opening goes on up through it
+    from the pocket's ceiling."""
+    tx, ty = P['TofXY']
+    (L, W, _), (_, z1) = P['TofCover'], tof_cover_z()
+    depth, wall, gap = P['TofSeat']
+    zc = z1 + P['TofCoverTape']                    # pocket ceiling
+    zb = zc - depth                                # seat bottom face
+    a, b = L / 2 + gap, W / 2 + gap
+    k = math.tan(math.radians(P['PostDraft']))
+    h = plate_bottom + 0.01 - zb
+
+    def ring(z, d):
+        return rounded_rect(tx - a - wall - d, ty - b - wall - d, tx + a + wall + d, ty + b + wall + d,
+                            0.6 + gap + wall + d, z).OuterWire
+    boss = Part.makeLoft([ring(zb, 0.0), ring(plate_bottom + 0.01, h * k)], True)
+    pocket = rrect_prism(tx - a, ty - b, tx + a, ty + b, 0.6 + gap, zb - 0.1, zc)     # the window outline, offset
+    return boss, pocket
+
+
+def tof_tape():
+    """Die-cut adhesive ring on the window's top face: the window outline less a pill opening."""
+    tx, ty = P['TofXY']
+    (L, W, _), (_, z1) = P['TofCover'], tof_cover_z()
+    hl, hw = P['TofTapeHole']
+    t = P['TofCoverTape']
+    ring = rrect_prism(tx - L / 2, ty - W / 2, tx + L / 2, ty + W / 2, 0.6, z1, z1 + t)
+    return ring.cut(rrect_prism(tx - hl / 2, ty - hw / 2, tx + hl / 2, ty + hw / 2, hw / 2, z1 - 1, z1 + t + 1))
+
+
+def screen_tape():
+    """Die-cut adhesive frame bonding the glass to the bezel underside, hidden behind the bezel."""
+    w, L, y0 = P['GlassW'], P['GlassL'], P['GlassY0']
+    inset, over = P['ScreenTape']
+    zg, zp = P['GlassFoam'] + P['GlassT'], P['TopZ'] - 1.0
+    ay0, ay1 = active_y()
+    m = P['WindowMargin'] + over
+    wx, wy0, wy1 = P['ActiveW'] / 2 + m, ay0 - m, ay1 + m
+    frame = rrect_prism(-w / 2 + inset, y0 + inset, w / 2 - inset, y0 + L - inset, 0.5, zg, zp)
+    return frame.cut(rrect_prism(-wx, wy0, wx, wy1, 0.5, zg - 1, zp + 1))
 
 
 def tof_cones(height=4.0):
@@ -442,253 +792,203 @@ def tof_cones(height=4.0):
 def front_shell():
     x, y0, y1 = P['CaseX'], P['CaseY0'], P['CaseY1']
     zt, zs, w = P['TopZ'], P['SeamZ'], P['Wall']
-    s = case_outline(zs, zt)
+    s = case_outline(zs, zt, 1)
     s = try_fillet(s, edges_at_z(s, zt), (P['TopFillet'], 0.8), 'front shell top edge')
     # hollow: everything inside the walls below the plate
     plate_bottom = zt - 1.0
-    s = s.cut(rrect_prism(-x + w, y0 + w, x - w, y1 - w, P['CaseR'] - w, zs - 1, plate_bottom))
+    s = s.cut(inside(zs - 1, plate_bottom, 1))
     # window over the active area, chamfered on the outside
     ay0, ay1 = active_y()
     m = P['WindowMargin']
     wx, wy0, wy1 = P['ActiveW'] / 2 + m, ay0 - m, ay1 + m
-    s = s.cut(box(-wx, wx, wy0, wy1, plate_bottom - 1, zt + 1))
+    s = s.cut(flared(-wx, wx, wy0, wy1, plate_bottom - 1, zt + 1, plate_bottom, P['Draft']))
     c = P['WindowChamfer']
-    s = s.cut(prism_yz([(wy0 - c, zt + 0.01), (wy0 + 0.01, zt - c), (wy0 + 0.01, zt + 0.01)], -wx - 1, wx + 1))
-    s = s.cut(prism_yz([(wy1 + c, zt + 0.01), (wy1 - 0.01, zt - c), (wy1 - 0.01, zt + 0.01)], -wx - 1, wx + 1))
-    s = s.cut(prism_xz([(-wx - c, zt + 0.01), (-wx + 0.01, zt - c), (-wx + 0.01, zt + 0.01)], wy0 - 1, wy1 + 1))
-    s = s.cut(prism_xz([(wx + c, zt + 0.01), (wx - 0.01, zt - c), (wx - 0.01, zt + 0.01)], wy0 - 1, wy1 + 1))
-    # rims the PCB rests on, beside the glass along the long sides, and bosses at the screw holes
+    s = s.cut(flared(-wx, wx, wy0, wy1, zt - c, zt + 0.01, zt - c, 45))
+    # ribs beside the glass on the long walls, which the PCB rests on, and bosses at the screw holes
     adds = []
-    rw = P['RimW']
+    rw, rt = P['RibW'], P['RibT']
     for sx in (-1, 1):
-        xa, xb = sorted((sx * (x - w + 0.01), sx * (x - w - rw)))
-        adds.append(box(xa, xb, 0.0, P['PcbL'], 0.0, plate_bottom + 0.01))
+        xa, xb = sorted((sx * (x - w + 0.3), sx * (x - w - rw)))
+        for ry in P['GlassRibs']:
+            adds.append(flared(xa, xb, ry - rt / 2, ry + rt / 2, 0.0, plate_bottom + 0.01, plate_bottom,
+                               P['PostDraft']))
     for hx, hy in P['Holes']:
-        adds.append(cyl(P['BossD'], hx, hy, 0.0, plate_bottom + 0.01))
+        boss = post(hx, hy, P['BossD'], plate_bottom + 0.01, 0.0, side=1)
+        if hy < P['GlassY0']:
+            boss = boss.common(flared(hx - 5, hx + 5, hy - 5, P['GlassY0'] - 0.2, -1.0, plate_bottom + 1, 0.0,
+                                      P['PostDraft']))
+        adds.append(boss)
     s = s.fuse(adds).removeSplitter()
     for hx, hy in P['Holes']:
         s = s.cut(cyl(P['PilotD'], hx, hy, -1.0, P['PilotDepth']))
     # ToF window: a pill slot whose walls open outward, wide enough that the bezel never clips the field
-    s = s.cut(tof_window(plate_bottom, zt))
-    # lip joint: the rear cover's lip rises inside the front shell wall along the long sides
+    boss, pocket = tof_seat(plate_bottom)
+    s = s.fuse(boss).cut(pocket)
+    s = s.cut(tof_window(tof_cover_z()[1] + P['TofCoverTape'], zt))
+    # recess for the printed sticker above the window
+    sx0, sy0, sx1, sy1, sr = P['Sticker']
+    s = s.cut(rrect_prism(sx0, sy0, sx1, sy1, sr, zt - P['StickerT'][0], zt + 1))
+    # lip joint: the rear cover's lip rises inside the front shell wall, in runs along the long sides
     lt, lh, lc = P['LipT'], P['LipH'], P['LipClear']
-    for sx in (-1, 1):
-        xa, xb = sorted((sx * (x - w - 0.01), sx * (x - w + lt + lc)))
-        s = s.cut(box(xa, xb, P['CaseR'], y1 - P['CaseR'], zs - 1, zs + lh + lc))
+    for sx, ly0, ly1 in lip_runs():
+        s = s.cut(flared(*lip_x(sx, x - w - 0.1, x - w + lt + lc), ly0 - 0.3, ly1 + 0.3, zs - 1, zs + lh + lc, zs,
+                         -P['Draft']))
+    s = s.cut(side_cuts()[0])
     return s.removeSplitter()
 
 
 def rear_cover():
     x, y0, y1 = P['CaseX'], P['CaseY0'], P['CaseY1']
     zs, zr, w, fl = P['SeamZ'], P['RearZ'], P['Wall'], P['Floor']
-    s = case_outline(zr, zs)
+    s = case_outline(zr, zs, -1)
     s = try_chamfer(s, edges_at_z(s, zr), P['BottomChamfer'], 'rear cover bottom')
-    s = s.cut(rrect_prism(-x + w, y0 + w, x - w, y1 - w, P['CaseR'] - w, zr + fl, zs + 1))
-    # lip along the long sides
+    s = s.cut(inside(zr + fl, zs + 1, -1))
+    # lip along the long sides, in runs between the side openings
     lt, lh = P['LipT'], P['LipH']
-    lips = []
-    for sx in (-1, 1):
-        xa, xb = sorted((sx * (x - w), sx * (x - w + lt)))
-        lips.append(box(xa, xb, P['CaseR'] + 0.3, y1 - P['CaseR'] - 0.3, zs - 0.01, zs + lh))
-    # screw posts up to the PCB back, and battery ribs
-    posts = [cyl(P['BossD'], hx, hy, zr + fl - 0.01, zs) for hx, hy in P['Holes']]
-    bw, by0, bl = P['BatW'], P['BatY0'], P['BatL']
-    ribs = [box(sx * (bw / 2 + 0.3), sx * (bw / 2 + 1.3), by0 - 0.3, by0 + bl + 0.3, zr + fl - 0.01, zr + fl + 2.0)
-            for sx in (-1, 1)]
-    ribs = [box(min(r.BoundBox.XMin, r.BoundBox.XMax), max(r.BoundBox.XMin, r.BoundBox.XMax), by0 - 0.3, by0 + bl + 0.3,
-                zr + fl - 0.01, zr + fl + 2.0) for r in ribs]
+    lips = [flared(*lip_x(sx, x - w, x - w + lt), ly0, ly1, zs - 0.01, zs + lh, zs, -P['Draft'])
+            for sx, ly0, ly1 in lip_runs()]
+    # screw posts up to the PCB back, thick round the counterbore and countersink. Below the seam they run out into
+    # the walls; above it they stand 0.2 clear of the front shell's walls
+    dl, du, step = P['PostD']
+    zc, zb = screw_head_z() + csk_depth() + step, -P['PcbT']
+    clear = drafted(-x + w + 0.2, y0 + w + 0.2, x - w - 0.2, y1 - w - 0.2, P['CaseR'] - w - 0.2, zs, zb + 0.01, 1).fuse(
+        box(-x, x, y0, y1, zr, zs))
+    ds = du + 2 * (zb - zs) * math.tan(math.radians(P['PostDraft']))     # one cone from the step up to the board
+    posts = []
+    for hx, hy in P['Screws']:
+        posts += [post(hx, hy, dl, zr + fl - 0.01, zc, side=-1), post(hx, hy, ds, zc - 0.01, zs, side=-1),
+                  post(hx, hy, du, zs, zb).common(clear)]
+    # ribs beside the battery
+    bw, by0, bl, bx = P['BatW'], P['BatY0'], P['BatL'], P['BatX']
+    ribs = [flared(*sorted((bx + sx * (bw / 2 + 0.3), bx + sx * (bw / 2 + 1.3))), by0 - 0.3, by0 + bl + 0.3,
+                   zr + fl - 0.01, zr + fl + 2.0, zr + fl, -P['PostDraft']) for sx in (-1, 1)]
     hx, hy, _, tube_top = pin_geom()
-    tube = cyl(P['PinTubeOD'], hx, hy, zr + fl - 0.01, tube_top)
-    s = s.fuse(lips + posts + ribs + [tube]).removeSplitter()
-    # BOOT pin hole through the back and up the tube, with a lead-in, and the white icon round it
+    tube = post(hx, hy, P['PinTubeOD'], zr + fl - 0.01, tube_top)
+    s = s.fuse(lips + posts + ribs + [tube] + chambers()).removeSplitter()
+    s = s.cut(keyhole_cuts()).removeSplitter()
+    # BOOT pin hole through the back and up the tube, with a lead-in, and the icon round it
     s = s.cut(cyl(P['PinBoreD'], hx, hy, zr - 1, tube_top + 1))
     rk, rb = P['PinCskD'] / 2, P['PinBoreD'] / 2
     s = s.cut(Part.makeCone(rk + 0.3, rb, rk - rb + 0.3, V(hx, hy, zr - 0.3)))
     s = s.cut(reset_icon())
-    # screw holes with countersinks on the outside
-    for hx, hy in P['Holes']:
-        s = s.cut(cyl(P['ScrewClearD'], hx, hy, zr - 1, zs + 1))
-        rk, rc = P['CskD'] / 2, P['ScrewClearD'] / 2
-        h = (rk - rc) / math.tan(math.radians(41))
-        s = s.cut(Part.makeCone(rk + 0.5 * math.tan(math.radians(41)), rc, h + 0.5, V(hx, hy, zr - 0.5)))
-    s = s.cut(side_cuts()).removeSplitter()
+    # sound hole under the buzzer
+    s = s.cut(cyl(P['SoundHoleD'], *P['BuzzerXY'], zr - 1, zr + fl + 1))
+    # screw holes: a counterbore from the outside down to the head, then the countersink
+    zh, t = screw_head_z(), math.tan(math.radians(41))
+    rk, rc = P['CskD'] / 2, P['ScrewClearD'] / 2
+    for hx, hy in P['Screws']:
+        s = s.cut(cyl(P['ScrewClearD'], hx, hy, zr - 1, zb + 1))
+        s = s.cut(cyl(P['CboreD'], hx, hy, zr - 1, zh))
+        s = s.cut(Part.makeCone(rk + 0.01 * t, rc, csk_depth() + 0.01, V(hx, hy, zh - 0.01)))
+    s = s.cut(side_cuts()[1]).removeSplitter()
     return s
 
 
+def screw_head_z():
+    """Top of each screw head, in its counterbore."""
+    return P['ScrewTipZ'] - P['ScrewLen']
+
+
+def csk_depth():
+    return (P['CskD'] - P['ScrewClearD']) / 2 / math.tan(math.radians(41))
+
+
 def screw(hx, hy):
-    zr = P['RearZ']
-    dk, d = P['CskD'] - 0.2, 2.0
+    """0408LTFB: #4 x 1/2 in Torx flat head, self-tapping, its head in the counterbore."""
+    zh, L = screw_head_z(), P['ScrewLen']
+    dk, d = P['CskD'] - 0.2, P['ScrewD']
     k = (dk - d) / 2 / math.tan(math.radians(41))
-    head = Part.makeCone(dk / 2, d / 2, k, V(hx, hy, zr))
-    shank = cyl(d, hx, hy, zr + k - 0.01, zr + 16.0 - 0.5)
-    tip = Part.makeCone(d / 2, 0.3, 0.5, V(hx, hy, zr + 16.0 - 0.5))
+    head = Part.makeCone(dk / 2, d / 2, k, V(hx, hy, zh))
+    shank = cyl(d, hx, hy, zh + k - 0.01, zh + L - 1.0)
+    tip = Part.makeCone(d / 2, 0.4, 1.0, V(hx, hy, zh + L - 1.0))
     s = head.fuse([shank, tip])
-    rec = cyl(1.6, hx, hy, zr - 0.1, zr + 0.8).fuse(
-        [cyl(0.6, hx + 0.85 * math.cos(math.pi * i / 3), hy + 0.85 * math.sin(math.pi * i / 3), zr - 0.1, zr + 0.8)
+    rec = cyl(1.6, hx, hy, zh - 0.1, zh + 0.9).fuse(
+        [cyl(0.6, hx + 0.85 * math.cos(math.pi * i / 3), hy + 0.85 * math.sin(math.pi * i / 3), zh - 0.1, zh + 0.9)
          for i in range(6)])
     return s.cut(rec).removeSplitter()
 
 
-# ----------------------------------------------------------------------------- cradle
-def z_front():
-    return P['RearZ'] - P['RestGap']
+# ----------------------------------------------------------------------------- suction-cup keyholes
+def land_top():
+    return P['RearZ'] + P['KeyLandT']
 
 
-def z_rear():
-    return z_front() - P['PlateT']
+def ceiling():
+    return land_top() + P['HeadT'] + P['HeadRoom']
 
 
-def z_wall_top():
-    return P['TopZ'] + P['WallTopAbove']
+def roof_top():
+    return ceiling() + P['RoofT']
 
 
-def outer_x():
-    return P['CaseX'] + P['WallClear'] + P['RailT']
+def cup_keys():
+    """Click centre, entry centre and slide direction along X (entry to click) of each keyhole."""
+    (lx, ly), (ux, uy) = P['CupClick']
+    sl = P['CupSlide']
+    return {'L': ((lx, ly), (lx + sl, ly), -1), 'U': ((ux, uy), (ux - sl, uy), 1)}
 
 
-def y_end():
-    return P['CaseY0'] - P['WallClear'] - P['RailT']
+def stadium(key, r, z0, z1, taper=0.0):
+    """What a disc of radius r sweeps sliding from a keyhole's entry to its click, from z0 to z1; taper makes it
+    that much narrower at z1."""
+    (cx, cy), (ex, ey), _ = cup_keys()[key]
+    if not taper:
+        return cyl(2 * r, cx, cy, z0, z1).fuse([cyl(2 * r, ex, ey, z0, z1),
+                                               box(min(cx, ex), max(cx, ex), cy - r, cy + r, z0, z1)])
+    r1, xa, xb = r - taper, min(cx, ex), max(cx, ex)
+    mid = Part.makeLoft([Part.makePolygon([V(xa, cy - q, z), V(xb, cy - q, z), V(xb, cy + q, z), V(xa, cy + q, z),
+                                           V(xa, cy - q, z)]) for q, z in ((r, z0), (r1, z1))], True, True)
+    return Part.makeCone(r, r1, z1 - z0, V(cx, cy, z0)).fuse([Part.makeCone(r, r1, z1 - z0, V(ex, ey, z0)), mid])
 
 
-def cup_centres():
-    yu = P['TongueTop'] - P['TongueWeb'] - P['KeyEntryD'] / 2
-    return {'L': (0.0, P['LowCupY']), 'U': (0.0, yu)}
+def chambers():
+    """A block over each keyhole from the floor up to the roof: it holds the land, the walls round the head's path
+    and the roof, and it merges into the case walls where it meets them."""
+    r = P['KeyEntryD'] / 2 + P['ChamberWall']
+    zr = P['RearZ']
+    z0, z1 = zr + P['Floor'] - 0.01, roof_top()
+    taper = (z1 - z0) * math.tan(math.radians(P['PostDraft']))
+    return [stadium(k, r, z0, z1, taper).common(inside(zr, 0, -1)) for k in cup_keys()]
 
 
-def entry_centre(key):
-    sx, sy = cup_centres()[key]
-    return sx, sy + P['CupEntry'][0 if key == 'L' else 1]
+def through_holes(key, z0, z1):
+    """What goes right through the land of one keyhole, from z0 to z1: the entry hole, the slot that narrows to a mouth,
+    the click pocket and the tail on from the pocket to the chamber wall."""
+    (cx, cy), (ex, ey), d = cup_keys()[key]
+    re, w = P['KeyEntryD'] / 2, P['KeySlotW'] / 2
+    dp, mouth, lead = P['KeySnap']
+    m, t = mouth / 2, P['KeyTailW'] / 2
+    ym = math.sqrt((dp / 2) ** 2 - m ** 2)        # the mouth's offset from the pocket centre
+    yl = ym + lead
+    sl = P['CupSlide']
+    # (along, across) from the click, along running from the entry to the click
+    pts = [(-sl, -w), (-sl, w), (-yl, w), (-ym, m), (0, m), (0, -m), (-ym, -m), (-yl, -w)]
+    at = lambda q: [(cx + d * a, cy + b) for a, b in q]
+    return [cyl(2 * re, ex, ey, z0, z1), prism(at(pts), z0, z1), cyl(dp, cx, cy, z0, z1),
+            prism(at([(0, -t), (re, -t), (re, t), (0, t)]), z0, z1)]
 
 
-def plan_face():
-    zr = z_rear()
-    top = P['PlateTop']
-    xl, xr = -outer_x(), outer_x()
-    return round_face(flat_face([box(xl, xr, y_end(), top, zr, zr + 1.0)], zr), 0, P['CornerR'])
+def keyhole_cuts():
+    """Each keyhole: its through holes, and over the land the chamber the head slides along. The roof is kept only
+    over the through holes, so moulding forms the roof's underside through them and the land's top through windows
+    in the roof; from outside you still see roof, not the board."""
+    zr, zl, zc, zt = P['RearZ'], land_top(), ceiling(), roof_top()
+    re = P['KeyEntryD'] / 2
+    cuts = []
+    for key, ((cx, cy), (ex, ey), d) in cup_keys().items():
+        entry, slot, pocket, tail = through_holes(key, zr - 1, zl + 0.5)
+        cuts += [entry.fuse(cyl(2 * re, ex, ey, zl, zc)), slot, pocket, tail, stadium(key, re, zl, zc)]
+        # windows: the chamber on the click side of the entry's centre, less the roof over the through holes
+        half = box(*sorted((ex, ex + d * 100)), cy - 50, cy + 50, zc - 1, zt + 1)
+        window = stadium(key, re, zc - 0.01, zt + 1).common(half)
+        cuts.append(window.cut(through_holes(key, zc - 1, zt + 2)))
+    return cuts
 
 
-def wall_profile(y):
-    """Wall top height above the plate front along Y: full with lips, low beside the ports, the swoop."""
-    zt = z_wall_top()
-    s0, s1 = P['SwoopY0'], P['SwoopY1']
-    if y >= s1:
-        return z_front()
-    if y >= s0:
-        t = (y - s0) / (s1 - s0)
-        return z_front() + (zt - z_front()) * (1 + math.cos(math.pi * t)) / 2
-    return zt
-
-
-def elevation_solid():
-    """Side elevation of the sleeve: a flat top from the hood to SwoopY0, then an S-swoop to the plate."""
-    zf, zr, zt = z_front(), z_rear(), z_wall_top()
-    pts = [(y_end() - 1, zr - 1), (y_end() - 1, zt)]
-    s0, s1 = P['SwoopY0'], P['SwoopY1']
-    n = 16
-    for i in range(n + 1):
-        y = s0 + (s1 - s0) * i / n
-        pts.append((y, wall_profile(y)))
-    pts += [(FAR, zf), (FAR, zr - 1)]
-    return prism_yz(pts, -FAR / 2, FAR / 2)
-
-
-def sleeve_blank():
-    zr = z_rear()
-    blank = plan_face().extrude(V(0, 0, z_wall_top() + 2 - zr)).common(elevation_solid()).removeSplitter()
-    top = []
-    for e in blank.Edges:
-        b = e.BoundBox
-        if b.ZMin > zr + 0.5 and (b.ZMax - b.ZMin) < 1e-6 and abs(b.ZMax - z_wall_top()) < 1e-6:
-            top.append(e)
-    blank = try_fillet(blank, top, (P['EdgeR'], 0.6), 'sleeve top edge')
-    blank = try_chamfer(blank, edges_at_z(blank, zr), P['BedChamfer'], 'sleeve bed')
-    return blank
-
-
-def cavity():
-    """Space for the case: walls with lips over the top round along the sides where there are no ports,
-    low walls beside the ports, a hood lip over the bottom end."""
-    zf = z_front()
-    c, ch = P['WallClear'], P['InnerChamfer']
-    he = P['HookEngage']
-    xr, r, zt = P['CaseX'], P['TopFillet'], P['TopZ']
-    ir = xr + c
-    ztop = z_wall_top() + 5
-    kl = (xr - r) + (zt - r) + (r + c) * math.sqrt(2)      # lip underside: x + z = kl (45 deg, clear of the round)
-    zl = kl - ir
-    zw, lc = z_wall_top(), P['LipChamfer']
-
-    def prof(lips):
-        if lips:
-            tr, zh, d = xr - he, kl - (xr - he), lc
-        else:
-            tr, zh, d = ir, zl + he, 0.0
-        right = [(ir - ch, zf), (ir, zf + ch), (ir, zl), (tr, zh), (tr, zw - lc), (tr + d, zw), (tr + d, ztop)]
-        left = [(-x, z) for x, z in reversed(right)]
-        return right + left
-
-    def low_prof():
-        h = P['LowWallH']
-        return [(-ir, zf + h), (-ir + ch, zf), (ir - ch, zf), (ir, zf + ch), (ir, zf + h), (ir, ztop), (-ir, ztop)]
-
-    lip, plain = prof(True), prof(False)
-    # along Y: lips except over the port gaps, where the wall is low on that side
-    y0 = y_end() - 1
-    sections = []
-    (r0, r1), (l0, l1) = P['PortGapR'], P['PortGapL']
-    cuts_y = sorted({y0, r0, r1, l0, l1, FAR})
-    for a, b in zip(cuts_y, cuts_y[1:]):
-        mid = (a + b) / 2
-        right_low = r0 <= mid < r1
-        left_low = l0 <= mid < l1
-        full = prism_xz(lip, a, b)
-        if right_low:
-            full = full.fuse(prism_xz([(0, zf + P['LowWallH']), (ir + 5, zf + P['LowWallH']), (ir + 5, ztop), (0, ztop)], a, b))
-        if left_low:
-            full = full.fuse(prism_xz([(-ir - 5, zf + P['LowWallH']), (0, zf + P['LowWallH']), (0, ztop), (-ir - 5, ztop)], a, b))
-        sections.append(full.removeSplitter())
-    cav = sections[0].fuse(sections[1:]).removeSplitter()
-    # bottom end: plan corners of the case and the hood lip over its end
-    yb0 = P['CaseY0']
-    foot = Part.Face(Part.makePolygon([V(-xr, yb0, z_rear()), V(xr, yb0, z_rear()), V(xr, 60.0, z_rear()),
-                                       V(-xr, 60.0, z_rear()), V(-xr, yb0, z_rear())]))
-    plan = round_face(foot, 0, P['CaseR']).makeOffset2D(c, join=0).extrude(V(0, 0, 60))
-    yi = yb0 - c                                            # hood inner face
-    end = prism_yz([(yi + ch, zf), (FAR, zf), (FAR, ztop), (yi + he + c, ztop), (yi + he + c, zw),
-                    (yi + he + c - lc, zw - lc), (yi + he + c - lc, zt + c + 0.3), (yi, zt - r), (yi, zf + ch)],
-                   -FAR / 2, FAR / 2)
-    cav = cav.common(plan.fuse(box(-FAR, FAR, yb0 + P['CaseR'], FAR, z_rear() - 1, ztop + 1))).common(end)
-    # groove in the right wall at the switch grip height, so the grip rides along it while the case slides out
-    gz0, gz1 = P['GripZ']
-    g = P['SwitchGroove']
-    cav = cav.fuse(box(ir - 0.01, ir + P['GripProud'] + g, r1 - 0.01, P['SwoopY1'] + 1, gz0 - g, gz1 + g))
-    return cav.removeSplitter()
-
-
-def keyholes():
-    zf, zr = z_front(), z_rear()
-    zl = zr + P['KeyLandT']
-    cut = []
-    w, re, rp = P['KeySlotW'] / 2, P['KeyEntryD'] / 2, P['KeySnapD'] / 2
-    a = math.radians((360 - P['KeySnapWrap']) / 2)
-    m, ym = rp * math.sin(a), rp * math.cos(a)
-    yl = ym + P['KeySnapLead']
-    for key, (sx, sy) in cup_centres().items():
-        ex, ey = entry_centre(key)
-        d = 1 if ey < sy else -1                    # +1: the cup slides up into its snap, -1: down
-        slot = prism([(sx - w, ey), (sx + w, ey), (sx + w, sy - d * yl), (sx + m, sy - d * ym), (sx + m, sy),
-                      (sx - m, sy), (sx - m, sy - d * ym), (sx - w, sy - d * yl)], zr - 1, zf + 1)
-        cut += [cyl(2 * re, sx, ey, zr - 1, zf + 1), cyl(2 * rp, sx, sy, zr - 1, zf + 1), slot,
-                cyl(2 * re, sx, sy, zl, zf + 1), box(sx - re, sx + re, ey, sy, zl, zf + 1)]
-    return cut
-
-
-def cup_head_top():
-    return z_rear() - P['StemSeat'] + P['GrooveH'] + P['HeadT']
-
-
-def cup_shape(x, y):
-    zr = z_rear()
+def cup_shape(x, y, dx=0.0, dz=0.0):
+    """Suction cup clicked into a keyhole: the cup toward the wall, stem, groove through the land, head in the
+    chamber. dx moves it along X (back toward the entry), dz out of the cover."""
+    x, zr = x + dx, P['RearZ'] - dz
     rs = P['StemD'] / 2
     zs = zr - P['StemSeat']
     rim = zr - P['CupDepth']
@@ -697,92 +997,12 @@ def cup_shape(x, y):
     inside = Part.makeCone(P['CupD'] / 2 - 1.2, rs - 1.2, zb - rim - 1.5, V(x, y, rim - 0.1))
     stem = cyl(2 * rs, x, y, zb - 0.5, zs)
     groove = cyl(P['GrooveD'], x, y, zs - 0.01, zs + P['GrooveH'] + 0.01)
-    head = cyl(2 * rs, x, y, zs + P['GrooveH'], cup_head_top())
+    head = cyl(2 * rs, x, y, zs + P['GrooveH'], zs + P['GrooveH'] + P['HeadT'])
     return outside.cut(inside).fuse([stem, groove, head]).removeSplitter()
 
 
-def tooth_profile():
-    zt0 = z_front() - 0.01
-    zt = P['RearZ'] + P['ToothRise']
-    ys = P['CaseY1'] + P['ToothClear']
-    yf = ys + P['ToothFlat']
-    z_r = P['RearZ'] - 0.5
-    yr = yf + (zt - z_r) / math.tan(math.radians(P['RampAngle']))
-    yb = yr + (z_r - zt0)
-    prof = [(ys, zt0), (ys, zt), (yf, zt), (yr, z_r), (yb, zt0)]
-    # the hinge's ramp back up to the plate front ends under the tooth: carry the tooth's foot down onto it
-    zh, ye, ramp = z_rear() + P['LatchT'], P['LatchFlexEndY'], P['LatchRootRamp']
-    if ys < ye + ramp:
-        zlow = max(zh, zh + (ys - ye) / ramp * (z_front() - zh)) - 0.1
-        prof = [(ys, zlow)] + prof[1:] + [(ye + ramp, zt0)]
-    return prof
-
-
-def latch_cut():
-    """The lever is a U: two arms from the root, joined by the press tab at the plate top edge. The fixed
-    tongue between the arms carries the upper cup, so the cup never rides on the lever."""
-    zf, zr = z_front(), z_rear()
-    g, y0, xh = P['LatchSlot'], P['LatchRootY'], P['LatchX']
-    xt, yt = P['TongueX'], P['TongueTop']
-    rr = P['LatchReliefD'] / 2
-    cuts = []
-    for xa in (-xh - g, xh):                       # outer slots, open at the top edge
-        cuts += [box(xa, xa + g, y0, FAR, zr - 1, zf + 1), cyl(2 * rr, xa + g / 2, y0, zr - 1, zf + 1)]
-    for xa in (-xt - g, xt):                       # tongue slots
-        cuts += [box(xa, xa + g, y0, yt + g, zr - 1, zf + 1), cyl(2 * rr, xa + g / 2, y0, zr - 1, zf + 1)]
-    cuts.append(box(-xt - g, xt + g, yt, yt + g, zr - 1, zf + 1))   # across the tongue end
-    zt = zr + P['LatchT']
-    ramp, ye = P['LatchRootRamp'], P['LatchFlexEndY']
-    hinge = [(y0, zf), (y0 + ramp, zt), (ye, zt), (ye + ramp, zf), (ye + ramp, zf + 1), (y0, zf + 1)]
-    for xa, xb in ((-xh, -xt - g), (xt + g, xh)):  # thin hinges in the arms only
-        cuts.append(prism_yz(hinge, xa, xb))
-    y = max(y for y, _ in tooth_profile()) + 1.2
-    r = P['GripW'] / 2
-    zb = zf - P['GripDepth'] + r
-    for i in range(int(P['GripN'])):
-        yc = y + i * P['GripPitch']
-        cuts += [Part.makeCylinder(r, 2 * xh - 3.0, V(-xh + 1.5, yc, zb), V(1, 0, 0)),
-                 box(-xh + 1.5, xh - 1.5, yc - r, yc + r, zb, zf + 1)]
-    return cuts
-
-
-def latch_teeth():
-    prof = tooth_profile()
-    teeth = []
-    for xa, xb in P['ToothX']:
-        t = prism_yz(prof, xa, xb)
-        sides = [e for e in t.Edges if abs(e.BoundBox.XMax - e.BoundBox.XMin) < 1e-6 and e.BoundBox.ZMax > z_front() + 0.01]
-        teeth.append(try_fillet(t, sides, (0.5,), 'tooth'))
-    return teeth
-
-
-def touch_region():
-    zf = z_front()
-    y0 = max(y for y, _ in tooth_profile()) + 0.2
-    return box(-P['LatchX'], P['LatchX'], y0, FAR, zf - P['TouchInlayT'], zf)
-
-
-def ledges():
-    zf, zb, c = z_front(), P['RearZ'], P['WallClear']
-    h = zb - zf
-    y0, y1, reach = P['CaseY0'] - c - 0.01, P['LedgeY1'], P['LedgeReach']
-    run = prism_yz([(y0, zf - 0.01), (y1, zf - 0.01), (y1 - h, zb), (y0, zb)], -FAR / 2, FAR / 2)
-    out = []
-    for edge, inward in ((-P['CaseX'], 1), (P['CaseX'], -1)):
-        x = lambda d: edge + inward * d
-        sec = prism_xz([(x(-c - 0.01), zf - 0.01), (x(reach + h), zf - 0.01), (x(reach), zb), (x(-c - 0.01), zb)],
-                       y0 - 1, y1 + 1)
-        out.append(sec.common(run))
-    return out
-
-
-def cradle():
-    body = sleeve_blank().cut(cavity()).removeSplitter()
-    body = body.cut(keyholes()).removeSplitter()
-    body = body.cut(latch_cut()).removeSplitter()
-    printed = body.fuse(ledges() + latch_teeth()).removeSplitter()
-    reg = touch_region()
-    return printed.cut(reg).removeSplitter(), printed.common(reg).removeSplitter()
+def cups():
+    return {k: cup_shape(cx, cy) for k, ((cx, cy), _, _) in cup_keys().items()}
 
 
 # ----------------------------------------------------------------------------- checks, export, scenes
@@ -805,6 +1025,99 @@ def mesh(shape, path, fine=0.03):
     m.write(path)
 
 
+def cup_checks(rear, cupd, parts):
+    """How the cups sit and hold, and what the keyholes leave room for."""
+    zr = P['RearZ']
+    rest = {k: overlap(c, rear) for k, c in cupd.items()}
+    for k, c in cupd.items():
+        print('CHECK cup %s at rest: %.3f mm3 in the rear cover, head %.2f under the roof, %.2f from the board parts' % (
+            k, rest[k], ceiling() - c.BoundBox.ZMax, c.distToShape(parts)[0]))
+    dp, mouth, _ = P['KeySnap']
+    print('CHECK clicks: the %.1f groove squeezes %.2f through the %.1f mouth into the %.1f pocket, %.2f loose there' % (
+        P['GrooveD'], P['GrooveD'] - mouth, mouth, dp, dp - P['GrooveD']))
+    # sliding in: the cup from its entry to just before the lead-in must meet nothing
+    stop = math.sqrt((dp / 2) ** 2 - (mouth / 2) ** 2) + P['KeySnap'][2] + 0.45
+    for k, ((cx, cy), (ex, ey), d) in cup_keys().items():
+        worst = 0.0
+        for i in range(0, 21):
+            a = P['CupSlide'] * i / 20
+            if P['CupSlide'] - a < stop:
+                break
+            worst = max(worst, overlap(cup_shape(cx, cy, dx=-d * (P['CupSlide'] - a)), rear))
+        print('CHECK cup %s goes in: from the entry to the mouth worst %.3f mm3 in the rear cover' % (k, worst))
+    moves = [('up', V(0, 2, 0)), ('down', V(0, -2, 0)), ('left', V(-2, 0, 0)), ('right', V(2, 0, 0)),
+             ('off the wall', V(0, 0, 1.0))]
+    for name, mv in moves:
+        moved = rear.translated(mv)
+        stuck = ['%s (%.0f mm3)' % (k, v) for k, v in ((k, overlap(c, moved)) for k, c in cupd.items())
+                 if v > rest[k] + 1.0]
+        print('CHECK case pushed %s on its cups: %s' % (name, 'blocked by cup ' + ', '.join(stuck) if stuck
+                                                       else 'COMES OFF'))
+    (lx, ly), (ux, uy) = P['CupClick']
+    mid = V((lx + ux) / 2, (ly + uy) / 2, 0)
+    for sgn in (1, -1):
+        hit = None
+        for a in range(1, 21):
+            moved = rear.copy()
+            moved.rotate(mid, V(0, 0, 1), sgn * a)
+            stuck = [k for k, c in cupd.items() if overlap(c, moved) > rest[k] + 1.0]
+            if stuck:
+                hit = (a, stuck)
+                break
+        print('CHECK case twisted %s about the middle: %s' % ('anticlockwise' if sgn > 0 else 'clockwise',
+              'blocked by cup %s at %d deg' % (', '.join(hit[1]), hit[0]) if hit else 'COMES OFF'))
+    for label, dd in (('at rest', P['CupD']), ('pressed', P['CupPressed'])):
+        print('CHECK %s cups %.1f apart, %s %.1f: discs %.1f to %.1f in Y, case %.2f to %.2f, so %.2f inside the ends' % (
+            P['Cup'], uy - ly, label, dd, ly - dd / 2, uy + dd / 2, P['CaseY0'], P['CaseY1'],
+            min(ly - dd / 2 - P['CaseY0'], P['CaseY1'] - uy - dd / 2)))
+    edge = rounded_rect(-P['CaseX'], P['CaseY0'], P['CaseX'], P['CaseY1'], P['CaseR'], zr).OuterWire
+    edge_webs, csk_webs = [], []
+    for k, ((cx, cy), (ex, ey), d) in cup_keys().items():
+        edge_webs.append(edge.distToShape(Part.Vertex(V(ex, ey, zr)))[0] - P['KeyEntryD'] / 2)
+        csk_webs += [math.hypot(ex - hx, ey - hy) - P['KeyEntryD'] / 2 - P['CskD'] / 2 for hx, hy in P['Screws']]
+    print('CHECK entry holes: %.2f to the outside edge (the rear edge chamfer is %.1f), %.2f to a countersink' % (
+        min(edge_webs), P['BottomChamfer'], min(csk_webs)))
+    ch = chambers()
+    bb = battery().BoundBox
+    print('CHECK battery to the chamber walls: lower %.2f (room for its leads), upper %.2f' % (
+        bb.YMin - ch[0].BoundBox.YMax, ch[1].BoundBox.YMin - bb.YMax))
+    posts = Part.makeCompound([cyl(P['BossD'], hx, hy, zr, P['SeamZ']) for hx, hy in P['Screws']])
+    print('CHECK chambers to the screw posts: %.2f mm' % Part.makeCompound(ch).distToShape(posts)[0])
+
+
+def gui_colours(path, colours, bb):
+    """Add the GuiDocument.xml that a FreeCAD file saved without the GUI lacks: each body in its render
+    colour, the origins hidden, and an isometric view of the whole device."""
+    import zipfile
+    from xml.sax.saxutils import quoteattr
+
+    def prop(name, kind, body):
+        return '<Property name="%s" type="%s">%s</Property>' % (name, kind, body)
+
+    vps = []
+    for name, col in colours.items():
+        props = [prop('Visibility', 'App::PropertyBool', '<Bool value="%s"/>' % ('false' if col == 'hidden' else 'true'))]
+        if col not in (None, 'hidden'):
+            r, g, b = (int(round(v * 255)) for v in col)
+            props.append(prop('ShapeColor', 'App::PropertyColor', '<PropertyColor value="%d"/>' % ((r << 24) | (g << 16) | (b << 8))))
+        vps.append('<ViewProvider name="%s" expanded="0"><Properties Count="%d" TransientCount="0">%s</Properties></ViewProvider>'
+                   % (name, len(props), ''.join(props)))
+    # FreeCAD's isometric camera: quaternion (0.424708, 0.17592, 0.339851, 0.820473), looking from (1, -1, 1)
+    c, d = bb.Center, bb.DiagonalLength
+    dist = 2 * d
+    pos = [c[i] + dist * v / math.sqrt(3) for i, v in enumerate((1, -1, 1))]
+    cam = ('#Inventor V2.1 ascii\n\n\nOrthographicCamera {\n  viewportMapping ADJUST_CAMERA\n'
+           '  position %.4f %.4f %.4f\n  orientation 0.742885 0.307711 0.594456  1.21712\n'
+           '  nearDistance %.4f\n  farDistance %.4f\n  aspectRatio 1\n  focalDistance %.4f\n  height %.4f\n\n}\n'
+           % (pos[0], pos[1], pos[2], dist - d, dist + d, dist, 1.1 * d))
+    xml = ("<?xml version='1.0' encoding='utf-8'?>\n<Document SchemaVersion=\"1\" HasExpansion=\"0\">\n"
+           '<ViewProviderData Count="%d">%s</ViewProviderData>\n<Camera settings=%s/>\n</Document>\n'
+           % (len(vps), ''.join(vps), quoteattr(cam, {'\n': '&#10;'})))
+    with zipfile.ZipFile(path, 'a', zipfile.ZIP_DEFLATED) as z:
+        if 'GuiDocument.xml' not in z.namelist():
+            z.writestr('GuiDocument.xml', xml)
+
+
 def main():
     os.makedirs(PARTS, exist_ok=True)
     os.makedirs(BUILD, exist_ok=True)
@@ -814,26 +1127,95 @@ def main():
     bat = battery()
     front = front_shell()
     rear = rear_cover()
-    icon = reset_icon()
+    sticker_base, sticker_mark = sticker()
+    tcover = tof_cover()
+    ttape = tof_tape()
+    stape = screen_tape()
     slider = build_slider()
-    screws = [screw(hx, hy) for hx, hy in P['Holes']]
-    plate_black, plate_blue = cradle()
-    cups = {k: cup_shape(x, y) for k, (x, y) in cup_centres().items()}
+    screws = [screw(hx, hy) for hx, hy in P['Screws']]
+    cupd = cups()
 
-    for label, s in [('front shell', front), ('rear cover', rear), ('rear icon', icon), ('switch cover', slider),
-                     ('cradle black', plate_black), ('cradle blue', plate_blue)]:
+    for label, s in [('front shell', front), ('rear cover', rear), ('switch cover', slider)]:
         check(label, s)
     print('CHECK case %.1f x %.1f x %.1f mm' % (2 * P['CaseX'], P['CaseY1'] - P['CaseY0'], P['TopZ'] - P['RearZ']))
     pcb_all = pcb.fuse([models] + list(proxies.values()))
     for label, s in [('front shell', front), ('rear cover', rear), ('switch cover', slider)]:
         print('CHECK %s vs board and parts: overlap %.3f mm3' % (label, overlap(s, pcb_all)))
         print('CHECK %s vs glass: overlap %.3f mm3, vs battery %.3f' % (label, overlap(s, g), overlap(s, bat)))
+    print('CHECK battery vs board and parts: overlap %.3f mm3, gap %.2f' % (overlap(bat, pcb_all),
+                                                                         bat.distToShape(pcb_all)[0]))
     print('CHECK front shell vs rear cover: overlap %.3f mm3' % overlap(front, rear))
+    print('CHECK roofs to the board parts above them: %.2f mm' % Part.makeCompound(chambers()).distToShape(pcb_all)[0])
     cones = Part.makeCompound(tof_cones())
     print('CHECK ToF field (%.0f deg half-angle) vs front shell %.3f, glass %.3f mm3' % (
         P['TofCone'], overlap(cones, front), overlap(cones, g)))
-    print('CHECK rear icon vs rear cover: overlap %.3f mm3, flush %s' % (
-        overlap(icon, rear), abs(icon.BoundBox.ZMin - rear.BoundBox.ZMin) < 1e-6))
+    print('CHECK ToF cover: %.1f x %.1f x %.1f, %.2f above the sensor, overlap front shell %.3f, board and parts %.3f, '
+          'FPC %.3f mm3; %.2f to the FPC' % (tcover.BoundBox.XLength, tcover.BoundBox.YLength, tcover.BoundBox.ZLength,
+                                            tcover.BoundBox.ZMin - P['TofBody'][2], overlap(tcover, front),
+                                            overlap(tcover, pcb_all), overlap(tcover, fpc), tcover.distToShape(fpc)[0]))
+    tx, ty = P['TofXY']
+    (cl, cw, _), (hl, hw), (ol, ow) = P['TofCover'], P['TofTapeHole'], P['TofWin']
+    gap, zc = P['TofSeat'][2], tof_cover_z()[1] + P['TofCoverTape']
+    opening = rrect_prism(tx - ol / 2, ty - ow / 2, tx + ol / 2, ty + ow / 2, ow / 2, zc - 0.5, zc + 0.05)
+    worst = []
+    d = 0.99 * gap
+    for dx, dy in [(0, 0), (d, 0), (-d, 0), (0, d), (0, -d), (d * 0.7, d * 0.7), (-d * 0.7, -d * 0.7)]:
+        mv = V(dx, dy, 0)
+        worst.append(max(overlap(tcover.translated(mv), front), overlap(ttape.translated(mv), front),
+                         overlap(ttape.translated(mv), opening)))
+    print('CHECK ToF adhesive ring: %.2f thick, bands %.2f at the sides and %.2f at the ends; the bezel opening is '
+          '%.2f inside its opening all round (seat gap %.2f); moved anywhere in its seat, the window and ring meet '
+          '%.3f mm3 of the shell and the opening; ring vs window %.3f, ToF field %.3f mm3' % (
+              ttape.BoundBox.ZLength, (cw - hw) / 2, (cl - hl) / 2, min(hw - ow, hl - ol) / 2, gap, max(worst),
+              overlap(ttape, tcover), overlap(cones, ttape)))
+    zg, zp = P['GlassFoam'] + P['GlassT'], P['TopZ'] - 1.0
+    inset, over = P['ScreenTape']
+    ay0, ay1 = active_y()
+    m = P['WindowMargin'] + over
+    gy0, gy1 = P['GlassY0'] + inset, P['GlassY0'] + P['GlassL'] - inset
+    print('CHECK screen adhesive frame: %.1f x %.1f x %.2f, bands %.2f at the sides, %.2f at the bottom, %.2f at the '
+          'top; overlap front shell %.3f, glass %.3f, active area %.3f mm3' % (
+              stape.BoundBox.XLength, stape.BoundBox.YLength, zp - zg, P['GlassW'] / 2 - inset - P['ActiveW'] / 2 - m,
+              ay0 - m - gy0, gy1 - ay1 - m, overlap(stape, front), overlap(stape, g),
+              overlap(stape, active.translated(V(0, 0, 0.1)))))
+    print('CHECK front shell vs FPC: overlap %.3f mm3, %.2f apart' % (overlap(front, fpc), front.distToShape(fpc)[0]))
+    icon = reset_icon()
+    print('CHECK BOOT icon: a %.1f deep recess in the rear face, %.3f mm3 of the rear cover left in it' % (
+        P['IconDepth'], overlap(icon, rear)))
+    zh = screw_head_z()
+    heads = Part.makeCompound([cyl(P['CskD'] - 0.2, hx, hy, P['RearZ'] - 1, zh) for hx, hy in P['Screws']])
+    print('CHECK screws: #4 x %.1f, heads %.2f into the rear face, %.2f into the front shell bosses (pilots %.1f past the '
+          'tips); %.3f mm3 of the rear cover over the heads; lower bosses %.2f from the glass' % (
+              P['ScrewLen'], zh - P['RearZ'], P['ScrewTipZ'], P['PilotDepth'] - P['ScrewTipZ'], overlap(heads, rear),
+              front.common(box(-19.2, -12.0, -FAR, P['GlassY0'], -FAR, P['TopZ'] - 1.0)).distToShape(g)[0]))
+    sg = slider_geom()
+    print('CHECK seam at z %.2f, the switch window\'s floor %.2f: front shell down to %.2f, rear cover side wall up to '
+          '%.2f; lip runs %s' % (P['SeamZ'], sg['roof'], front.optimalBoundingBox().ZMin,
+                                 rear.common(box(20.5, 22, -FAR, FAR, -FAR, FAR)).optimalBoundingBox().ZMax,
+                                 ', '.join('%+d %.1f-%.1f' % r for r in lip_runs())))
+    shells = Part.makeCompound([front, rear])
+    slide = max(overlap(slider.translated(V(0, -P['ActTravel'] * i / 4, 0)), shells) for i in range(5))
+    goes_in = max(overlap(slider.translated(V(0, -P['ActTravel'] * k, -dz)), front)
+                  for k in (0, 1) for dz in (0.3, 0.6, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0))
+    print('CHECK switch cover: over its %.1f travel it meets %.3f mm3 of the shells; on the board, at either detent, '
+          'it goes into the front shell meeting %.3f mm3' % (P['ActTravel'], slide, goes_in))
+    print('CHECK sticker: %.1f x %.1f mm, overlap with the front shell %.3f mm3, top %.2f under the bezel face, '
+          'recess %.2f above the screw pilots' % (sticker_base.BoundBox.XLength, sticker_base.BoundBox.YLength,
+                                                 overlap(sticker_base, front), P['TopZ'] - sticker_base.BoundBox.ZMax,
+                                                 P['TopZ'] - P['StickerT'][0] - P['PilotDepth']))
+    (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
+    ray = box(lx, P['CaseX'] + 1, ly - 0.3, ly + 0.3, -P['PcbT'] - lh + 0.2, -P['PcbT'] - 0.2)
+    print('CHECK LED slit: a 0.6 ray from the lens to the outside meets %.3f mm3 of the case' % (
+        overlap(ray, Part.makeCompound([front, rear]))))
+    bz = cyl(P['SoundHoleD'], *P['BuzzerXY'], P['RearZ'] - 1, -P['PcbT'] - 2.0)
+    print('CHECK sound hole: from outside up to the buzzer it meets %.3f mm3 of the case, battery %.3f, board parts %.3f; '
+          '%.2f to the battery' % (overlap(bz, Part.makeCompound([front, rear])), overlap(bz, bat), overlap(bz, pcb_all),
+                                   bz.distToShape(bat)[0]))
+    sx0, sy0, sx1, sy1 = P['FpcSlot']
+    slot = box(sx0, sx1, sy0, sy1, -P['PcbT'], 0.0)
+    print('CHECK FPC: %.3f mm3 in the board outside the slot, %.2f mm from the slot walls, %.3f mm3 into parts' % (
+        overlap(fpc, pcb), fpc.common(slot).distToShape(pcb)[0] if overlap(fpc, slot) > 0 else -1,
+        overlap(fpc, models.fuse(list(proxies.values())))))
     hx, hy, plunger, _ = pin_geom()
     clip = cyl(1.0, hx, hy, P['RearZ'] - 5, plunger + 0.3)
     others = pcb.fuse([models] + [v for k, v in proxies.items() if not k.startswith('SW2')])
@@ -841,28 +1223,7 @@ def main():
           'presses the button %.2f mm3' % (overlap(clip, rear), overlap(clip, bat), overlap(clip, others),
                                            overlap(clip, proxies['SW2 BOOT button'])))
     print('CHECK switch cover vs shells: %.3f mm3' % overlap(slider, Part.makeCompound([front, rear])))
-    case = Part.makeCompound([front, rear, slider])
-    print('CHECK case in the cradle: overlap %.3f mm3' % overlap(case, Part.makeCompound([plate_black, plate_blue])))
-    for label, s in [('front shell', front), ('rear cover', rear), ('switch cover', slider)]:
-        for plabel, pl in [('black', plate_black), ('blue', plate_blue)]:
-            cm = s.common(pl)
-            if cm.Volume > 1e-6:
-                bb = cm.BoundBox
-                print('CHECK   %s vs cradle %s: %.3f mm3 at x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f' % (
-                    label, plabel, cm.Volume, bb.XMin, bb.XMax, bb.YMin, bb.YMax, bb.ZMin, bb.ZMax))
-    lever = box(-P['LatchX'], P['LatchX'], P['LatchRootY'], FAR, z_rear() - 1, P['RearZ'] + P['ToothRise'] + 1)
-    fixed = plate_black.cut(lever)
-    slide = [(overlap(case.translated(V(0, d, 0)), fixed), d) for d in [0.5] + [2.5 * i for i in range(1, 37)]]
-    print('CHECK case sliding out to 90 mm: worst overlap %.3f mm3 outside the lever, at %.1f mm' % max(slide))
-    held = rear.translated(V(0, 0.5, 0)).common(Part.makeCompound(latch_teeth()))
-    print('CHECK teeth: case pulled 0.5 mm meets them, %.1f mm3' % held.Volume)
-    lift = overlap(case.translated(V(0, 0, 0.5)), plate_black)
-    print('CHECK lips: case lifted 0.5 mm meets them, %.1f mm3' % lift)
-    for k, cup in cups.items():
-        print('CHECK cup %s vs rear cover: %.3f mm3, gap %.2f' % (k, overlap(cup, rear), cup.distToShape(rear)[0]))
-    (lx, ly), (ux, uy) = cup_centres()['L'], cup_centres()['U']
-    print('CHECK cups: %.1f mm apart, %.1f mm between the discs; discs %.1f to %.1f in Y, plate %.1f to %.1f' % (
-        uy - ly, uy - ly - P['CupD'], ly - P['CupD'] / 2, uy + P['CupD'] / 2, y_end(), P['PlateTop']))
+    cup_checks(rear, cupd, pcb_all)
 
     if os.environ.get('DTT_CHECK_ONLY'):
         print('done (checks only)')
@@ -871,60 +1232,75 @@ def main():
     doc = App.newDocument('DTT_v2')
     groups = {}
 
-    def add(group, name, label, shape):
+    colours = {}
+
+    def add(group, name, label, shape, colour):
         if group not in groups:
             groups[group] = doc.addObject('App::Part', group)
             groups[group].Label = group
+            colours[groups[group].Name] = None
+            for f in [groups[group].Origin] + groups[group].Origin.OriginFeatures:
+                colours[f.Name] = 'hidden'
         o = doc.addObject('Part::Feature', name)
         o.Label = label
         o.Shape = shape
         groups[group].addObject(o)
+        colours[o.Name] = colour
         return o
 
-    add('Board', 'Pcb', 'PCB (KiCad export)', pcb)
-    add('Board', 'Components', 'Components (KiCad models)', models)
+    add('Board', 'Pcb', 'PCB (KiCad export)', pcb, PCB)
+    add('Board', 'Components', 'Components (KiCad models)', models, METAL)
     for name, s in proxies.items():
-        add('Board', 'Proxy_' + name.split()[0], name + ' (proxy)', s)
-    add('Screen', 'Glass', 'Touch panel glass', g)
-    add('Screen', 'Active', 'Active area', active)
-    add('Screen', 'Fpc', 'Screen FPC', fpc)
-    add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat)
-    add('Case', 'FrontShell', 'Front shell - print black', front)
-    add('Case', 'RearCover', 'Rear cover - print black', rear)
-    add('Case', 'RearIcon', 'Rear cover BOOT icon - print white', icon)
-    add('Case', 'SwitchCover', 'Switch cover - print blue', slider)
+        add('Board', 'Proxy_' + name.split()[0], name + ' (proxy)', s, (0.35, 0.35, 0.38))
+    add('Screen', 'Glass', 'Touch panel glass', g, GLASS)
+    add('Screen', 'Active', 'Active area', active, SCREEN)
+    add('Screen', 'Fpc', 'Screen FPC', fpc, (0.85, 0.6, 0.2))
+    add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat, BATTERY)
+    add('Case', 'FrontShell', 'Front shell - print black', front, BLACK)
+    add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base, (0.09, 0.09, 0.10))
+    add('Case', 'StickerMark', 'Sticker R+D mark (print, for renders)', sticker_mark, BLUE)
+    twin = add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5', tcover, (0.10, 0.14, 0.18))
+    ttap = add('Case', 'TofWindowTape', 'ToF window adhesive ring, 0.1', ttape, (0.93, 0.72, 0.25))
+    add('Screen', 'ScreenTape', 'Screen adhesive frame, 0.1', stape, (0.93, 0.72, 0.25))
+    add('Case', 'RearCover', 'Rear cover - print black', rear, BLACK)
+    add('Case', 'SwitchCover', 'Switch cover - print blue', slider, BLUE)
     for i, s in enumerate(screws, 1):
-        add('Case', 'Screw%d' % i, 'M2 x 16 flat head self-tapping %d' % i, s)
-    add('Cradle', 'CradleBlack', 'Cradle - print black', plate_black)
-    add('Cradle', 'CradleBlue', 'Cradle touch point - print blue', plate_blue)
-    for k, cup in cups.items():
-        add('Cradle', 'Cup' + k, 'Suction cup %s (proxy)' % k, cup)
+        add('Case', 'Screw%d' % i, '#4 x 1/2 in Torx flat head self-tapping (0408LTFB) %d' % i, s, (0.55, 0.55, 0.58))
+    for k, cup in cupd.items():
+        add('Cups', 'Cup' + k, 'Suction cup %s, %s (proxy)' % ({'L': 'lower', 'U': 'upper'}[k], P['Cup']), cup, CUP)
     sheet = doc.addObject('Spreadsheet::Sheet', 'Parameters')
     sheet.set('A1', 'Parameter'); sheet.set('B1', 'Value'); sheet.set('C1', 'Basis')
     for i, (k, (v, note)) in enumerate(PARAMS.items(), 2):
         sheet.set('A%d' % i, k); sheet.set('B%d' % i, str(v)); sheet.set('C%d' % i, note)
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
-    Part.makeCompound([pcb, models, g, active, fpc, bat, front, rear, icon, slider, plate_black, plate_blue] + screws
-                      + list(cups.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
-    for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Rear-Cover-White', icon),
-                    ('Switch-Cover-Blue', slider),
-                    ('Cradle-Black', plate_black), ('Cradle-Blue', plate_blue)]:
+    gui_colours(os.path.join(HERE, 'DTT-v2.FCStd'), colours, Part.makeCompound([front, rear] + list(cupd.values())).BoundBox)
+    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, slider]
+                      + screws
+                      + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
+    sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
+    for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Switch-Cover-Blue', slider)]:
         s.exportStep(os.path.join(PARTS, name + '.step'))
         mesh(s, os.path.join(PARTS, name + '.stl'), 0.02)
+    import Import                                         # two named bodies: the window and its adhesive ring
+    Import.export([twin, ttap], os.path.join(PARTS, 'ToF-Window.step'))
+    stape.exportStep(os.path.join(PARTS, 'Screen-Adhesive.step'))
     # render meshes
     vis = {'pcb': (pcb, PCB), 'models': (models, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
-           'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'rear': (rear, BLACK),
-           'rear_icon': (icon, WHITE),
-           'slider': (slider, BLUE), 'cradle_black': (plate_black, BLACK), 'cradle_blue': (plate_blue, BLUE),
+           'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
+           'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
+           'tof_tape': (ttape, (0.93, 0.72, 0.25)), 'screen_tape': (stape, (0.93, 0.72, 0.25)),
+           'rear': (rear, BLACK), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),
-           'cups': (Part.makeCompound(list(cups.values())), CUP),
+           'cups': (Part.makeCompound(list(cupd.values())), CUP),
            'proxies': (Part.makeCompound(list(proxies.values())), (0.35, 0.35, 0.38))}
     for name, (s, col) in vis.items():
         mesh(s, os.path.join(BUILD, name + '.stl'), 0.05)
-    # sections for the renders: the half x <= 0, the half y >= the switch actuator, and through the BOOT hole
+    # sections for the renders: the half x <= 0, the half y >= the switch actuator, through the BOOT hole, and
+    # through the lower keyhole's click
     secs = {'secx': box(-FAR, 0.0, -FAR, FAR, -FAR, FAR), 'secy': box(-FAR, FAR, P['ActY'], FAR, -FAR, FAR),
-            'secp': box(-FAR, FAR, P['Sw2XY'][1], FAR, -FAR, FAR)}
+            'secp': box(-FAR, FAR, P['Sw2XY'][1], FAR, -FAR, FAR),
+            'seck': box(-FAR, FAR, P['CupClick'][0][1], FAR, -FAR, FAR)}
     for sname, half in secs.items():
         for name, (s, col) in vis.items():
             try:
