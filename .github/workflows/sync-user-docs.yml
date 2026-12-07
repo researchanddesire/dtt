@@ -5,8 +5,10 @@ on:
     - cron: '17 9 * * *'
   workflow_dispatch:
 
+# The default token cannot push: main's rulesets require PR checks, and only
+# the rad-version-control app may push to main directly (as hotfix-sync does).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: sync-user-docs
@@ -16,7 +18,18 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      - name: Generate version-control token
+        id: version_token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RAD_VERSION_CONTROL_APP_ID }}
+          private-key: ${{ secrets.RAD_VERSION_CONTROL_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          token: ${{ steps.version_token.outputs.token }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
@@ -25,7 +38,7 @@ jobs:
         run: |
           git add docs
           if git diff --cached --quiet; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'rad-version-control[bot]'
+          git config user.email 'rad-version-control[bot]@users.noreply.github.com'
           git commit -m '[docs-sync] Sync DTT user guide'
           git push origin HEAD:main
