@@ -10,6 +10,7 @@
 #include <esp_system.h>
 #include <esp_timer.h>
 
+#include "factoryId.h"
 #include "hardwareHealthFormat.h"
 
 #ifndef FIRMWARE_BUILD_SHA
@@ -51,7 +52,7 @@ void hardwareHealthBoot() {
                      record, sizeof(record),
                      {bootId, uptimeMs(), FIRMWARE_BUILD_SHA, FIRMWARE_TRACK,
                       dtt::HARDWARE_VARIANT, deviceId, imageSha256,
-                      static_cast<int>(esp_reset_reason())}));
+                      static_cast<int>(esp_reset_reason()), factoryIdText()}));
     // Every got-IP, including reconnects. Register before Wi-Fi starts.
     WiFi.onEvent(
         [](WiFiEvent_t, WiFiEventInfo_t info) {

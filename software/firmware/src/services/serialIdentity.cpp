@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include "constants/Version.h"
+#include "factoryId.h"
 #include "serialIdentityProtocol.h"
 #include <serialIdentityBuild.h>
 #ifdef VERSIONDEV
@@ -33,7 +34,7 @@ void announce() {
              unsigned((mac >> 24) & 255), unsigned((mac >> 32) & 255), unsigned((mac >> 40) & 255));
     const serialIdentity::Info info{RAD_ID_PRODUCT, RAD_ID_MODEL, VERSION, FIRMWARE_TRACK,
         FIRMWARE_BUILD_SHA, deviceId, RAD_ID_FLASH_BYTES, RAD_ID_PSRAM_BYTES,
-        ESP.getFlashChipSize(), ESP.getPsramSize()};
+        ESP.getFlashChipSize(), ESP.getPsramSize(), factoryIdText()};
     char frame[640];
     const size_t size = serialIdentity::format(frame, sizeof(frame), info);
     if (size) Serial.write(reinterpret_cast<const uint8_t*>(frame), size);
@@ -83,6 +84,8 @@ void configureSerialIdentityUsb() {
 
 void startSerialIdentity() {
     if (identityTask) return;
+    // Read the eFuse record here, in setup(), before any report needs it.
+    loadFactoryId();
 #ifdef VERSIONDEV
     // Board startup can log before display initialization registers its console.
     // Serialize those logs before the boot identity task can write its first frame.
