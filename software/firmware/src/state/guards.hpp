@@ -28,6 +28,11 @@ template <typename Event = done>
 constexpr auto hasTrainerId =
     [](const Event &) -> bool { return !trainerId.isEmpty(); };
 
+// The dashboard holds this trainer bound to a device key it does not hold.
+template <typename Event = done>
+constexpr auto needsRelink =
+    [](const Event &) -> bool { return dashboardState.needsRelink; };
+
 template <typename Event = done>
 constexpr auto preflightPending =
     [](const Event &) -> bool { return dashboardState.preflightPending; };
