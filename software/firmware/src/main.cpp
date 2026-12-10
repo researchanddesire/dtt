@@ -22,6 +22,7 @@
 #include "components/HeaderBar.h"
 #include "services/board.hpp"
 #include "services/button.h"
+#include "services/deviceKey.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
 #include "services/leds.h"
@@ -57,6 +58,7 @@ void setup() {
 
     initBoard();
     initEEPROM();
+    loadDeviceKey();
 #ifndef PROVISION
     initFastLEDs();
 #endif
