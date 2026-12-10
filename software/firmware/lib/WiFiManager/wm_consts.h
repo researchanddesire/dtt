@@ -27,6 +27,7 @@ const char S_ip[] PROGMEM = "ip";
 const char S_gw[] PROGMEM = "gw";
 const char S_sn[] PROGMEM = "sn";
 const char S_dns[] PROGMEM = "dns";
+const char S_token[] PROGMEM = "token";
 
 // Tokens
 //@todo consolidate and reduce
@@ -53,8 +54,6 @@ const char T_h[] PROGMEM = "{h}";  // @token h
 // http
 const char HTTP_HEAD_CT[] PROGMEM = "text/html";
 const char HTTP_HEAD_CT2[] PROGMEM = "text/plain";
-const char HTTP_HEAD_CORS[] PROGMEM = "Access-Control-Allow-Origin";
-const char HTTP_HEAD_CORS_ALLOW_ALL[] PROGMEM = "*";
 
 const char* const WIFI_STA_STATUS[] PROGMEM{
     "WL_IDLE_STATUS",      // 0 STATION_IDLE

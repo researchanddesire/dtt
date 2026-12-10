@@ -61,7 +61,9 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 "sys.argv", ["release_workflow.py", "configure", "--branch", "staging"]
             ):
                 self.assertEqual(main(), 0)
-            self.assertIn("TRACK=staging", env_file.read_text())
+            written = env_file.read_text().splitlines()
+            self.assertIn("TRACK=staging", written)
+            self.assertIn("FIRMWARE_RELEASE_BUILD=1", written)
 
     @unittest.skipUnless(PUBLISH_WORKFLOW.exists(), "publish workflow is not installed")
     def test_publish_configures_control_plane_before_version_allocation(self):
@@ -70,12 +72,21 @@ class ReleaseWorkflowTests(unittest.TestCase):
             workflow.index("- name: Select track and build environment"),
             workflow.index("- name: Allocate and commit next version"),
         )
-        self.assertIn("run: bash .github/scripts/allocate_version.sh", workflow)
+        self.assertIn("bash .github/scripts/allocate_version.sh", workflow)
         allocator = VERSION_ALLOCATOR.read_text()
         self.assertIn('if [[ "$GITHUB_REF_NAME" != main ]]', allocator)
         self.assertIn(
             '"https://dashboard.researchanddesire.com/api/internal/firmware/v1/versions/next"',
             allocator,
+        )
+
+    @unittest.skipUnless(PUBLISH_WORKFLOW.exists(), "publish workflow is not installed")
+    def test_publish_marks_release_builds_before_building(self):
+        workflow = PUBLISH_WORKFLOW.read_text()
+        self.assertIn("release_workflow.py configure", workflow)
+        self.assertLess(
+            workflow.index("- name: Select track and build environment"),
+            workflow.index('pio run -e "$PIO_ENV_V1"'),
         )
 
     def test_insecure_lab_transport_is_isolated_from_release_environments(self):

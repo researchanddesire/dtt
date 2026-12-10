@@ -27,3 +27,13 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^software/firmware/test/test_device_key/test_main\.cpp$''']
 regexes = ['''^(AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8|gaztT1k8yTXwKyL2uovbX7QhNanWOHXrzBotAWJHh-Q)$''']
+
+# A setup portal test once compared the token formatted from fixed bytes
+# (00 01 23 ... 32) with a literal; the test now derives it. Only that commit,
+# file and rule are waived.
+[[allowlists]]
+description = "Synthetic setup portal token in a test"
+condition = "AND"
+targetRules = ["generic-api-key"]
+commits = ["3a9e288bdb77dde250d91b8d4891bb6f72ebb084"]
+paths = ['''^software/firmware/test/native_wifi_portal/test_portal_safety\.py$''']

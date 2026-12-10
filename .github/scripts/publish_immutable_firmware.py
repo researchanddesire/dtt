@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 CONTROL_PLANE = "https://dashboard.researchanddesire.com"
+STAGING_CONTROL_PLANE = "https://staging.researchanddesire.com"
 PROJECT_REFS = {
     "main": "acjajruwevyyatztbkdf",
     "staging": "meuaxbjzqrszxdvmacug",
@@ -365,6 +366,20 @@ def is_missing_required_provenance_role(
     )
 
 
+def control_plane_urls(track: str) -> tuple[str, str]:
+    """Return the release and upload hosts for a track.
+
+    Both are fixed: the publish token is never sent to a host taken from the
+    job environment. Staging releases are published through the staging
+    dashboard, which owns the staging Storage project.
+    """
+    if track == "staging":
+        return STAGING_CONTROL_PLANE, STAGING_CONTROL_PLANE
+    if track == "main":
+        return CONTROL_PLANE, CONTROL_PLANE
+    raise RuntimeError("track must be main or staging")
+
+
 def publish(args: argparse.Namespace) -> str:
     token = os.environ.get("FIRMWARE_PUBLISH_TOKEN", "").strip()
     if not token:
@@ -468,11 +483,9 @@ def publish(args: argparse.Namespace) -> str:
             for artifact in all_artifacts
         ],
     }
-    base_url = os.environ.get("FIRMWARE_CONTROL_PLANE_BASE_URL", CONTROL_PLANE).rstrip("/")
-    upload_base_url = os.environ.get(
-        "FIRMWARE_UPLOAD_BASE_URL",
-        "https://staging.researchanddesire.com" if args.track == "staging" else base_url,
-    ).rstrip("/")
+    base_url, upload_base_url = control_plane_urls(args.track)
+    # Every release carries its signed provenance: devices refuse an update
+    # without it, so a control plane that will not take it fails the job.
     try:
         signed = request_json(
             f"{upload_base_url}/api/internal/firmware/v1/uploads",
