@@ -99,6 +99,8 @@ constexpr char BLE_PAIRING_FAILED_CONTENT PROGMEM[] =
     "Not paired. Try again from the app.";
 constexpr char BLE_PAIRING_FORGOTTEN_CONTENT PROGMEM[] =
     "Forgot all devices. Also remove DTT in their Bluetooth settings.";
+constexpr char BLE_PAIRING_FORGET_FAILED_CONTENT PROGMEM[] =
+    "Could not forget every device. Hold the button again.";
 constexpr char BLE_PAIRING_UNAVAILABLE_CONTENT PROGMEM[] =
     "Bluetooth pairing is not available.";
 constexpr char BLE_PAIRING_CLOSED_CONTENT PROGMEM[] = "Pairing closed.";

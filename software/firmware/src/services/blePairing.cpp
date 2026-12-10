@@ -29,6 +29,7 @@ enum PendingFlag : uint32_t {
     FAILED = 1U << 2,
     WINDOW_CLOSED = 1U << 3,
     FORGOTTEN = 1U << 4,
+    FORGET_FAILED = 1U << 5,
 };
 std::atomic<uint32_t> pendingFlags{0};
 std::atomic<uint32_t> pendingCode{0};
@@ -84,6 +85,9 @@ void draw(blePairing::Screen screen, uint32_t code) {
         case blePairing::Screen::Forgotten:
             drawMessage(BLE_PAIRING_FORGOTTEN_CONTENT);
             break;
+        case blePairing::Screen::ForgetFailed:
+            drawMessage(BLE_PAIRING_FORGET_FAILED_CONTENT);
+            break;
         case blePairing::Screen::Unavailable:
             drawMessage(BLE_PAIRING_UNAVAILABLE_CONTENT);
             break;
@@ -119,7 +123,7 @@ void blePairingEnd() {
 }
 
 void blePairingForgetAll() {
-    radBleServer.forgetAllPairings();
+    const bool forgotten = radBleServer.forgetAllPairings();
     // A device that was connected keeps its encrypted link until it
     // disconnects; end it so nothing stays paired after "forget".
     NimBLEServer* server = NimBLEDevice::getServer();
@@ -127,7 +131,7 @@ void blePairingForgetAll() {
         for (const uint16_t handle : server->getPeerDevices())
             server->disconnect(handle);
     }
-    pendingFlags.fetch_or(FORGOTTEN);
+    pendingFlags.fetch_or(forgotten ? FORGOTTEN : FORGET_FAILED);
 }
 
 void blePairingNoteCode(uint32_t code) {
@@ -170,7 +174,8 @@ void blePairingTask(void*) {
         if (flags & FAILED) model.finished(false, now);
         if (flags & PAIRED) model.finished(true, now);
         if (flags & WINDOW_CLOSED) model.windowClosed(now);
-        if (flags & FORGOTTEN) model.forgotten(now);
+        if (flags & FORGOTTEN) model.forgotten(true, now);
+        if (flags & FORGET_FAILED) model.forgotten(false, now);
 
         const blePairing::Screen screen = model.screen(now);
         if (!drawn || screen != shown ||

@@ -14,6 +14,7 @@ enum class Screen : uint8_t {
     Paired,       // the client typed the code
     Failed,       // wrong code, cancelled, or not authenticated
     Forgotten,    // every paired device was removed
+    ForgetFailed, // a paired device could not be removed
     Unavailable,  // the window could not be opened
     Closed,       // the window ended without a pairing
 };
@@ -49,13 +50,17 @@ public:
         set(Screen::Closed, now);
     }
 
-    void forgotten(uint32_t now) {
+    // ok is false when a paired device could not be removed: the page says
+    // so instead of claiming the trainer forgot it.
+    void forgotten(bool ok, uint32_t now) {
         forgottenAt_ = now;
         forgottenShown_ = true;
+        forgetOk_ = ok;
     }
 
     Screen screen(uint32_t now) const {
-        if (forgottenShowing(now)) return Screen::Forgotten;
+        if (forgottenShowing(now))
+            return forgetOk_ ? Screen::Forgotten : Screen::ForgetFailed;
         if (base_ == Screen::Failed && elapsed(now) >= RESULT_SHOWN_MS)
             return windowOpen_ ? Screen::Waiting : Screen::Closed;
         return base_;
@@ -99,6 +104,7 @@ private:
     uint32_t code_ = 0;
     uint32_t forgottenAt_ = 0;
     bool forgottenShown_ = false;
+    bool forgetOk_ = true;
     bool windowOpen_ = false;
 };
 

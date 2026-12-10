@@ -94,12 +94,22 @@ void test_a_result_after_success_is_ignored() {
 void test_forget_shows_its_notice_and_holds_the_page() {
     Model model;
     model.opened(true, 0);
-    model.forgotten(1000);
+    model.forgotten(true, 1000);
     TEST_ASSERT_TRUE(model.screen(1000) == Screen::Forgotten);
     model.windowClosed(1500);
     TEST_ASSERT_FALSE(model.leave(1000 + blePairing::FORGOTTEN_SHOWN_MS - 1));
     TEST_ASSERT_TRUE(model.screen(1000 + blePairing::FORGOTTEN_SHOWN_MS) == Screen::Closed);
     TEST_ASSERT_TRUE(model.leave(1500 + RESULT_SHOWN_MS + blePairing::FORGOTTEN_SHOWN_MS));
+}
+
+void test_forget_that_leaves_a_device_says_so() {
+    Model model;
+    model.opened(true, 0);
+    model.forgotten(false, 1000);
+    TEST_ASSERT_TRUE(model.screen(1000) == Screen::ForgetFailed);
+    TEST_ASSERT_TRUE(model.screen(1000 + blePairing::FORGOTTEN_SHOWN_MS) == Screen::Waiting);
+    model.forgotten(true, 9000);
+    TEST_ASSERT_TRUE(model.screen(9000) == Screen::Forgotten);
 }
 
 void test_times_survive_the_millis_wrap() {
@@ -136,6 +146,7 @@ int main() {
     RUN_TEST(test_window_time_limit_closes_the_page);
     RUN_TEST(test_a_result_after_success_is_ignored);
     RUN_TEST(test_forget_shows_its_notice_and_holds_the_page);
+    RUN_TEST(test_forget_that_leaves_a_device_says_so);
     RUN_TEST(test_times_survive_the_millis_wrap);
     RUN_TEST(test_codes_are_six_digits);
     return UNITY_END();
