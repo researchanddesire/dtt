@@ -37,7 +37,35 @@
 #define FIRMWARE_BUILD_SHA "unknown"
 #endif
 
+#ifndef FIRMWARE_TRACK
+#define FIRMWARE_TRACK "development"
+#endif
+
+// Development builds keep the bench surface: the virtual button and state
+// events, the diagnostic reward and punishment pulses, calibration and update
+// channel writes, Wi-Fi control and direct update. Staging builds expose only
+// what a trainer's controller app uses until every link has to pair.
+#ifdef VERSIONDEV
+#define DTT_RAD_BLE_BENCH_SURFACE 1
+#else
+#define DTT_RAD_BLE_BENCH_SURFACE 0
+#endif
+
 namespace {
+
+constexpr bool sameText(const char* left, const char* right) {
+    return *left == *right && (*left == '\0' || sameText(left + 1, right + 1));
+}
+
+// Production firmware turns Bluetooth on only once every connection has to
+// pair over an encrypted, authenticated link. Set this from the library's
+// pairing requirement when the DTT adopts it, and lift the matching check in
+// pre_build_script.py in the same change.
+constexpr bool kRadBleRequiresAuthenticatedLink = false;
+static_assert(kRadBleRequiresAuthenticatedLink ||
+                  !sameText(FIRMWARE_TRACK, "main"),
+              "Production firmware cannot enable Bluetooth before it "
+              "requires an authenticated link");
 
 constexpr uint16_t R = radble::RESOURCE_READABLE |
                        radble::RESOURCE_AVAILABLE;
@@ -47,6 +75,8 @@ constexpr uint16_t RWS = RW | radble::RESOURCE_SAFETY_CRITICAL;
 constexpr uint16_t RS = R | radble::RESOURCE_STREAMABLE;
 constexpr uint16_t RP = R | radble::RESOURCE_PERSISTENT;
 constexpr uint16_t RWP = RW | radble::RESOURCE_PERSISTENT;
+// Persistent settings only the bench may change.
+constexpr uint16_t BENCH_RWP = DTT_RAD_BLE_BENCH_SURFACE ? RWP : RP;
 
 const radble::Resource RESOURCES[] = {
     {"essential", "essential.live", "essential", "object", "", RS,
@@ -55,8 +85,12 @@ const radble::Resource RESOURCES[] = {
      "{\"maxBytes\":24,\"emptyResets\":true}"},
     {"firmware_provenance", "device.firmwareProvenance", "setting", "object",
      "", R, ""},
+#if DTT_RAD_BLE_BENCH_SURFACE
     {"main", "button.main", "button", "bool", "", RS,
      "{\"events\":[\"click\",\"double\",\"long\",\"multiple\"]}"},
+#else
+    {"main", "button.main", "button", "bool", "", RS, ""},
+#endif
     {"distance", "analog.distance", "analog", "float", "cm", RS,
      "{\"min\":0}"},
     {"distance_voltage", "analog.distanceVoltage", "analog", "float", "V",
@@ -69,9 +103,9 @@ const radble::Resource RESOURCES[] = {
     {"charging", "power.charging", "power", "bool", "", RS, ""},
     {"health", "connectivity.health", "connectivity", "bool", "", R, ""},
     {"voltage_slope", "setting.voltageCalibrationInverseSlope", "setting",
-     "float", "adc/V", RWP, "{\"min\":100,\"max\":2000}"},
+     "float", "adc/V", BENCH_RWP, "{\"min\":100,\"max\":2000}"},
     {"voltage_offset", "setting.voltageCalibrationOffset", "setting",
-     "float", "V", RWP, "{\"min\":-1,\"max\":1}"},
+     "float", "V", BENCH_RWP, "{\"min\":-1,\"max\":1}"},
 #ifndef PROVISION
     {"settings_fetch", "connectivity.settings", "connectivity", "object", "", R,
      "{\"diagnosticOnly\":true,\"schema\":2}"},
@@ -120,9 +154,8 @@ const radble::Resource RESOURCES[] = {
      "{\"operation\":\"segment.adjust\",\"fields\":[\"targetWindow\","
      "\"trainingSpeed\"]}"},
 #endif
-    {"trainer_id", "device.trainerId", "setting", "string", "",
-     RP,
-     ""},
+    // The full trainer ID is never readable over Bluetooth; the short ID
+    // identifies the trainer to a person.
     {"trainer_short_id", "device.trainerShortId", "setting", "string", "", RP,
      ""},
     {"serial_number", "device.serialNumber", "setting", "int", "", RP, ""},
@@ -131,14 +164,16 @@ const radble::Resource RESOURCES[] = {
      RWS | radble::RESOURCE_PERSISTENT,
      "{\"operation\":\"factory.identity.write\"}"},
 #endif
-    {"update_channel", "device.alphaChannel", "setting", "bool", "", RWP,
-     ""},
+    {"update_channel", "device.alphaChannel", "setting", "bool", "",
+     BENCH_RWP, ""},
     {"led", "indicator.status", "indicator", "object", "hsv", RW, ""},
 #ifndef PROVISION
+#if DTT_RAD_BLE_BENCH_SURFACE
     {"reward", "haptic.reward", "haptic", "int", "percent", RWS,
      "{\"min\":0,\"max\":100,\"maxDurationMs\":2000}"},
     {"punishment", "haptic.punishment", "haptic", "bool", "", RWS,
      "{\"maxDurationMs\":250}"},
+#endif
     {"recalibrate", "target.recalibrate", "target", "event", "", RW, ""},
     {"restart", "target.restartTraining", "target", "event", "", RW, ""},
     {"preflight", "target.preflight", "target", "event", "", RW, ""},
@@ -162,6 +197,7 @@ const radble::Resource RESOURCES[] = {
 #ifdef PROVISION
     {"provisioning", "target.provisioning", "target", "event", "", RW, ""},
 #endif
+#if DTT_RAD_BLE_BENCH_SURFACE
     {"event_timeout", "event.timeout", "event", "event", "", RW, ""},
     {"event_done", "event.done", "event", "event", "", RW, ""},
     {"event_fail", "event.fail", "event", "event", "", RW, ""},
@@ -174,6 +210,7 @@ const radble::Resource RESOURCES[] = {
      ""},
     {"event_recalibrate", "event.recalibrate", "event", "event", "", RW,
      ""},
+#endif
 #endif
     {"wifi", "connectivity.wifi", "connectivity", "object", "", RS, ""},
 };
@@ -351,12 +388,6 @@ void publishTrainingEvents() {
 }
 #endif
 
-struct PulseRequest {
-    uint8_t output;
-    uint16_t durationMs;
-    uint32_t generation;
-};
-
 volatile uint32_t pulseGeneration[2] = {0, 0};
 
 void requestNetworkOtaTask(void*) {
@@ -366,6 +397,13 @@ void requestNetworkOtaTask(void*) {
         Serial.println("[RAD BLE][DTT] network OTA state rejected");
     vTaskDelete(nullptr);
 }
+
+#if DTT_RAD_BLE_BENCH_SURFACE
+struct PulseRequest {
+    uint8_t output;
+    uint16_t durationMs;
+    uint32_t generation;
+};
 
 void pulseTask(void* parameter) {
     const PulseRequest request = *static_cast<PulseRequest*>(parameter);
@@ -406,6 +444,7 @@ radble::Result startPulse(uint8_t output, int value, int durationMs) {
     return radble::Result::success(
         "{\"durationMs\":" + String(durationMs) + "}");
 }
+#endif
 
 #ifndef PROVISION
 // A controller app's name, as shown on the trainer: 1 to 32 characters.
@@ -624,8 +663,6 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
             }
         }
 #endif
-        else if (path == "device.trainerId")
-            document["value"] = trainerId;
         else if (path == "device.trainerShortId")
             document["value"] = trainerIdShort;
         else if (path == "device.serialNumber")
@@ -638,6 +675,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
         return radble::Result::success(output);
     }
 
+#if DTT_RAD_BLE_BENCH_SURFACE
     if (operation == "input.emit" || operation == "event.emit") {
         bool handled = false;
         const String event = args["event"] | "click";
@@ -685,6 +723,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
                       event.c_str());
         return radble::Result::success();
     }
+#endif
 
     if (operation == "setting.write" && path == "session.handsFree") {
 #ifndef PROVISION
@@ -700,6 +739,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
 #endif
     }
 
+#if DTT_RAD_BLE_BENCH_SURFACE
     if (operation == "setting.write" && path == "device.alphaChannel") {
         if (!args["value"].is<bool>())
             return radble::Result::failure("invalid_value",
@@ -738,6 +778,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
         powerTelemetry.valid = false;
         return calibrationValue(path);
     }
+#endif
 
 #ifndef PROVISION
     if (operation == "session.apply" && path == "session.definition") {
@@ -881,7 +922,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
         return radble::Result::success();
     }
 
-#ifndef PROVISION
+#if !defined(PROVISION) && DTT_RAD_BLE_BENCH_SURFACE
     if (operation == "haptic.set" && path == "haptic.reward") {
         if (!args["value"].is<int>() ||
             (!args["durationMs"].isNull() && !args["durationMs"].is<int>()))
@@ -1135,22 +1176,35 @@ bool initRadBle() {
             .build = FIRMWARE_BUILD_SHA,
             .partitionLayout = "dtt-ota-16mb-v1",
         },
+        // Outside development builds there is no Wi-Fi control (the
+        // library gates it on CAP_CONNECTIVITY; Wi-Fi setup uses the
+        // trainer's own portal), no diagnostic outputs and no direct update
+        // (network updates remain).
         .capabilities = radble::CAP_BUTTON | radble::CAP_POWER |
                         radble::CAP_ANALOG |
 #ifndef PROVISION
                         radble::CAP_MOTION |
+#if DTT_RAD_BLE_BENCH_SURFACE
                         radble::CAP_HAPTIC |
 #endif
-                        radble::CAP_CONNECTIVITY | radble::CAP_INDICATOR |
-                        radble::CAP_SENSOR_STREAM,
+#endif
+#if DTT_RAD_BLE_BENCH_SURFACE
+                        radble::CAP_CONNECTIVITY |
+#endif
+                        radble::CAP_INDICATOR | radble::CAP_SENSOR_STREAM,
         .channels = radble::CHANNEL_SENSOR_STREAM | radble::CHANNEL_BUTTON |
                     radble::CHANNEL_POWER | radble::CHANNEL_ANALOG |
 #ifndef PROVISION
-                    radble::CHANNEL_MOTION | radble::CHANNEL_HAPTIC |
+                    radble::CHANNEL_MOTION |
+#if DTT_RAD_BLE_BENCH_SURFACE
+                    radble::CHANNEL_HAPTIC |
 #endif
-                    radble::CHANNEL_CONNECTIVITY | radble::CHANNEL_INDICATOR |
-                    radble::CHANNEL_BATTERY |
-                    radble::CHANNEL_APPLICATION_OTA,
+#endif
+#if DTT_RAD_BLE_BENCH_SURFACE
+                    radble::CHANNEL_CONNECTIVITY |
+                    radble::CHANNEL_APPLICATION_OTA |
+#endif
+                    radble::CHANNEL_INDICATOR | radble::CHANNEL_BATTERY,
         .resources = RESOURCES,
         .resourceCount = sizeof(RESOURCES) / sizeof(RESOURCES[0]),
         .callbacks = {

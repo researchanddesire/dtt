@@ -99,6 +99,35 @@ if str(env.get("PIOENV", "")).startswith(("production", "staging")):
             raise ValueError("Release builds cannot embed development identity or Wi-Fi settings")
 
 
+def build_define_values(flag_name):
+    """Every value given for a define, in order; a define without one is ""."""
+    values = []
+    build_flags = env.ParseFlags(env.get("BUILD_FLAGS", []))
+    for define in build_flags.get("CPPDEFINES", []):
+        if isinstance(define, (list, tuple)):
+            if define and define[0] == flag_name:
+                value = define[1] if len(define) > 1 else ""
+                values.append(str(value).replace("\\", "").strip('"'))
+        elif define == flag_name:
+            values.append("")
+    return values
+
+
+# Production firmware turns Bluetooth on only once every connection has to pair
+# over an encrypted, authenticated link. src/services/rad_ble.cpp holds the same
+# rule (kRadBleRequiresAuthenticatedLink); lift both together.
+def refuse_production_bluetooth():
+    production = (str(env.get("PIOENV", "")).startswith("production")
+                  or "main" in build_define_values("FIRMWARE_TRACK"))
+    if production and any(value != "0" for value in build_define_values("DTT_ENABLE_RAD_BLE")):
+        raise ValueError(
+            "Production firmware cannot enable Bluetooth until the DTT requires "
+            "an authenticated, encrypted Bluetooth link")
+
+
+refuse_production_bluetooth()
+
+
 sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")).parent / "scripts"))
 sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")).parent / "dev"))
 if str(env.get("PIOENV", "")) in ("development-v1", "development-v2"):
