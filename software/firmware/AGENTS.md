@@ -32,6 +32,7 @@ documentation) are in `../../AGENTS.md`.
 - `src/services/dhcp_server_patch.c` replaces the pinned ESP-IDF 4.4.7 SoftAP DHCP server, and every build fails unless the link map uses it. Re-review it before changing the SDK.
 - Validate dashboard and BLE sessions with `SessionValidation.h` before parsing or persisting them. Keep its bounds in step with what rad-app's `get-settings` sends; a rejected page leaves the device on its cached session.
 - Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments reject embedded Wi-Fi and identity defines.
+- The setup portal saves only a form posted with its per-session token, sends no cross-origin headers, and never takes static address settings.
 
 ## PR hardware validation
 
