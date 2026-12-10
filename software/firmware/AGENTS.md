@@ -13,8 +13,10 @@ documentation) are in `../../AGENTS.md`.
   checks `https://dashboard.researchanddesire.com`.
 - Environments marked `custom_rad_public_key = environment` take
   `RAD_PUBLIC_KEY` from the build environment (`pre_build_script.py`); all
-  others, and builds without it, use the `DEV_KEY_123` default. Never write the
-  credential into `platformio.ini`.
+  others, and builds without it, use the `DEV_KEY_123` default. Publishing jobs
+  (`release_workflow.py configure` sets `FIRMWARE_RELEASE_BUILD=1`) refuse a
+  production image without it, and `provision`/`provision-repair` always do.
+  Never write the credential into `platformio.ini`.
 - Development builds read their dashboard origin from the ignored
   `../dev/local.settings.json` (see `../dev/local.settings.example.json`).
   Outside CI, a loopback origin is rewritten to this machine's current LAN IP.
@@ -31,7 +33,7 @@ documentation) are in `../../AGENTS.md`.
 - Dashboard and update HTTPS verify the CA bundle, hostname and certificate dates through `firmware::CertificateDateClient`; never use `setInsecure()`. Profiles whose SDK lacks `MBEDTLS_HAVE_TIME_DATE` must keep `MBEDTLS_SSL_KEEP_PEER_CERTIFICATE`.
 - `src/services/dhcp_server_patch.c` replaces the pinned ESP-IDF 4.4.7 SoftAP DHCP server, and every build fails unless the link map uses it. Re-review it before changing the SDK.
 - Validate dashboard and BLE sessions with `SessionValidation.h` before parsing or persisting them. Keep its bounds in step with what rad-app's `get-settings` sends; a rejected page leaves the device on its cached session.
-- Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments reject embedded Wi-Fi and identity defines.
+- Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments (staging, production and their migration bridges) reject embedded Wi-Fi and identity defines, `PROVISION`, and the plain-HTTP defines `VERSIONDEV`, `DTT_ALLOW_LOCAL_HTTP` and `DTT_MIGRATION_LAB_INSECURE_HTTP`; `provision`, `provision-repair` and `provision-staging` reject the plain-HTTP defines.
 - The setup portal saves only a form posted with its per-session token, sends no cross-origin headers, and never takes static address settings.
 
 ## PR hardware validation

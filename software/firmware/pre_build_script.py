@@ -73,9 +73,34 @@ def validate_partition_table_fits_flash():
 validate_partition_table_fits_flash()
 
 
+PROFILE = str(env.get("PIOENV", ""))
+# Published images: the application and migration bridge on both tracks.
+RELEASE_PROFILE = PROFILE.startswith(("production", "staging")) or PROFILE in (
+    "migration-production",
+    "migration-staging",
+)
+# Factory provisioning images. They define PROVISION by design.
+PROVISIONING_PROFILES = ("provision", "provision-repair", "provision-staging")
+# Provisioning images that talk to the production dashboard.
+PRODUCTION_PROVISIONING_PROFILES = ("provision", "provision-repair")
+
+
+def release_build_requested():
+    # .github/scripts/release_workflow.py configure sets this for every later
+    # step of a publishing job. Pull request and local builds never set it.
+    return os.environ.get("FIRMWARE_RELEASE_BUILD", "").strip() == "1"
+
+
+def api_credential_required():
+    if PROFILE in PRODUCTION_PROVISIONING_PROFILES:
+        return True
+    return PROFILE.startswith("production") and release_build_requested()
+
+
 # The dashboard API credential is supplied at build time (a CI secret) and is
 # never committed. Environments opt in with custom_rad_public_key = environment;
-# others keep src/wifiSettings.cpp's DEV_KEY_123 default.
+# others keep src/wifiSettings.cpp's DEV_KEY_123 default. Published production
+# images and production provisioning images must carry the real credential.
 def apply_api_credential():
     if has_build_define("RAD_PUBLIC_KEY"):
         return
@@ -85,6 +110,8 @@ def apply_api_credential():
     if credential:
         env.Append(CPPDEFINES=[("RAD_PUBLIC_KEY", env.StringifyMacro(credential))])
         print("RAD_PUBLIC_KEY supplied from the build environment")
+    elif api_credential_required():
+        raise ValueError(f"{PROFILE} requires RAD_PUBLIC_KEY in the build environment")
     elif not has_build_define("VERSIONDEV"):
         print("WARNING: RAD_PUBLIC_KEY is not set; this release build uses DEV_KEY_123")
 
@@ -92,11 +119,25 @@ def apply_api_credential():
 apply_api_credential()
 
 
+DEVELOPMENT_IDENTITY_DEFINES = ("BYPASS_EEPROM", "FORCE_TRAINER_ID", "WIFI_SSID", "WIFI_PASSWORD")
+# Each of these permits plain HTTP to the configured dashboard origin.
+PLAINTEXT_TRANSPORT_DEFINES = ("DTT_ALLOW_LOCAL_HTTP", "DTT_MIGRATION_LAB_INSECURE_HTTP", "VERSIONDEV")
+
+
+def refuse_defines(names):
+    for name in names:
+        if has_build_define(name):
+            raise ValueError(f"{PROFILE} cannot define {name}")
+
+
 # Build flags may contain local credentials. Never print or rewrite them.
-if str(env.get("PIOENV", "")).startswith(("production", "staging")):
-    for forbidden in ("BYPASS_EEPROM", "FORCE_TRAINER_ID", "WIFI_SSID", "WIFI_PASSWORD"):
+if RELEASE_PROFILE:
+    for forbidden in DEVELOPMENT_IDENTITY_DEFINES:
         if has_build_define(forbidden):
             raise ValueError("Release builds cannot embed development identity or Wi-Fi settings")
+    refuse_defines(PLAINTEXT_TRANSPORT_DEFINES + ("PROVISION",))
+elif PROFILE in PROVISIONING_PROFILES:
+    refuse_defines(PLAINTEXT_TRANSPORT_DEFINES)
 
 
 sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")).parent / "scripts"))
