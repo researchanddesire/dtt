@@ -4,6 +4,12 @@ These environments and the local HTTP resolver exist only for a connected lab
 DTT. Staging and production builds never define
 `DTT_MIGRATION_LAB_INSECURE_HTTP`.
 
+Lab builds verify signed release provenance exactly as release builds do
+(`provenance::stageUpdate`). This resolver serves unsigned local images, so
+the firmware and the bridge refuse each update it offers
+(`Refusing firmware update ...`, `MIGRATOR_FINAL_REFUSED`) until it can serve
+releases with provenance signed by a trusted release key.
+
 The `migration-lab` environment also pauses for 30 seconds after rebooting
 through the migrated 16 MiB bootloader while the legacy partition table is
 still active. The `MIGRATOR_LAB_BOOTLOADER_CHECKPOINT` marker is the window for

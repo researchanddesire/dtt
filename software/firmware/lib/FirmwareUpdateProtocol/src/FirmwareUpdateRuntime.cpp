@@ -539,44 +539,14 @@ bool downloadArtifactToPartition(const Artifact &artifact,
     return true;
 }
 
-bool installApplicationAndFilesystem(const Decision &decision, String &error) {
-    if (decision.kind != "firmware" && decision.kind != "migration") {
-        error = "unsupported release kind";
-        return false;
-    }
-    const Artifact *application = nullptr;
-    const Artifact *filesystem = nullptr;
-    for (std::size_t index = 0; index < decision.artifactCount; ++index) {
-        const Artifact &artifact = decision.artifacts[index];
-        if (artifact.role == "filesystem") {
-            if (filesystem != nullptr) {
-                error = "release has duplicate filesystem artifacts";
-                return false;
-            }
-            filesystem = &artifact;
-        } else if (artifact.role == "application") {
-            if (application != nullptr) {
-                error = "release has duplicate application artifacts";
-                return false;
-            }
-            application = &artifact;
-        } else if (!isMetadataArtifactRole(artifact.role)) {
-            error =
-                ("unsupported installable artifact role: " + artifact.role)
-                    .c_str();
-            return false;
-        }
-    }
+bool installSignedApplication(const Decision &decision,
+                              const std::string &signedApplicationSha256,
+                              String &error) {
+    std::string planError;
+    const Artifact *application =
+        signedApplicationArtifact(decision, signedApplicationSha256, planError);
     if (application == nullptr) {
-        error = "release has no application artifact";
-        return false;
-    }
-    if (decision.kind == "migration" && filesystem != nullptr) {
-        error = "migration release cannot replace the filesystem";
-        return false;
-    }
-    if (filesystem != nullptr &&
-        !installStreamedArtifact(*filesystem, U_SPIFFS, error)) {
+        error = planError.c_str();
         return false;
     }
     return installStreamedArtifact(*application, U_FLASH, error);

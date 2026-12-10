@@ -184,10 +184,26 @@ inline bool isArtifactRole(const std::string &role) {
     return isInstallableArtifactRole(role) || isMetadataArtifactRole(role);
 }
 
+// The Supabase Storage hosts the dashboard serves firmware from: production
+// (main releases) and staging (staging releases). Both are trusted on every
+// build, because the control plane can move a Trainer to the other track and
+// then offers that track's releases. Any other host, including any other
+// *.supabase.co project, is refused.
+inline constexpr const char *TRUSTED_ARTIFACT_HOSTS[] = {
+    "acjajruwevyyatztbkdf.supabase.co",
+    "meuaxbjzqrszxdvmacug.supabase.co",
+};
+
+inline bool isTrustedArtifactHost(const std::string &host) {
+    for (const char *trusted : TRUSTED_ARTIFACT_HOSTS) {
+        if (host == trusted) return true;
+    }
+    return false;
+}
+
 inline bool isHttpsArtifactUrl(const std::string &url,
                                const std::string &expectedBucket) {
     const std::string prefix = "https://";
-    const std::string hostSuffix = ".supabase.co";
     const std::string storagePath =
         "/storage/v1/object/public/" + expectedBucket +
         "/releases/";
@@ -208,12 +224,7 @@ inline bool isHttpsArtifactUrl(const std::string &url,
     const auto hostEnd = url.find('/', prefix.size());
     if (hostEnd == std::string::npos) return false;
     const std::string host = url.substr(prefix.size(), hostEnd - prefix.size());
-    if (host.size() <= hostSuffix.size() ||
-        host.compare(host.size() - hostSuffix.size(), hostSuffix.size(),
-                     hostSuffix) != 0 ||
-        host.find(':') != std::string::npos) {
-        return false;
-    }
+    if (!isTrustedArtifactHost(host)) return false;
     return url.compare(hostEnd, storagePath.size(), storagePath) == 0;
 }
 
@@ -477,6 +488,207 @@ inline bool decisionMatchesReport(const DeviceReport &report,
         return false;
     }
     return decision.kind == "firmware";
+}
+
+// Orders two versions by major.minor.patch, as the dashboard does; anything
+// after the patch number ("-rc", "+build") is ignored. Returns false when
+// either value is not a version.
+inline bool compareVersions(const std::string &left, const std::string &right,
+                            int &order) {
+    const auto parse = [](const std::string &value,
+                          std::array<std::uint32_t, 3> &parts) {
+        if (!isSemver(value)) return false;
+        std::size_t position = 0;
+        for (std::size_t part = 0; part < parts.size(); ++part) {
+            std::uint64_t number = 0;
+            const std::size_t start = position;
+            while (position < value.size() &&
+                   std::isdigit(static_cast<unsigned char>(value[position]))) {
+                number = number * 10 +
+                         static_cast<std::uint64_t>(value[position] - '0');
+                if (number > UINT32_MAX) return false;
+                ++position;
+            }
+            if (position == start) return false;
+            parts[part] = static_cast<std::uint32_t>(number);
+            if (part < parts.size() - 1) {
+                if (position >= value.size() || value[position] != '.') {
+                    return false;
+                }
+                ++position;
+            }
+        }
+        return true;
+    };
+    std::array<std::uint32_t, 3> leftParts{};
+    std::array<std::uint32_t, 3> rightParts{};
+    if (!parse(left, leftParts) || !parse(right, rightParts)) return false;
+    order = 0;
+    for (std::size_t part = 0; part < leftParts.size(); ++part) {
+        if (leftParts[part] != rightParts[part]) {
+            order = leftParts[part] < rightParts[part] ? -1 : 1;
+            break;
+        }
+    }
+    return true;
+}
+
+// The parts of a release that its signed provenance vouches for. They are
+// read from the verified token, never from the dashboard's answer.
+struct SignedRelease {
+    std::string track;
+    std::string deviceType;
+    std::string hardwareVariant;
+    std::string kind;
+    std::string version;
+    std::string buildSha;
+    std::string applicationSha256;
+    std::uint32_t applicationSizeBytes = 0;
+};
+
+// Why an offered update is not installed. A Wi-Fi update is installed only
+// when its signature verifies and covers exactly what the answer offers.
+enum class UpdateRefusal {
+    NONE,
+    // The answer carries no provenance token.
+    MISSING_PROVENANCE,
+    // The token is not signed by a trusted release key, or it names another
+    // track, device type, version or build.
+    INVALID_PROVENANCE,
+    // The token is genuine but does not cover the offered application image.
+    RELEASE_MISMATCH,
+    // The answer asks for an image the signature does not cover.
+    UNSIGNED_ARTIFACT,
+    // The release was built for another hardware variant (V1 or V2).
+    WRONG_HARDWARE,
+    // The release is older than the running firmware.
+    OLDER_VERSION,
+};
+
+inline const char *describeUpdateRefusal(UpdateRefusal refusal) {
+    switch (refusal) {
+        case UpdateRefusal::NONE:
+            return "accepted";
+        case UpdateRefusal::MISSING_PROVENANCE:
+            return "the release has no signed provenance";
+        case UpdateRefusal::INVALID_PROVENANCE:
+            return "the release's provenance does not verify";
+        case UpdateRefusal::RELEASE_MISMATCH:
+            return "the signed provenance does not cover the offered image";
+        case UpdateRefusal::UNSIGNED_ARTIFACT:
+            return "the release asks for an image that is not signed";
+        case UpdateRefusal::WRONG_HARDWARE:
+            return "the release was built for other hardware";
+        case UpdateRefusal::OLDER_VERSION:
+            return "the release is older than the running firmware";
+    }
+    return "refused";
+}
+
+// The one application image of an offer, or nullptr. The dashboard sends
+// only the images a release requires; of those only the application and a
+// filesystem are ever written, so those two roles are the required images.
+inline const Artifact *requiredApplication(const Decision &decision) {
+    const Artifact *application = nullptr;
+    for (std::size_t index = 0; index < decision.artifactCount; ++index) {
+        const Artifact &artifact = decision.artifacts[index];
+        if (artifact.role != "application") continue;
+        if (application != nullptr) return nullptr;
+        application = &artifact;
+    }
+    return application;
+}
+
+// True when the offer requires an image besides its one application.
+inline bool requiresUnsignedImage(const Decision &decision,
+                                  const Artifact *application) {
+    for (std::size_t index = 0; index < decision.artifactCount; ++index) {
+        const Artifact &artifact = decision.artifacts[index];
+        if (isInstallableArtifactRole(artifact.role) &&
+            &artifact != application) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// True when firmware built for `buildVariant` ("v1" or "v2") may install a
+// release of `kind` signed for `signedVariant`. Firmware releases must be
+// built for the same variant as the running firmware. The migration bridge is
+// built for V2 hardware and is installed only by V1-layout firmware, on a V2
+// Trainer that still has the legacy layout.
+inline bool isSignedForThisHardware(const std::string &kind,
+                                    const std::string &buildVariant,
+                                    const std::string &signedVariant) {
+    if (buildVariant.empty()) return false;
+    if (kind == "migration") {
+        return buildVariant == "v1" && signedVariant == "v2";
+    }
+    return kind == "firmware" && signedVariant == buildVariant;
+}
+
+// Decides whether a verified signature covers an offered update. `release`
+// holds the claims of a token whose signature has already been verified
+// against a trusted release key. `hardwareVariant` is the variant this
+// firmware was built for ("v1" or "v2").
+inline UpdateRefusal checkSignedOffer(const DeviceReport &running,
+                                      const Decision &decision,
+                                      const std::string &hardwareVariant,
+                                      const SignedRelease &release) {
+    const Artifact *application = requiredApplication(decision);
+    if (application == nullptr) return UpdateRefusal::RELEASE_MISMATCH;
+    if (requiresUnsignedImage(decision, application)) {
+        return UpdateRefusal::UNSIGNED_ARTIFACT;
+    }
+    if (release.track != decision.assignedTrack ||
+        release.deviceType != running.deviceType ||
+        release.version != decision.nextHopVersion ||
+        release.kind != decision.kind ||
+        (!decision.buildSha.empty() &&
+         !buildIdentifiersMatch(release.buildSha, decision.buildSha)) ||
+        !isSha256(release.applicationSha256) ||
+        release.applicationSha256 != application->sha256 ||
+        release.applicationSizeBytes != application->sizeBytes) {
+        return UpdateRefusal::RELEASE_MISMATCH;
+    }
+    if (!isSignedForThisHardware(release.kind, hardwareVariant,
+                                 release.hardwareVariant)) {
+        return UpdateRefusal::WRONG_HARDWARE;
+    }
+    int order = 0;
+    if (!compareVersions(release.version, running.currentVersion, order) ||
+        order < 0) {
+        return UpdateRefusal::OLDER_VERSION;
+    }
+    return UpdateRefusal::NONE;
+}
+
+// The application image to download for a verified offer: the offer's one
+// application, and only when its hash is the hash the verified signature
+// names (`signedApplicationSha256`, from provenance::stageUpdate) and the
+// offer requires no other image. Returns nullptr, with `error` set, otherwise.
+inline const Artifact *signedApplicationArtifact(
+    const Decision &decision, const std::string &signedApplicationSha256,
+    std::string &error) {
+    if (decision.kind != "firmware" && decision.kind != "migration") {
+        error = "unsupported release kind";
+        return nullptr;
+    }
+    const Artifact *application = requiredApplication(decision);
+    if (application == nullptr) {
+        error = "release has no application artifact";
+        return nullptr;
+    }
+    if (requiresUnsignedImage(decision, application)) {
+        error = "release requires an image its signature does not cover";
+        return nullptr;
+    }
+    if (!isSha256(signedApplicationSha256) ||
+        application->sha256 != signedApplicationSha256) {
+        error = "application image is not the signed image";
+        return nullptr;
+    }
+    return application;
 }
 
 }  // namespace firmware

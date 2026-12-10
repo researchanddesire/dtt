@@ -72,6 +72,10 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   artifacts are published as `validating` releases.
 - A release becomes update-eligible only after its artifacts and every
   required validation record verify. Never bypass a gate.
+- `publish_immutable_firmware.py` publishes every release with its signed
+  provenance and fails when the control plane will not take it: Trainers
+  refuse a Wi-Fi update without it. It sends the publish token only to the
+  fixed dashboard host of the track (`control_plane_urls`).
 - `release_alpha.yml` and `release_production.yml` (manual, by release ID) copy
   a verified V1 release into the `dtt-firmware` aliases that legacy update
   checks read. `finalize_release.yml` adds the numeric tag and a
