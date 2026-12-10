@@ -16,3 +16,14 @@ keywords = ["rad_public_key"]
 description = "Published non-secret ES256 provenance test vector"
 targetRules = ["jwt"]
 paths = ['''^\.github/scripts/firmware_provenance_test_vector\.json$''']
+
+# The device-key native test uses the vector shared with the dashboard's tests:
+# the key is the bytes 00..1f and the token is that key's HMAC. No device or
+# service holds either. Only these two values are waived, only in this test
+# file, and only for the generic-api-key rule.
+[[allowlists]]
+description = "Published device-key test vector"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^software/firmware/test/test_device_key/test_main\.cpp$''']
+regexes = ['''^(AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8|gaztT1k8yTXwKyL2uovbX7QhNanWOHXrzBotAWJHh-Q)$''']
