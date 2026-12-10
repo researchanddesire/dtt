@@ -195,6 +195,7 @@ int main(int argc, char **argv) {
 SAVE_HARNESS = r"""
 #include <cassert>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -304,10 +305,14 @@ int main(int argc, char **argv) {
     portal_safety::formatToken(entropy, wm._saveToken);
     const String token = wm._saveToken;
     switch (test) {
-    case 0:
-        assert(token == "000123456789abcdeffedcba98765432");
+    case 0: {
+        char expected[portal_safety::SAVE_TOKEN_LENGTH + 1] = {};
+        for (size_t index = 0; index < sizeof(entropy); ++index)
+            std::snprintf(expected + 2 * index, 3, "%02x", entropy[index]);
+        assert(token == expected);
         assert(portal_safety::tokenMatches(wm._saveToken, token.c_str(), token.size()));
         break;
+    }
     case 1:
         wm.server->requestMethod = HTTP_GET;
         wm.handleWifi(true);
