@@ -86,6 +86,23 @@ constexpr char ERROR_RIGHT_FOOTER PROGMEM[] = "RESET";
 
 constexpr char TRAINER_ID_LABEL PROGMEM[] = "Trainer ID";
 
+// Bluetooth pairing page (services/blePairing.cpp). Footer text is drawn in
+// capitals, five pixels a character.
+constexpr char BLE_PAIRING_HINT PROGMEM[] = "2x BT";
+constexpr char BLE_PAIRING_HEADER PROGMEM[] = "Bluetooth";
+constexpr char BLE_PAIRING_FOOTER PROGMEM[] = "Back / Hold Forget";
+constexpr char BLE_PAIRING_WAITING_CONTENT PROGMEM[] =
+    "Connect from the app. Then type the code shown here.";
+constexpr char BLE_PAIRING_CODE_LABEL PROGMEM[] = "Type this code";
+constexpr char BLE_PAIRING_PAIRED_CONTENT PROGMEM[] = "Paired.";
+constexpr char BLE_PAIRING_FAILED_CONTENT PROGMEM[] =
+    "Not paired. Try again from the app.";
+constexpr char BLE_PAIRING_FORGOTTEN_CONTENT PROGMEM[] =
+    "Forgot all devices. Also remove DTT in their Bluetooth settings.";
+constexpr char BLE_PAIRING_UNAVAILABLE_CONTENT PROGMEM[] =
+    "Bluetooth pairing is not available.";
+constexpr char BLE_PAIRING_CLOSED_CONTENT PROGMEM[] = "Pairing closed.";
+
 constexpr char ERROR_SPEED_TOO_HIGH PROGMEM[] = "Speed too high.";
 constexpr char ERROR_SPEED_TOO_LOW PROGMEM[] = "Speed too low.";
 constexpr char ERROR_INVALID_RANGE PROGMEM[] = "Invalid Range";

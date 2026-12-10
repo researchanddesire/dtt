@@ -5,6 +5,9 @@
 #include "constants/Version.h"
 #include "factoryId.h"
 #include "serialIdentityProtocol.h"
+#ifdef DTT_BLE_PAIRING_BENCH_HOOK
+#include "button.h"
+#endif
 #include <serialIdentityBuild.h>
 #ifdef VERSIONDEV
 #include "screenCaptureLogging.h"
@@ -57,6 +60,10 @@ void console(void*) {
                     lastAnnouncement = millis();
                 }
             }
+#ifdef DTT_BLE_PAIRING_BENCH_HOOK
+            else if (strcmp(command, "ble-pair") == 0) requestBenchDoublePress();
+            else if (strcmp(command, "ble-forget") == 0) requestBenchLongPress();
+#endif
 #ifdef VERSIONDEV
             else if (const auto handler = developmentCommand.load()) handler(command);
 #endif

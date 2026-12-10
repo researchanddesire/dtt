@@ -1,6 +1,7 @@
 #include "page.h"
 
 #include "constants/Icons.h"
+#include "services/blePairing.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
 #include "services/leds.h"
@@ -50,9 +51,18 @@ void drawWelcomeTask(void* pvParameters) {
 #else
         vTaskDelay(pdMS_TO_TICKS(1500));
 #endif
+        // A press during the logo may already have left the welcome screen.
+        if (!isInCorrectState()) {
+            vTaskDelete(nullptr);
+            return;
+        }
 
         if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
+#if DTT_RAD_BLE_REQUIRES_PAIRING
+            left = BLE_PAIRING_HINT;
+#else
             left = EMPTY_STRING;
+#endif
             right = String(SKIP) + String(SLASH) + String(HOLD) +
                     String(SPACE) + String(WIFI);
             setFooter(left, right);

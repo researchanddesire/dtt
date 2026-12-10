@@ -80,34 +80,42 @@ class PrivateBuildSecurityTests(unittest.TestCase):
                 with self.subTest(track=track, flag=flag), self.assertRaises(ValueError):
                     run_guard(Environment(PIOENV=track, defines=[flag]))
 
-    def test_production_refuses_bluetooth(self):
-        for profile in ("production", "production-v1", "production-v2"):
-            for value in ("1", ""):
-                with self.subTest(profile=profile, value=value), self.assertRaises(ValueError):
+    def test_release_bluetooth_refuses_development_only_flags(self):
+        release = (("production-v2", "main"), ("production", "main"),
+                   ("staging-v2", "staging"), ("lab-ota-v2", "main"))
+        weakening = (["VERSIONDEV"], [("RADBLE_ALLOW_UNSIGNED_OTA", "1")],
+                     ["RADBLE_ALLOW_UNSIGNED_OTA"], ["RADBLE_LOG_PASSKEY"],
+                     ["DTT_BLE_PAIRING_BENCH_HOOK"], [("DTT_RAD_BLE_REQUIRES_PAIRING", "0")])
+        for profile, track in release:
+            for extra in weakening:
+                with self.subTest(profile=profile, extra=extra), self.assertRaises(ValueError):
                     run_guard(Environment(PIOENV=profile, defines=[
-                        ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", value)]))
-            with self.subTest(profile=profile, value="0"):
-                run_guard(Environment(PIOENV=profile, defines=[
-                    ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0")]))
+                        ("FIRMWARE_TRACK", '\\"%s\\"' % track), ("DTT_ENABLE_RAD_BLE", "1")] + extra))
 
-    def test_production_refuses_bluetooth_added_after_the_profile_flag(self):
+    def test_release_bluetooth_flag_added_after_the_profile_flag_is_checked(self):
         with self.assertRaises(ValueError):
             run_guard(Environment(PIOENV="production-v2", defines=[
                 ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0"),
-                ("DTT_ENABLE_RAD_BLE", "1")]))
+                ("DTT_ENABLE_RAD_BLE", "1"), "RADBLE_LOG_PASSKEY"]))
 
-    def test_main_track_refuses_bluetooth_in_any_profile(self):
-        with self.assertRaises(ValueError):
-            run_guard(Environment(PIOENV="lab-ota-v2", defines=[
-                ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "1")]))
+    def test_release_may_enable_paired_bluetooth(self):
+        for profile, track in (("production-v2", "main"), ("staging-v2", "staging")):
+            for extra in ([], [("DTT_RAD_BLE_REQUIRES_PAIRING", "1")],
+                          [("RADBLE_ALLOW_UNSIGNED_OTA", "0")]):
+                with self.subTest(profile=profile, extra=extra):
+                    run_guard(Environment(PIOENV=profile, defines=[
+                        ("FIRMWARE_TRACK", '\\"%s\\"' % track), ("DTT_ENABLE_RAD_BLE", "1")] + extra))
 
-    def test_staging_and_development_may_enable_bluetooth(self):
-        for profile, track, extra in (("staging-v2", "staging", []),
-                                      ("development-v2", "development", ["VERSIONDEV"])):
-            with self.subTest(profile=profile), mock.patch(
-                    "development_server.development_server", return_value="http://192.168.2.59:3000"):
-                run_guard(Environment(PIOENV=profile, defines=extra + [
-                    ("FIRMWARE_TRACK", '\\"%s\\"' % track), ("DTT_ENABLE_RAD_BLE", "1")]))
+    def test_release_without_bluetooth_ignores_bluetooth_flags(self):
+        run_guard(Environment(PIOENV="production-v1", defines=[
+            ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0"), "RADBLE_LOG_PASSKEY"]))
+
+    def test_development_may_open_bluetooth(self):
+        with mock.patch("development_server.development_server",
+                        return_value="http://192.168.2.59:3000"):
+            run_guard(Environment(PIOENV="development-v2", defines=[
+                "VERSIONDEV", ("RADBLE_ALLOW_UNSIGNED_OTA", "1"), "RADBLE_LOG_PASSKEY",
+                ("FIRMWARE_TRACK", '\\"development\\"'), ("DTT_ENABLE_RAD_BLE", "1")]))
 
     def test_release_credential_comes_from_the_environment_unprinted(self):
         credential = "synthetic-credential-do-not-log"

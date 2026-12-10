@@ -8,6 +8,7 @@
 #include <wifiSettings.h>
 
 #include "pages/TextPages.h"
+#include "services/blePairing.h"
 #include "services/display.h"
 #include "services/wifi_service.h"
 #include "state/events.hpp"
@@ -29,6 +30,9 @@
 #define ACTIONS_TAG "ACTIONS"
 
 static constexpr uint8_t RUNTIME_TASK_STACK_MULTIPLIER = 8;
+// The Bluetooth pairing page task draws text pages and polls the pairing
+// record; it exists only while the page is open.
+static constexpr uint8_t BLE_PAIRING_TASK_STACK_MULTIPLIER = 6;
 static constexpr uint8_t SENSOR_TASK_STACK_MULTIPLIER = 4;
 #ifdef PROVISION
 static constexpr uint8_t UPDATE_TASK_STACK_MULTIPLIER = 10;
@@ -158,6 +162,12 @@ constexpr auto drawLoadSettingsPage = []() {
 };
 
 constexpr auto espRestart = []() { esp_restart(); };
+
+#if DTT_RAD_BLE_REQUIRES_PAIRING && !defined(PROVISION)
+constexpr auto openBluetoothPairing = []() { blePairingBegin(); };
+constexpr auto closeBluetoothPairing = []() { blePairingEnd(); };
+constexpr auto forgetBluetoothDevices = []() { blePairingForgetAll(); };
+#endif
 
 constexpr auto updateDevice = []() {
     if (updateTaskHandle != nullptr) {

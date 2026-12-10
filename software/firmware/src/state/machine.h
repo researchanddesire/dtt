@@ -61,6 +61,17 @@ struct dtt_state_machine {
             "init.idle"_s + event<timeout_expired> = "init.preflight"_s,
             "init.idle"_s + sml::on_exit<_> / (clear),
 
+#if DTT_RAD_BLE_REQUIRES_PAIRING
+            // Bluetooth pairing: a double press of the physical button on the
+            // welcome screen opens the pairing window (rad-app#3137).
+            "init.idle"_s + event<button_double_pressed>[isPhysicalButton<button_double_pressed>] = "bluetoothPairing"_s,
+            "bluetoothPairing"_s + on_entry<_> / (openBluetoothPairing, startTask(blePairingTask, blePairingTaskName, &blePairingTaskHandle, BLE_PAIRING_TASK_STACK_MULTIPLIER)),
+            "bluetoothPairing"_s + event<button_long_pressed> / forgetBluetoothDevices,
+            "bluetoothPairing"_s + event<button_pressed> = "init.preflight"_s,
+            "bluetoothPairing"_s + event<done> = "init.preflight"_s,
+            "bluetoothPairing"_s + sml::on_exit<_> / (closeBluetoothPairing, clear),
+#endif
+
             "init.preflight"_s + on_entry<_> / (drawPage(&preflightPage), preflightCheck),
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && !hasTrainerId<preflight_done>] = "provisioning"_s,
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && hasUpdate<preflight_done>] = "update"_s,

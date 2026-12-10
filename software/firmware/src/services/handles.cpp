@@ -17,4 +17,5 @@ TaskHandle_t fetchSettingsTaskHandle;
 TaskHandle_t loadSessionTaskHandle;
 TaskHandle_t checkIfPairedTaskHandle;
 TaskHandle_t notifyTrainingTaskHandle;
+TaskHandle_t blePairingTaskHandle;
 #endif  // PROVISION
