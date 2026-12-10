@@ -18,6 +18,10 @@ CONTROL_PLANE_BASE_URLS = {
     "staging": "https://staging.researchanddesire.com",
 }
 
+# Marks every later step of a publishing job as a release build. The firmware
+# pre-build script then refuses a production image without RAD_PUBLIC_KEY.
+RELEASE_BUILD_MARKER = {"FIRMWARE_RELEASE_BUILD": "1"}
+
 
 def branch_configuration(branch: str) -> dict[str, str]:
     if branch == "main":
@@ -74,7 +78,7 @@ def main() -> int:
     tag.add_argument("--candidate-sha", required=True)
     args = parser.parse_args()
     if args.command == "configure":
-        values = branch_configuration(args.branch)
+        values = {**branch_configuration(args.branch), **RELEASE_BUILD_MARKER}
         append_github_env(values)
         return 0
     print(tag_action(args.existing_sha, args.candidate_sha))

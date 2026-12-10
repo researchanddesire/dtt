@@ -37,6 +37,11 @@ static_assert(CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN == 16384 &&
 #if __has_include("mqtt.h")
 #include "mqtt.h"
 #define RAD_HIL_LOCKBOX_MQTT
+// The bench broker comes from the build configuration of the products that
+// use MQTT. The Trainer has no MQTT client and defines none.
+#ifndef RAD_HIL_MQTT_SERVER
+#error "Define RAD_HIL_MQTT_SERVER for hardware observation builds that use MQTT"
+#endif
 #endif
 #if __has_include("CertificateDateClient.h")
 #include "CertificateDateClient.h"
@@ -218,7 +223,7 @@ void observeTask(void*) {
 #if defined(RAD_HIL_LOCKBOX_MQTT)
         // Retain the original Lockbox gate's staging MQTT requirement.
         applicationReady = applicationReady && mqttConnected && mqtt_server != nullptr &&
-            std::strcmp(mqtt_server, "mqtts://x15ff600.ala.us-east-1.emqxsl.com") == 0;
+            std::strcmp(mqtt_server, RAD_HIL_MQTT_SERVER) == 0;
 #endif
         emitHealth(
             "RAD_HEALTH {\"event\":\"heartbeat\",\"boot_id\":%lu,\"uptime_ms\":%llu,"
