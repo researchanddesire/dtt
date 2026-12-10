@@ -16,6 +16,7 @@
 #include <RadBleProtocol.generated.h>
 #include <RadBleResponse.h>
 #include "services/settings_fetch_status.h"
+#include "services/deviceKeyProtocol.h"
 
 static uint32_t clockMs = 0;
 static time_t utc = 1800000000;
@@ -232,6 +233,14 @@ class HTTPClient {
     static String errorToString(int) { return "synthetic transport failure"; }
 };
 namespace { extern const uint8_t dashboardCaBundle[] asm("_binary_x509_crt_bundle_start") = {1}; }
+// The trainer's device key token (services/deviceKey.h); empty until it has one.
+static std::string deviceTokenFixture;
+bool copyDeviceToken(char (&token)[deviceKey::TOKEN_TEXT_LENGTH + 1]) {
+    std::memset(token, 0, sizeof(token));
+    if (deviceTokenFixture.empty()) return false;
+    std::strncpy(token, deviceTokenFixture.c_str(), deviceKey::TOKEN_TEXT_LENGTH);
+    return true;
+}
 int postJson(const String &, const JsonDocument &, String *, int,
              DashboardResponseMetrics * = nullptr);
 // ACTUAL_TRANSPORT
@@ -615,6 +624,13 @@ int main() {
     String body = "stale";
     assert(postJson("/get-settings", doc, &body, 1000) == 200);
     assert(body == response.body && headers["Accept-Encoding"] == "identity");
+    // A trainer without a device key sends no token; one with a key sends it.
+    assert(headers.find(deviceKey::TOKEN_HEADER) == headers.end());
+    deviceTokenFixture = std::string(deviceKey::TOKEN_TEXT_LENGTH, 't');
+    assert(postJson("/get-settings", doc, &body, 1000) == 200);
+    assert(headers[deviceKey::TOKEN_HEADER] == deviceTokenFixture.c_str());
+    deviceTokenFixture.clear();
+    headers.clear();
     response.trusted = false;
     assert(postJson("/get-settings", doc, &body, 1000) < 0 && body.empty());
     response = Response{};

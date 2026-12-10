@@ -11,6 +11,8 @@
 struct DashboardResponseMetrics {
     int httpStatus = 0;
     size_t responseBytes = 0;
+    // deviceKey::Refusal named by the dashboard's identity header (0: none).
+    uint8_t identityRefusal = 0;
 };
 
 enum class SettingsFetchStage : uint8_t {

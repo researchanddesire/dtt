@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_system.h>
 
+#include "deviceKey.h"
 #include "pages/TextPages.h"
 #include "state/state.h"
 #include "hardwareHealth.h"
@@ -72,7 +73,13 @@ void initWifi() {
 
             healthCheckWifi();
             vTaskDelay(1);
+#ifndef PROVISION
+            // A trainer without its device key asks for one (rad-app#3138).
+            if (healthCheckPassed) ensureDeviceKey();
+            if (recoverDeviceIdentity(getIsPaired())) getIsPaired();
+#else
             getIsPaired();
+#endif
             vTaskDelay(1);
 #ifndef PROVISION
             getHasUpdate();

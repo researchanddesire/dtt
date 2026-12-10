@@ -75,14 +75,18 @@ struct dtt_state_machine {
             "init.preflight"_s + on_entry<_> / (drawPage(&preflightPage), preflightCheck),
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && !hasTrainerId<preflight_done>] = "provisioning"_s,
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && hasUpdate<preflight_done>] = "update"_s,
+            // Bound to a device key this trainer lost: the error page asks the
+            // owner to press Re-link, and Retry asks for the key again.
+            "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && needsRelink<preflight_done>] = "provisioning.error"_s,
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && !isPaired<preflight_done>] = "pairing"_s,
             "init.preflight"_s + event<preflight_done> = "play.preflight"_s,
             "init.preflight"_s + sml::on_exit<_> / (clear),
 
             "provisioning.wifiSettings"_s = X,
 
-            // Stored identity is blank (erased NVS): fetch it by hardware
-            // address, then reboot so preflight runs with a real trainer ID.
+            // Stored identity is blank (erased NVS): fetch it with the device
+            // key, or by hardware address, then reboot so preflight runs with a
+            // real trainer ID. After a re-link it fetches the device key.
             "provisioning"_s + on_entry<_> / (drawPage(&provisioningPage), startTask(provisionTask, provisionTaskName, &provisionTaskHandle)),
             "provisioning"_s + event<provision_complete> / espRestart = X,
             "provisioning"_s + event<provision_failed> = "provisioning.error"_s,

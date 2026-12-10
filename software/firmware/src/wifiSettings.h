@@ -28,7 +28,9 @@ int postJson(const String &endpoint, const JsonDocument &doc,
              String *responsePayload = nullptr, int timeoutMs = 15000,
              DashboardResponseMetrics *metrics = nullptr);
 
-void getIsPaired();
+// Asks whether the trainer is paired. Returns the identity refusal
+// (deviceKey::Refusal) of the last answer, 0 when there was none.
+uint8_t getIsPaired();
 
 // Self-provisioning: ask the server for this trainer's identity by hardware
 // address and store it. Used by the factory image and by production firmware

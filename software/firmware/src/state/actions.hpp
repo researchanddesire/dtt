@@ -212,7 +212,9 @@ constexpr auto provisionTimedOut = []() {
 };
 
 constexpr auto drawProvisionError = []() {
-    drawTextPage(TextPage{.header = "Provision Failed",
+    drawTextPage(TextPage{.header = dashboardState.needsRelink
+                                        ? "Re-link Trainer"
+                                        : "Provision Failed",
                           .icon = 483,
                           .content = provisionError,
                           .rightFooter = "Retry",

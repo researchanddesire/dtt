@@ -36,6 +36,11 @@ constexpr auto isPhysicalButton =
     [](const Event &) -> bool { return blePairingAvailableFromButton(); };
 #endif
 
+// The dashboard holds this trainer bound to a device key it does not hold.
+template <typename Event = done>
+constexpr auto needsRelink =
+    [](const Event &) -> bool { return dashboardState.needsRelink; };
+
 template <typename Event = done>
 constexpr auto preflightPending =
     [](const Event &) -> bool { return dashboardState.preflightPending; };

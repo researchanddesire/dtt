@@ -13,6 +13,7 @@
 #include "CertificateDateClient.h"
 #include "FirmwareProvenance.h"
 #include "esp_flash.h"
+#include "services/deviceKey.h"
 #include "services/upload_queue.h"
 #include "state/state.h"
 #include "utils/update.hpp"
@@ -324,11 +325,20 @@ int postJson(const String &endpoint, const JsonDocument &doc,
         currentClient->stop();
         return HTTPC_ERROR_CONNECTION_REFUSED;
     }
-    const char *responseHeaders[] = {"Content-Encoding"};
-    http.collectHeaders(responseHeaders, 1);
+    const char *responseHeaders[] = {"Content-Encoding",
+                                     deviceKey::IDENTITY_HEADER};
+    http.collectHeaders(responseHeaders, 2);
     http.addHeader("Accept-Encoding", "identity");
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Authorization", "Bearer " + String(RAD_PUBLIC_KEY));
+    {
+        // Proves this trainer once it holds its device key (rad-app#3138).
+        char token[deviceKey::TOKEN_TEXT_LENGTH + 1] = {};
+        if (copyDeviceToken(token)) {
+            http.addHeader(deviceKey::TOKEN_HEADER, token);
+        }
+        memset(token, 0, sizeof(token));
+    }
     http.addHeader("ngrok-skip-browser-warning", "true");
     http.addHeader("X-RAD-Firmware-Provenance-Capability", "1");
     const auto provenanceToken = firmware::provenance::currentToken();
@@ -382,6 +392,10 @@ int postJson(const String &endpoint, const JsonDocument &doc,
 #endif
     }
 
+    if (httpResponseCode > 0 && metrics) {
+        metrics->identityRefusal = static_cast<uint8_t>(deviceKey::refusalFrom(
+            http.header(deviceKey::IDENTITY_HEADER).c_str()));
+    }
     if (httpResponseCode > 0) {
         const String encoding = http.header("Content-Encoding");
         const int responseSize = http.getSize();
@@ -484,8 +498,8 @@ void provisionTask(void *pvParameters) {
     vTaskDelete(nullptr);
 };
 
-bool getTrainerIdAndSerial() {
-    ESP_LOGD(WIFI_TAG, "about to get trainerID");
+namespace {
+bool waitForWifi() {
     int timeout = 0;
     while (WiFiClass::status() != WL_CONNECTED && timeout < 10) {
         delay(1000);
@@ -495,16 +509,39 @@ bool getTrainerIdAndSerial() {
         provisionError = "WiFi disconnected";
         return false;
     }
+    return true;
+}
 
+bool saveProvisionedIdentity(const String &newTrainerId, int newSerialNumber) {
+    if (!saveToEEPROM(newTrainerId, newSerialNumber)) {
+        provisionError = "Save failed";
+        return false;
+    }
+    // Force the update step to resolve once using the newly provisioned
+    // trainer ID.
+    invalidateFirmwareUpdateDecision();
+    return true;
+}
+
+// Asks the dashboard for this trainer's identity by hardware address. A
+// trainer that holds its device key sends its token (postJson); one the
+// dashboard holds bound to a key this device lacks needs its owner.
+bool provisionByMac() {
     JsonDocument doc;
     doc["macAddress"] = WiFi.macAddress();
 
     String payload = "{}";
-    const int httpResponseCode = postJson("/provision", doc, &payload, 15000);
+    DashboardResponseMetrics metrics;
+    const int httpResponseCode =
+        postJson("/provision", doc, &payload, 15000, &metrics);
     ESP_LOGD(WIFI_TAG, "provision HTTP %d", httpResponseCode);
 
     if (httpResponseCode != 200) {
-        if (httpResponseCode < 0) {
+        const auto refusal =
+            static_cast<deviceKey::Refusal>(metrics.identityRefusal);
+        if (refusal == deviceKey::Refusal::TokenRequired) {
+            markRelinkNeeded();
+        } else if (httpResponseCode < 0) {
             provisionError = "Network error: " +
                              HTTPClient::errorToString(httpResponseCode);
         } else {
@@ -529,14 +566,79 @@ bool getTrainerIdAndSerial() {
         return false;
     }
 
-    if (!saveToEEPROM(String(trainerIdFromJson), serialNumberFromJson)) {
-        provisionError = "Save failed";
-        return false;
+    return saveProvisionedIdentity(String(trainerIdFromJson),
+                                   serialNumberFromJson);
+}
+
+// A blank trainer: its device key brings its identity with it. Dashboards
+// without keys, and trainers they do not know yet, provision by MAC as before.
+bool provisionIdentity() {
+    if (hasDeviceKey()) return provisionByMac();
+
+    const DeviceKeyResult key = requestDeviceKey(String());
+    switch (key.answer) {
+        case deviceKey::KeyAnswer::Granted:
+            if (!key.stored) {
+                provisionError = "Save failed";
+                return false;
+            }
+            return saveProvisionedIdentity(key.trainerId, key.serialNumber);
+        case deviceKey::KeyAnswer::RelinkNeeded:
+            markRelinkNeeded();
+            return false;
+        default:
+            break;
     }
-    // Force the update step to resolve once using the newly provisioned
-    // trainer ID.
-    invalidateFirmwareUpdateDecision();
+    if (!provisionByMac()) return false;
+    // A trainer the dashboard has just created takes its key at once; if that
+    // fails, the next boot's preflight asks again.
+    if (key.answer == deviceKey::KeyAnswer::ProvisionFirst) {
+        requestDeviceKey(trainerId);
+    }
     return true;
+}
+
+#ifndef PROVISION
+// The trainer holds its ID, but the dashboard wants a key this device does
+// not hold: its owner has pressed Re-link (or is about to).
+bool relinkDeviceKey() {
+    if (hasDeviceKey()) {
+        dashboardState.needsRelink = false;
+        return true;
+    }
+    const DeviceKeyResult key = requestDeviceKey(trainerId);
+    if (key.answer == deviceKey::KeyAnswer::Granted && key.stored) {
+        dashboardState.needsRelink = false;
+        return true;
+    }
+    switch (key.answer) {
+        case deviceKey::KeyAnswer::RelinkNeeded:
+            markRelinkNeeded();
+            break;
+        case deviceKey::KeyAnswer::Granted:
+            provisionError = "Save failed";
+            break;
+        default:
+            provisionError =
+                key.httpStatus > 0 ? "HTTP " + String(key.httpStatus)
+                                   : String("Network error, try again");
+            break;
+    }
+    return false;
+}
+#endif  // PROVISION
+}  // namespace
+
+bool getTrainerIdAndSerial() {
+    ESP_LOGD(WIFI_TAG, "about to get trainerID");
+    if (!waitForWifi()) return false;
+#ifdef PROVISION
+    // The factory and repair images always fetch the identity again.
+    return provisionIdentity();
+#else
+    if (trainerId.isEmpty()) return provisionIdentity();
+    return relinkDeviceKey();
+#endif
 }
 
 #ifndef PROVISION
@@ -1193,29 +1295,38 @@ void saveResultsTask(void* parameter) {
 
 #endif  // PROVISION (sessionFromJson through saveResultsTask)
 
-void getIsPaired() {
+uint8_t getIsPaired() {
 #ifdef PROVISION
     dashboardState.isPaired = false;
-    return;
+    return 0;
 #else
     // if not connected to wifi, return
     if (WiFiClass::status() != WL_CONNECTED) {
         dashboardState.isPaired = true;
-        return;
+        return 0;
     }
     // Nothing to check against yet; provisioning runs before pairing.
     if (trainerId.isEmpty()) {
         dashboardState.isPaired = false;
-        return;
+        return 0;
     }
     JsonDocument doc;
     doc["trainerId"] = trainerId;
     addPhysicalFlashSize(doc);
     String payload;
     int httpResponseCode = -1;
+    DashboardResponseMetrics metrics;
     for (int attempt = 0; attempt < 3; ++attempt) {
-        httpResponseCode = postJson("/is-paired", doc, &payload);
+        httpResponseCode =
+            postJson("/is-paired", doc, &payload, 15000, &metrics);
         if (httpResponseCode == 200) {
+            break;
+        }
+        // An identity refusal does not change on a retry.
+        const auto refusal =
+            static_cast<deviceKey::Refusal>(metrics.identityRefusal);
+        if (refusal == deviceKey::Refusal::TokenRequired ||
+            refusal == deviceKey::Refusal::TokenRefused) {
             break;
         }
         vTaskDelay(500 / portTICK_PERIOD_MS);  // small delay before retry
@@ -1227,6 +1338,7 @@ void getIsPaired() {
         ESP_LOGD(WIFI_TAG, "not paired");
         dashboardState.isPaired = false;
     }
+    return httpResponseCode == 200 ? 0 : metrics.identityRefusal;
 #endif  // PROVISION
 }
 

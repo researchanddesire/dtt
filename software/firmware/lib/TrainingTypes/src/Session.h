@@ -29,7 +29,7 @@ struct Segment {
     PassFailConfig passFail;
 };
 
-static const Segment defaultSegment = {
+inline const Segment defaultSegment = {
     .id = DEFAULT_ID,
     .idx = 0,
     .name = DEFAULT_SEGMENT_NAME,
@@ -60,7 +60,7 @@ struct Toy {
     ToyCalibration calibration;
 };
 
-static const Toy defaultToy = {.id = DEFAULT_ID,
+inline const Toy defaultToy = {.id = DEFAULT_ID,
                                .name = DEFAULT_TOY_NAME,
                                .tagline = DEFAULT_TOY_DESCRIPTION};
 
@@ -69,7 +69,7 @@ struct IconConfig {
     int set_id = 588;
 };
 
-static const IconConfig defaultIconConfig = {.set = "streamline",
+inline const IconConfig defaultIconConfig = {.set = "streamline",
                                              .set_id = 588};
 
 struct Session {
