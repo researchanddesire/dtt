@@ -32,6 +32,7 @@ documentation) are in `../../AGENTS.md`.
 
 - Dashboard and update HTTPS verify the CA bundle, hostname and certificate dates through `firmware::CertificateDateClient`; never use `setInsecure()`. Profiles whose SDK lacks `MBEDTLS_HAVE_TIME_DATE` must keep `MBEDTLS_SSL_KEEP_PEER_CERTIFICATE`.
 - `src/services/dhcp_server_patch.c` replaces the pinned ESP-IDF 4.4.7 SoftAP DHCP server, and every build fails unless the link map uses it. Re-review it before changing the SDK.
+- `../scripts/webserver_boundary.py` compiles the setup portal's Arduino 2.0.17 `WebServer` parser with the arduino-esp32 3.3.8 multipart boundary limit (1-70 characters). The build fails if the pinned source changes or the link map lacks the check; re-review it before changing the framework.
 - Validate dashboard and BLE sessions with `SessionValidation.h` before parsing or persisting them. Keep its bounds in step with what rad-app's `get-settings` sends; a rejected page leaves the device on its cached session.
 - Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments (staging, production and their migration bridges) reject embedded Wi-Fi and identity defines, `PROVISION`, and the plain-HTTP defines `VERSIONDEV`, `DTT_ALLOW_LOCAL_HTTP` and `DTT_MIGRATION_LAB_INSECURE_HTTP`; `provision`, `provision-repair` and `provision-staging` reject the plain-HTTP defines.
 - The setup portal saves only a form posted with its per-session token, sends no cross-origin headers, and never takes static address settings.

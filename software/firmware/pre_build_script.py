@@ -154,6 +154,7 @@ if str(env.get("PIOENV", "")) in ("development-v1", "development-v2"):
     env.Append(CPPDEFINES=[("RAD_SERVER", env.StringifyMacro(server))])
 
 from check_dhcp_patch import verify_link_map
+from webserver_boundary import verify_link_map as verify_webserver_link_map
 
 
 def _flat(values):
@@ -176,8 +177,11 @@ def linker_map_path(env):
     return Path(env.subst(path))
 
 
-def verify_dhcp_patch(source, target, env):
-    verify_link_map(linker_map_path(env))
+def verify_patched_link(source, target, env):
+    link_map = linker_map_path(env)
+    verify_link_map(link_map)
+    # firmware_build_metadata.py installs the WebServer boundary patch.
+    verify_webserver_link_map(link_map)
 
 
-env.AddPostAction("$BUILD_DIR/${PROGNAME}.elf", verify_dhcp_patch)
+env.AddPostAction("$BUILD_DIR/${PROGNAME}.elf", verify_patched_link)

@@ -63,6 +63,9 @@ jobs:
           python test/security_dhcp_parser/test_parser.py
           python ../scripts/test_check_dhcp_patch.py
 
+      - name: Test the setup portal multipart boundary patch
+        run: python ../scripts/test_webserver_boundary.py
+
       - name: Check session lifetime and mutex behavior with sanitizers
         run: |
           sh test/test_session_security/run_sanitized.sh

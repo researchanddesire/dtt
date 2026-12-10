@@ -199,5 +199,23 @@ class PrivateBuildSecurityTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": ""}):
             self.assertIn("DEV_KEY_123", run_guard(env))
 
+    def test_elf_post_action_requires_the_web_server_boundary_check(self):
+        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
+            env = Environment(PIOENV="production-v1", defines=[], build_dir=directory)
+            run_guard(env)
+            dhcp = "".join(
+                f" .text.{name} 0x400d0000 0x10 src/services/dhcp_server_patch.c.o\n"
+                for name in ("handle_dhcp", "dhcps_start", "dhcps_stop"))
+            parser = (" .text._ZN9WebServer13_parseRequestER10WiFiClient\n"
+                      "                0x400d1000 0x9b6 lib5f9/libWebServer.a(Parsing.cpp.o)\n")
+            check = (" .text.webserver_multipart_boundary_valid\n"
+                     "                0x400d2000 0x10 lib5f9/libWebServer.a(Parsing.cpp.o)\n")
+            link_map = Path(directory) / "firmware.map"
+            link_map.write_text("Linker script and memory map\n" + dhcp + parser)
+            with self.assertRaisesRegex(ValueError, "boundary check"):
+                env["post_actions"][0][1]([], [], env)
+            link_map.write_text("Linker script and memory map\n" + dhcp + parser + check)
+            env["post_actions"][0][1]([], [], env)
+
 if __name__ == "__main__":
     unittest.main()
