@@ -70,7 +70,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
             workflow.index("- name: Select track and build environment"),
             workflow.index("- name: Allocate and commit next version"),
         )
-        self.assertIn("run: bash .github/scripts/allocate_version.sh", workflow)
+        self.assertIn("bash .github/scripts/allocate_version.sh", workflow)
         allocator = VERSION_ALLOCATOR.read_text()
         self.assertIn('if [[ "$GITHUB_REF_NAME" != main ]]', allocator)
         self.assertIn(
