@@ -80,6 +80,35 @@ class PrivateBuildSecurityTests(unittest.TestCase):
                 with self.subTest(track=track, flag=flag), self.assertRaises(ValueError):
                     run_guard(Environment(PIOENV=track, defines=[flag]))
 
+    def test_production_refuses_bluetooth(self):
+        for profile in ("production", "production-v1", "production-v2"):
+            for value in ("1", ""):
+                with self.subTest(profile=profile, value=value), self.assertRaises(ValueError):
+                    run_guard(Environment(PIOENV=profile, defines=[
+                        ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", value)]))
+            with self.subTest(profile=profile, value="0"):
+                run_guard(Environment(PIOENV=profile, defines=[
+                    ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0")]))
+
+    def test_production_refuses_bluetooth_added_after_the_profile_flag(self):
+        with self.assertRaises(ValueError):
+            run_guard(Environment(PIOENV="production-v2", defines=[
+                ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0"),
+                ("DTT_ENABLE_RAD_BLE", "1")]))
+
+    def test_main_track_refuses_bluetooth_in_any_profile(self):
+        with self.assertRaises(ValueError):
+            run_guard(Environment(PIOENV="lab-ota-v2", defines=[
+                ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "1")]))
+
+    def test_staging_and_development_may_enable_bluetooth(self):
+        for profile, track, extra in (("staging-v2", "staging", []),
+                                      ("development-v2", "development", ["VERSIONDEV"])):
+            with self.subTest(profile=profile), mock.patch(
+                    "development_server.development_server", return_value="http://192.168.2.59:3000"):
+                run_guard(Environment(PIOENV=profile, defines=extra + [
+                    ("FIRMWARE_TRACK", '\\"%s\\"' % track), ("DTT_ENABLE_RAD_BLE", "1")]))
+
     def test_release_credential_comes_from_the_environment_unprinted(self):
         credential = "synthetic-credential-do-not-log"
         env = Environment(PIOENV="staging-v1", defines=[],
