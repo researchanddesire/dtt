@@ -14,6 +14,7 @@
 #include <ArduinoJson.h>
 #include <SessionValidation.h>
 #include <RadBleProtocol.generated.h>
+#include <RadBleResponse.h>
 #include "services/settings_fetch_status.h"
 
 static uint32_t clockMs = 0;
@@ -149,11 +150,18 @@ struct Result {
     static Result failure(const char *code, const char *message);
 };
 // ACTUAL_RESULT
+// The pinned encoder, response cache and frame (RadBleResponse.cpp is
+// compiled with this file); only the transport below is synthetic.
 struct Server {
     String sent;
-    void sendStage(uint16_t, uint32_t, const char *, bool, const char *,
-                   const char *, const String &, const String &, const String &);
-    void sendSerialized(uint16_t, const String &payload, bool) { sent = payload; }
+    uint32_t currentResponseSession_ = 0;
+    response::Frame responseFrame_;
+    response::Cache<String, 4> responseCache_;
+    void sendStage(uint16_t, uint32_t, const char *, bool, response::Text,
+                   response::Text, response::Text, response::Text, response::Text);
+    void sendSerialized(uint16_t, response::Text payload, bool = false) {
+        sent = String(payload.data, payload.size);
+    }
 };
 // ACTUAL_REPLY
 }  // namespace radble

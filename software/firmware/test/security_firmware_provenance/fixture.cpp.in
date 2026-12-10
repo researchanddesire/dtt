@@ -8,6 +8,7 @@
 #include <vector>
 #include <ArduinoJson.h>
 #include <RadBleProtocol.generated.h>
+#include <RadBleResponse.h>
 static bool allocationFails = false;
 // ACTUAL_NATIVE_STRING_PORT
 struct { template <typename... Args> void printf(const char*, Args...) {} } Serial;
@@ -19,10 +20,15 @@ struct Result {
     static Result failure(const char* code, const char* message);
 };
 // ACTUAL_RESULT
+// The pinned encoder, response cache and frame (RadBleResponse.cpp is
+// compiled with this file); only the transport below is synthetic.
 struct Server {
     String sent;
-    void sendStage(uint16_t, uint32_t, const char*, bool, const char*, const char*, const String&, const String&, const String&);
-    void sendSerialized(uint16_t, const String& value, bool) { sent = value; }
+    uint32_t currentResponseSession_ = 0;
+    response::Frame responseFrame_;
+    response::Cache<String, 4> responseCache_;
+    void sendStage(uint16_t, uint32_t, const char*, bool, response::Text, response::Text, response::Text, response::Text, response::Text);
+    void sendSerialized(uint16_t, response::Text value, bool = false) { sent = String(value.data, value.size); }
 };
 // ACTUAL_REPLY
 }
