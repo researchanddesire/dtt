@@ -80,6 +80,63 @@ class PrivateBuildSecurityTests(unittest.TestCase):
                 with self.subTest(track=track, flag=flag), self.assertRaises(ValueError):
                     run_guard(Environment(PIOENV=track, defines=[flag]))
 
+    def test_release_credential_comes_from_the_environment_unprinted(self):
+        credential = "synthetic-credential-do-not-log"
+        env = Environment(PIOENV="staging-v1", defines=[],
+                          options={"custom_rad_public_key": "environment"})
+        with mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": credential}):
+            output = run_guard(env)
+        self.assertNotIn(credential, output)
+        self.assertIn(("RAD_PUBLIC_KEY", '"%s"' % credential), env["defines"])
+
+    def test_partition_flash_limit_still_applies(self):
+        with self.assertRaises(ValueError):
+            run_guard(Environment(PIOENV="development", defines=[], flash="1MB"))
+
+    def test_elf_post_action_rejects_a_missing_dhcp_patch(self):
+        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
+            env = Environment(PIOENV="production-v1", defines=[], build_dir=directory)
+            run_guard(env)
+            self.assertEqual(len(env["post_actions"]), 1)
+            target, callback = env["post_actions"][0]
+            self.assertEqual(target, "$BUILD_DIR/${PROGNAME}.elf")
+            with self.assertRaises(ValueError):
+                callback([], [], env)
+
+    def test_elf_post_action_reads_the_selected_program_map(self):
+        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
+            env = Environment(PIOENV="production-v1", defines=[],
+                              build_dir=directory, program="fixture")
+            run_guard(env)
+            names = ("handle_dhcp", "dhcps_start", "dhcps_stop")
+            body = "Linker script and memory map\n" + "".join(
+                f" .text.{name} 0x400d0000 0x10 src/services/dhcp_server_patch.c.o\n"
+                for name in names
+            )
+            (Path(directory) / "fixture.map").write_text(body)
+            env["post_actions"][0][1]([], [], env)
+
+    def test_elf_post_action_follows_the_linker_map_option(self):
+        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
+            env = Environment(PIOENV="staging-v2", defines=[], build_dir=directory)
+            run_guard(env)
+            # ESP-IDF profiles name the map after the CMake project.
+            env["LINKFLAGS"] = [
+                '-Wl,-Map="$BUILD_DIR/${PROGNAME}.map"',
+                ["-Wl,--gc-sections", f'-Wl,--Map="{directory}/DT_Trainer.map"'],
+            ]
+            names = ("handle_dhcp", "dhcps_start", "dhcps_stop")
+            body = "Linker script and memory map\n" + "".join(
+                f" .text.{name} 0x400d0000 0x10 src/services/dhcp_server_patch.c.o\n"
+                for name in names
+            )
+            (Path(directory) / "firmware.map").write_text(body)
+            with self.assertRaises(ValueError):
+                env["post_actions"][0][1]([], [], env)
+            (Path(directory) / "DT_Trainer.map").write_text(body)
+            env["post_actions"][0][1]([], [], env)
+
+
     def test_release_rejects_plaintext_transport_and_provisioning_defines(self):
         profiles = ("production-v1", "production-v2", "production", "staging-v1",
                     "staging-v2", "staging", "migration-production", "migration-staging")
@@ -141,63 +198,6 @@ class PrivateBuildSecurityTests(unittest.TestCase):
                           options={"custom_rad_public_key": "environment"})
         with mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": ""}):
             self.assertIn("DEV_KEY_123", run_guard(env))
-
-    def test_release_credential_comes_from_the_environment_unprinted(self):
-        credential = "synthetic-credential-do-not-log"
-        env = Environment(PIOENV="staging-v1", defines=[],
-                          options={"custom_rad_public_key": "environment"})
-        with mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": credential}):
-            output = run_guard(env)
-        self.assertNotIn(credential, output)
-        self.assertIn(("RAD_PUBLIC_KEY", '"%s"' % credential), env["defines"])
-
-    def test_partition_flash_limit_still_applies(self):
-        with self.assertRaises(ValueError):
-            run_guard(Environment(PIOENV="development", defines=[], flash="1MB"))
-
-    def test_elf_post_action_rejects_a_missing_dhcp_patch(self):
-        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
-            env = Environment(PIOENV="production-v1", defines=[], build_dir=directory)
-            run_guard(env)
-            self.assertEqual(len(env["post_actions"]), 1)
-            target, callback = env["post_actions"][0]
-            self.assertEqual(target, "$BUILD_DIR/${PROGNAME}.elf")
-            with self.assertRaises(ValueError):
-                callback([], [], env)
-
-    def test_elf_post_action_reads_the_selected_program_map(self):
-        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
-            env = Environment(PIOENV="production-v1", defines=[],
-                              build_dir=directory, program="fixture")
-            run_guard(env)
-            names = ("handle_dhcp", "dhcps_start", "dhcps_stop")
-            body = "Linker script and memory map\n" + "".join(
-                f" .text.{name} 0x400d0000 0x10 src/services/dhcp_server_patch.c.o\n"
-                for name in names
-            )
-            (Path(directory) / "fixture.map").write_text(body)
-            env["post_actions"][0][1]([], [], env)
-
-    def test_elf_post_action_follows_the_linker_map_option(self):
-        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
-            env = Environment(PIOENV="staging-v2", defines=[], build_dir=directory)
-            run_guard(env)
-            # ESP-IDF profiles name the map after the CMake project.
-            env["LINKFLAGS"] = [
-                '-Wl,-Map="$BUILD_DIR/${PROGNAME}.map"',
-                ["-Wl,--gc-sections", f'-Wl,--Map="{directory}/DT_Trainer.map"'],
-            ]
-            names = ("handle_dhcp", "dhcps_start", "dhcps_stop")
-            body = "Linker script and memory map\n" + "".join(
-                f" .text.{name} 0x400d0000 0x10 src/services/dhcp_server_patch.c.o\n"
-                for name in names
-            )
-            (Path(directory) / "firmware.map").write_text(body)
-            with self.assertRaises(ValueError):
-                env["post_actions"][0][1]([], [], env)
-            (Path(directory) / "DT_Trainer.map").write_text(body)
-            env["post_actions"][0][1]([], [], env)
-
 
 if __name__ == "__main__":
     unittest.main()
