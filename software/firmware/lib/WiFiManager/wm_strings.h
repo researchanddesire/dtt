@@ -45,6 +45,8 @@ const char HTTP_ITEM[] PROGMEM =
     "data-ssid='{V}'>{v}</a>{qi}{qp}</div>";  // {q} = HTTP_ITEM_QI, {r} =
 
 const char HTTP_FORM_START[] PROGMEM = "<form method='POST' action='{v}'>";
+const char HTTP_FORM_TOKEN[] PROGMEM =
+    "<input type='hidden' name='token' value='{v}'>";
 const char HTTP_FORM_WIFI[] PROGMEM =
     "<label for='s'>SSID</label><input id='s' name='s' maxlength='32' "
     "autocorrect='off' autocapitalize='none' placeholder='{v}'><br/><label "

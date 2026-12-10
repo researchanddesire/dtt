@@ -1,6 +1,7 @@
 """Compile actual vendored portal wait/save methods with synthetic clock/Wi-Fi."""
 
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -18,6 +19,19 @@ def method(source, signature):
         depth += (source[end] == "{") - (source[end] == "}")
         end += 1
     return source[start:end]
+
+
+def constants(source, names):
+    """Copy the named PROGMEM string constants from a vendored header."""
+    definitions = []
+    for name in names:
+        match = re.search(
+            r"(?:constexpr|const) char %s\[\] PROGMEM\s*=\s*((?:\s*\"(?:[^\"\\]|\\.)*\")+)\s*;"
+            % re.escape(name), source)
+        if not match:
+            raise AssertionError(f"{name} is not defined")
+        definitions.append(f"const char {name}[] = {match.group(1)};")
+    return "\n".join(definitions) + "\n"
 
 
 HARNESS = r"""
@@ -178,26 +192,224 @@ int main(int argc, char **argv) {
 """
 
 
+SAVE_HARNESS = r"""
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+#include "PortalSafety.h"
+
+#define FPSTR(value) (value)
+#define F(value) (value)
+using boolean = bool;
+
+class String : public std::string {
+public:
+    String() = default;
+    String(const char *value) : std::string(value) {}
+    String(std::string value) : std::string(std::move(value)) {}
+    void replace(const String &from, const String &to) {
+        for (size_t at = find(from); at != npos; at = find(from, at + to.size()))
+            std::string::replace(at, from.size(), to);
+    }
+};
+
+enum HTTPMethod { HTTP_GET, HTTP_POST };
+
+struct SyntheticServer {
+    HTTPMethod requestMethod = HTTP_POST;
+    std::vector<std::pair<String, String>> args;
+    std::vector<String> headers;
+    int status = 0;
+    String body;
+    HTTPMethod method() const { return requestMethod; }
+    String arg(const String &name) const {
+        for (const auto &entry : args)
+            if (entry.first == name) return entry.second;
+        return "";
+    }
+    bool hasArg(const String &name) const { return !arg(name).empty(); }
+    void sendHeader(const String &name, const String &, bool = false) {
+        headers.push_back(name);
+    }
+    void send(int code, const String &, const String &content) {
+        status = code;
+        body = content;
+    }
+};
+"""
+
+SAVE_MANAGER = r"""
+class WiFiManager {
+public:
+    std::unique_ptr<SyntheticServer> server{new SyntheticServer};
+    char _saveToken[portal_safety::SAVE_TOKEN_LENGTH + 1] = {};
+    String _ssid;
+    String _pass;
+    String _sta_static_ip;
+    String _sta_static_gw;
+    String _sta_static_sn;
+    String _sta_static_dns;
+    bool connect = false;
+    bool expired = false;
+    bool _showPassword = false;
+    int requests = 0;
+    bool configPortalHasTimeout() { return expired; }
+    void handleRequest() { ++requests; }
+    template <typename T>
+    bool optionalIPFromString(T *target, const char *value) {
+        *target = value;
+        return true;
+    }
+    String WiFi_SSID(bool = true) const { return "saved"; }
+    String WiFi_psk(bool = true) const { return ""; }
+    bool WiFi_scanNetworks(bool, bool) { return true; }
+    String getScanItemOut() { return ""; }
+    String htmlEntities(String value, bool = false) { return value; }
+    void reportStatus(String &) {}
+    String getHTTPHead(const String &title) { return "<title>" + title + "</title>"; }
+    void HTTPSend(const String &content) { server->send(200, "text/html", content); }
+    void handleWifi(boolean scan);
+    void handleWifiSave();
+};
+"""
+
+SAVE_CASES = r"""
+void post(WiFiManager &wm, HTTPMethod method, const char *token) {
+    wm.server->requestMethod = method;
+    wm.server->args = {{"s", "home"}, {"p", "secret"}, {"ip", "10.0.0.9"},
+                       {"gw", "10.0.0.1"}, {"sn", "255.255.255.0"},
+                       {"dns", "10.0.0.53"}};
+    if (token) wm.server->args.push_back({"token", token});
+    wm.handleWifiSave();
+}
+
+void refused(const WiFiManager &wm) {
+    assert(wm.server->status == 403);
+    assert(!wm.connect && wm._ssid.empty() && wm._pass.empty());
+    assert(wm.requests == 0);
+}
+
+int main(int argc, char **argv) {
+    assert(argc == 2);
+    const int test = std::atoi(argv[1]);
+    WiFiManager wm;
+    const uint8_t entropy[portal_safety::SAVE_TOKEN_BYTES] = {
+        0x00, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd,
+        0xef, 0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32};
+    portal_safety::formatToken(entropy, wm._saveToken);
+    const String token = wm._saveToken;
+    switch (test) {
+    case 0: {
+        char expected[portal_safety::SAVE_TOKEN_LENGTH + 1] = {};
+        for (size_t index = 0; index < sizeof(entropy); ++index)
+            std::snprintf(expected + 2 * index, 3, "%02x", entropy[index]);
+        assert(token == expected);
+        assert(portal_safety::tokenMatches(wm._saveToken, token.c_str(), token.size()));
+        break;
+    }
+    case 1:
+        wm.server->requestMethod = HTTP_GET;
+        wm.handleWifi(true);
+        assert(wm.server->status == 200);
+        assert(wm.server->body.find("<form method='POST' action='wifisave'>") != String::npos);
+        assert(wm.server->body.find("<input type='hidden' name='token' value='" + token + "'>") != String::npos);
+        assert(wm.server->body.find("name='ip'") == String::npos);
+        assert(wm.server->body.find("name='dns'") == String::npos);
+        break;
+    case 2:
+        post(wm, HTTP_POST, token.c_str());
+        assert(wm.server->status == 200 && wm.connect && wm.requests == 1);
+        assert(wm._ssid == "home" && wm._pass == "secret");
+        assert(wm._sta_static_ip.empty() && wm._sta_static_gw.empty());
+        assert(wm._sta_static_sn.empty() && wm._sta_static_dns.empty());
+        assert(wm.server->headers.empty());
+        break;
+    case 3:
+        post(wm, HTTP_POST, nullptr);
+        refused(wm);
+        break;
+    case 4: {
+        String other = token;
+        other[0] = other[0] == 'f' ? 'e' : 'f';
+        post(wm, HTTP_POST, other.c_str());
+        refused(wm);
+        break;
+    }
+    case 5:
+        post(wm, HTTP_GET, token.c_str());
+        refused(wm);
+        break;
+    case 6:
+        post(wm, HTTP_POST, (token + "0").c_str());
+        refused(wm);
+        post(wm, HTTP_POST, token.substr(0, 31).c_str());
+        refused(wm);
+        break;
+    case 7:
+        std::memset(wm._saveToken, 0, sizeof(wm._saveToken));
+        post(wm, HTTP_POST, "");
+        refused(wm);
+        post(wm, HTTP_POST, token.c_str());
+        refused(wm);
+        break;
+    case 8:
+        wm.expired = true;
+        post(wm, HTTP_POST, token.c_str());
+        refused(wm);
+        assert(wm.server->body == "Setup session expired");
+        break;
+    default: assert(false);
+    }
+}
+"""
+
+SAVE_CONSTANTS = (
+    "S_token", "T_v", "T_p", "S_passph", "S_titlewifi", "S_titlewifisaved",
+    "S_titlewifisettings", "HTTP_FORM_START", "HTTP_FORM_TOKEN",
+    "HTTP_FORM_WIFI", "HTTP_FORM_WIFI_END", "HTTP_FORM_END", "HTTP_SCAN_LINK",
+    "HTTP_SAVED", "HTTP_END",
+)
+
+
+def compile_harness(directory, name, text):
+    source = directory / f"{name}.cpp"
+    source.write_text(text)
+    binary = directory / name
+    subprocess.run(
+        ["c++", "-std=c++17", "-fsanitize=address,undefined",
+         "-fno-omit-frame-pointer", "-I", str(ROOT / "lib/WiFiManager"),
+         str(source), "-o", str(binary)],
+        check=True, capture_output=True, text=True,
+    )
+    return binary
+
+
 class PortalSafetyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        source = (ROOT / "lib/WiFiManager/WiFiManager.cpp").read_text()
+        library = ROOT / "lib/WiFiManager"
+        source = (library / "WiFiManager.cpp").read_text()
+        strings = (library / "wm_consts.h").read_text() + (library / "wm_strings.h").read_text()
         cls.directory = tempfile.TemporaryDirectory(prefix="dtt-wifi-portal-")
         directory = pathlib.Path(cls.directory.name)
-        harness = directory / "portal.cpp"
-        harness.write_text(
+        cls.binary = compile_harness(
+            directory, "portal",
             HARNESS
             + method(source, "uint8_t WiFiManager::waitForConnectResult(uint32_t timeout)")
             + method(source, "uint8_t WiFiManager::processConfigPortal()")
-            + CASES
-        )
-        cls.binary = directory / "portal"
-        subprocess.run(
-            ["c++", "-std=c++17", "-fsanitize=address,undefined",
-             "-fno-omit-frame-pointer", "-I", str(ROOT / "lib/WiFiManager"),
-             str(harness), "-o", str(cls.binary)],
-            check=True, capture_output=True, text=True,
-        )
+            + CASES)
+        cls.save_binary = compile_harness(
+            directory, "save",
+            SAVE_HARNESS + constants(strings, SAVE_CONSTANTS) + SAVE_MANAGER
+            + method(source, "void WiFiManager::handleWifi(boolean scan)")
+            + method(source, "void WiFiManager::handleWifiSave()")
+            + SAVE_CASES)
 
     @classmethod
     def tearDownClass(cls):
@@ -233,8 +445,50 @@ class PortalSafetyTests(unittest.TestCase):
     def test_failed_captive_connection_disables_station_before_serving_requests(self):
         self.run_case(9)
 
+    def test_session_token_is_hex_and_matches_itself(self):
+        self.run_save_case(0)
+
+    def test_form_carries_the_session_token_without_address_fields(self):
+        self.run_save_case(1)
+
+    def test_save_with_session_token_ignores_address_fields(self):
+        self.run_save_case(2)
+
+    def test_save_without_token_is_refused(self):
+        self.run_save_case(3)
+
+    def test_save_with_another_token_is_refused(self):
+        self.run_save_case(4)
+
+    def test_save_by_get_is_refused(self):
+        self.run_save_case(5)
+
+    def test_save_with_longer_or_shorter_token_is_refused(self):
+        self.run_save_case(6)
+
+    def test_save_without_a_session_is_refused(self):
+        self.run_save_case(7)
+
+    def test_save_after_expiry_is_refused(self):
+        self.run_save_case(8)
+
+    def test_session_token_is_made_and_cleared_with_the_portal(self):
+        source = (ROOT / "lib/WiFiManager/WiFiManager.cpp").read_text()
+        setup = method(source, "void WiFiManager::setupHTTPServer()")
+        self.assertIn("esp_fill_random(entropy, sizeof(entropy));", setup)
+        self.assertIn("portal_safety::formatToken(entropy, _saveToken);", setup)
+        shutdown = method(source, "bool WiFiManager::shutdownConfigPortal()")
+        self.assertIn("memset(_saveToken, 0, sizeof(_saveToken));", shutdown)
+        headers = source + (ROOT / "lib/WiFiManager/wm_consts.h").read_text()
+        self.assertFalse("Access-Control-Allow-Origin" in headers,
+                         "the setup portal sends no cross-origin headers")
+
     def run_case(self, case):
         subprocess.run([str(self.binary), str(case)], check=True,
+                       capture_output=True, text=True)
+
+    def run_save_case(self, case):
+        subprocess.run([str(self.save_binary), str(case)], check=True,
                        capture_output=True, text=True)
 
 

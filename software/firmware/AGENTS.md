@@ -13,8 +13,10 @@ documentation) are in `../../AGENTS.md`.
   checks `https://dashboard.researchanddesire.com`.
 - Environments marked `custom_rad_public_key = environment` take
   `RAD_PUBLIC_KEY` from the build environment (`pre_build_script.py`); all
-  others, and builds without it, use the `DEV_KEY_123` default. Never write the
-  credential into `platformio.ini`.
+  others, and builds without it, use the `DEV_KEY_123` default. Publishing jobs
+  (`release_workflow.py configure` sets `FIRMWARE_RELEASE_BUILD=1`) refuse a
+  production image without it, and `provision`/`provision-repair` always do.
+  Never write the credential into `platformio.ini`.
 - Development builds read their dashboard origin from the ignored
   `../dev/local.settings.json` (see `../dev/local.settings.example.json`).
   Outside CI, a loopback origin is rewritten to this machine's current LAN IP.
@@ -32,8 +34,10 @@ documentation) are in `../../AGENTS.md`.
 - A Trainer installs a Wi-Fi update only when the release's signed provenance verifies and covers exactly what the dashboard offers (`provenance::stageUpdate` and `checkSignedOffer` in `lib/FirmwareUpdateProtocol`): a token from a trusted release key for the offered track, device type, hardware variant (`DTT_HARDWARE_VARIANT`; a `migration` offer must be the V2 bridge and only V1-layout firmware takes it), version, build, kind and application image, for a version no older than the one running. An offer that requires any image besides that application (a filesystem included) is refused, and the download is checked against the signed hash (`installSignedApplication`). The migration bridge applies the same checks to the final firmware before it stages or installs it. A refusal is logged as `Refusing firmware update release=... version=...: <reason>` and the Trainer carries on without the update. Because older versions are refused, a rollback set on the admin firmware page does not reach Trainers on this firmware: release the old code again under a new version instead. Never add an install path that skips these checks.
 - Artifacts are downloaded only from the dashboard's own Storage hosts, `acjajruwevyyatztbkdf.supabase.co` (production) and `meuaxbjzqrszxdvmacug.supabase.co` (staging), on every build track (`TRUSTED_ARTIFACT_HOSTS`). Moving firmware Storage to another host needs a firmware release that trusts it first.
 - `src/services/dhcp_server_patch.c` replaces the pinned ESP-IDF 4.4.7 SoftAP DHCP server, and every build fails unless the link map uses it. Re-review it before changing the SDK.
+- `../scripts/webserver_boundary.py` compiles the setup portal's Arduino 2.0.17 `WebServer` parser with the arduino-esp32 3.3.8 multipart boundary limit (1-70 characters). The build fails if the pinned source changes or the link map lacks the check; re-review it before changing the framework.
 - Validate dashboard and BLE sessions with `SessionValidation.h` before parsing or persisting them. Keep its bounds in step with what rad-app's `get-settings` sends; a rejected page leaves the device on its cached session.
-- Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments reject embedded Wi-Fi and identity defines.
+- Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments (staging, production and their migration bridges) reject embedded Wi-Fi and identity defines, `PROVISION`, and the plain-HTTP defines `VERSIONDEV`, `DTT_ALLOW_LOCAL_HTTP` and `DTT_MIGRATION_LAB_INSECURE_HTTP`; `provision`, `provision-repair` and `provision-staging` reject the plain-HTTP defines.
+- The setup portal saves only a form posted with its per-session token, sends no cross-origin headers, and never takes static address settings.
 
 ## PR hardware validation
 

@@ -28,6 +28,17 @@ PLATFORMIO_BUILD_FLAGS='-D RAD_SERVER=\"http://<lab-host-ip>:8765\"' \
   pio run -e migration-lab -j 1
 ```
 
+Start the resolver on the same address. `--host` is required and must name
+one interface (normally the bench network address), never a wildcard:
+
+```sh
+node test/hardware_ota_migration/server.mjs \
+  --host <lab-host-ip> --port 8765 \
+  --public-base http://<lab-host-ip>:8765 \
+  --bridge .pio/build/migration-lab/firmware.bin --bridge-build <bridge-build-sha> \
+  --v2 .pio/build/lab-ota-v2/firmware.bin --v2-build 2222222222222222
+```
+
 The server starts in `hold` mode. Its control endpoint (`POST /__lab/control`)
 accepts `{"mode": ...}` with `hold`, `legacy-update`, `corrupt-migration`,
 `corrupt-final`, `pause-final`, `migrate`, and `unreachable`, and
