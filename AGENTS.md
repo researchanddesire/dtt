@@ -116,6 +116,11 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   release key.
 - Do not change physical flash sizes or partition offsets for deployed hardware.
 
+## QR codes on the screen
+
+- The 128x64 display fits a version 3 QR code and no larger one. `software/firmware/src/pages/qrLink.h` holds its capacity, 53 bytes at level L, and `drawQRCodePage` draws no code for longer text: the encoder does not check, and a code past capacity cannot be scanned (researchanddesire/rad-app#3157).
+- The pairing link is `RAD_SERVER` + `/dtt/` + the six-character short Trainer ID. The dashboard route `apps/web/src/app/dtt/[code]` in rad-app forwards it to `/app/settings?dtt=<id>`. A `static_assert` in `constants/strings.h` fails the build when a profile's link no longer fits; keep `test/test_qr_link` in step with any new QR text.
+
 ## Hardware validation
 
 - PRs into `staging` or `main` that change the firmware directory, or the validation tooling (`software/scripts/hil/`, `pr-firmware.yml`, `hardware-run.yml`, `.github/scripts/hil_evidence.py`), build every hardware variant and run the exact staging bundle for the PR merge SHA on the shared Test Rig. Other PRs skip both; `Build validation` and `Hardware validation` then pass without work.

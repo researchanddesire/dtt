@@ -2,6 +2,7 @@
 #define DTT_STRINGS_H
 
 #include "Arduino.h"
+#include "pages/qrLink.h"
 #define DOCS_URL "https://docs.researchanddesire.com"
 
 constexpr char REPETITION_STRING PROGMEM[] = "repetition";
@@ -40,7 +41,11 @@ constexpr char PAGE_UPDATING_HEADER PROGMEM[] = "Updating";
 constexpr char PAGE_UPDATING_CONTENT PROGMEM[] =
     "Thanks for waiting! You're almost ready to play.";
 
-constexpr char PAGE_PAIRING_URL PROGMEM[] = RAD_SERVER "/app/settings";
+// The short Trainer ID is added when the page is drawn (TextPages.cpp).
+constexpr char PAGE_PAIRING_URL PROGMEM[] = RAD_SERVER DTT_PAIRING_PATH;
+static_assert(qrLink::pairingLinkFits(PAGE_PAIRING_URL),
+              "The pairing link is too long for the pairing page's QR code: "
+              "shorten RAD_SERVER or DTT_PAIRING_PATH (see pages/qrLink.h)");
 constexpr char PAGE_PAIRING_CONTENT PROGMEM[] =
     "Pair me for more settings and fun!";
 constexpr char PAGE_PAIRING_RIGHT_FOOTER PROGMEM[] = "Skip";
