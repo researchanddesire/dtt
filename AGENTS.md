@@ -44,7 +44,7 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 - Persistent branches are lowercase `staging` and `main`. Fetch before branching.
 - The firmware directory is `software/` (`firmware/`, `scripts/` and `dev/`, except the harness copy in `software/scripts/hil/`). `FIRMWARE_PATHS` in `pr-firmware.yml` and `pr-target-policy.yml` and the `publish_firmware.yml` push paths define it; keep them in sync.
 - Firmware feature work enters `staging` first: branch from `origin/staging` and open the PR into `staging`. Promote with a same-repository `staging` → `main` PR.
-- A firmware hotfix goes to `main` directly from a `fix/<issue>` branch (an owner prefix such as `AJ/fix/<issue>` also works) started from `origin/main`. `PR target policy` refuses firmware changes into `main` from any other branch except the `staging` promotion.
+- A firmware hotfix goes to `main` directly from a `fix/<issue>` branch (an owner prefix such as `AJ/fix/<issue>` also works) started from `origin/main`. `PR target policy` refuses firmware changes into `main` from any other branch except the `staging` promotion, and counts both only from branches of this repository, never from a fork.
 - `PR target policy` lets changes outside the firmware directory (documentation, hardware, BOMs, workflows) into either branch, and they need no build or hardware checks. The check does not choose the target for you; the rules above do. Documentation and BOM corrections for what already ships go to `main`, because the documentation site publishes from `main` only (see "Documentation" below); documentation for work that has not reached `main` waits until it has. A workflow or tool that is broken on `main` gets a hotfix. New hardware, workflow and tooling work is feature work for `staging`, and hardware concepts are experimental: keep them as drafts.
 - Drafts are validated like ready pull requests: `pr-firmware.yml` runs when a pull request opens and on every push, not when it is marked ready. Each push to a firmware draft takes a turn on the shared Test Rig, so push a draft when you want it validated.
 - On every push to `main` and once a day, `hotfix-sync.yml` merges `main` back into `staging` directly as `rad-version-control[bot]` (main wins documentation and the firmware version). It opens a non-draft `main` → `staging` PR only when staging changed the same code.
@@ -64,7 +64,7 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 
 - Releases live only in Supabase. Never publish firmware through GitHub Pages,
   S3, or committed binaries.
-- `publish_firmware.yml` runs on firmware pushes to `main`: the
+- `publish_firmware.yml` runs on firmware pushes to `main`, and only from `main`: the
   control plane allocates the version, the rad-version-control app commits the
   bump, CI builds V1, V2, and the migration bridge, and signed immutable
   artifacts are published as `validating` releases.
@@ -76,9 +76,18 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   metadata-only GitHub release.
 - Release secrets live in the `firmware-staging` (branch `staging`) and
   `firmware-production` (branch `main`) environments: `FIRMWARE_PUBLISH_TOKEN`,
-  `FIRMWARE_PROVENANCE_SIGNING_KEY_PEM`, and `RAD_PUBLIC_KEY`. Org-level:
-  `RAD_VERSION_CONTROL_APP_ID`, `RAD_VERSION_CONTROL_PRIVATE_KEY`, and
-  `SUPABASE_ACCESS_TOKEN`.
+  `FIRMWARE_PROVENANCE_SIGNING_KEY_PEM`, and `RAD_PUBLIC_KEY`.
+  `publish_firmware.yml` deploys only `firmware-production`, which also holds
+  `RAD_VERSION_CONTROL_PRIVATE_KEY` for the version bump; `firmware-staging`
+  serves `release_alpha.yml`. `version-control` (branch `main`) holds
+  `RAD_VERSION_CONTROL_PRIVATE_KEY` for `hotfix-sync.yml`,
+  `trigger-assembly-docs.yml` and `sync-user-docs.yml`, with `deployment: false`
+  so it records no deployments. A job that reads the App key runs only from
+  `main`, declares one of these environments and mints its token with named
+  `permission-*` inputs; pull-request workflows never read it. Each step gets
+  only the secrets it uses: PlatformIO steps see `RAD_PUBLIC_KEY` alone.
+  Org-level: `RAD_VERSION_CONTROL_APP_ID`, `RAD_VERSION_CONTROL_PRIVATE_KEY`
+  (until it moves to these environments), and `SUPABASE_ACCESS_TOKEN`.
 
 ## Public repository safety
 
@@ -87,6 +96,12 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   settings, test result dumps, or compiled images.
 - CI scans source and history with gitleaks; keep the credential rule in
   `.gitleaks.toml`. Allowlist only verified false positives, with a comment.
+- Pin every workflow action by full commit SHA with its version in a comment,
+  and tools by exact version (PlatformIO as in `pr-firmware.yml`). Pass inputs
+  and step outputs to scripts through `env:`, never `${{ }}` inside `run:`.
+  `public-checks.yml` runs actionlint, zizmor (`.github/zizmor.yml`) and
+  `.github/scripts/test_workflow_secrets.py`; Dependabot proposes new pins
+  into `staging`.
 - `.github/scripts/firmware_provenance_test_vector.json` is signed by a
   throwaway key (kid `rd-fw-test-vector-2026-11-04`, private half destroyed),
   never a release key, and is identical to the LKBX copy. Tests trust its
@@ -124,8 +139,10 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   import fails.
 - `docs/` mirrors `simple-docs/content/dtt`; edit user-guide content upstream.
   `sync-user-docs.yml` (via `software/scripts/sync_user_docs.py`) refreshes it and never
-  writes `assembly-docs/`. It pushes to `main` with the rad-version-control app
-  token; the default token cannot pass main's rulesets. Engineering pages belong
+  writes `assembly-docs/`. It copies regular documentation files only (no
+  links, expected file types, at most 10 MiB each). It pushes to `main` with the
+  rad-version-control app token, minted after the copy for the push alone; the
+  default token cannot pass main's rulesets. Engineering pages belong
   in `developer-docs/docs/`.
 - Write concise descriptions of the design as it is. Omit change narratives
   and confidence/status properties from CAD models and product documentation.
