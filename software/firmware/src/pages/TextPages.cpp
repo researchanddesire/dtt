@@ -1,5 +1,6 @@
 #include "TextPages.h"
 
+#include "qrLink.h"
 #include "qrcode.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
@@ -154,45 +155,51 @@ void drawQRCodePage(TextPage page) {
 
         static QRCode qrcode;
         constexpr int scale = 2;
-        constexpr int version = 3;
-        // The encoder has no bounds check: text longer than its fixed
-        // version-3 codeword buffer runs past it on the stack.
-        constexpr unsigned int maxTextLength = 64;
-        // This Version of QR Codes can handle ~61 alphanumeric characters with
-        // ECC LEVEL M
 
         // NOLINTBEGIN(modernize-avoid-c-arrays)
-        uint8_t qrcodeData[qrcode_getBufferSize(version)];
+        uint8_t qrcodeData[qrcode_getBufferSize(qrLink::SYMBOL_VERSION)];
         // NOLINTEND(modernize-avoid-c-arrays)
 
         String url = (page.url.length() > 0)
                          ? page.url
                          : "https://docs.researchanddesire.com";
 
-        if (page.url.length() > 0 && page.url.indexOf("dashboard") >= 0 &&
-            trainerIdShort.length() > 0) {
-            url += "?dtt=" + trainerIdShort;
-        }
-        if (url.length() > maxTextLength) {
-            url = url.substring(0, maxTextLength);
+        // The pairing page's link ends with the short Trainer ID.
+        const bool isPairingLink = page.showTrainerId && page.url.length() > 0;
+        if (isPairingLink) {
+            url += trainerIdShort;
         }
 
-        qrcode_initText(&qrcode, qrcodeData, version, ECC_LOW, url.c_str());
+        // The encoder does not check its input. Text past the capacity gives
+        // a symbol no phone can read, and far past it runs off the codeword
+        // buffer, so such a code is not drawn at all: the page keeps its
+        // text, and the pairing page its Trainer ID to type in. Nor is a
+        // pairing code drawn for a Trainer that has no ID yet.
+        const bool drawCode = qrLink::fits(url.length()) &&
+                              !(isPairingLink && trainerIdShort.length() == 0);
+        if (drawCode) {
+            qrcode_initText(&qrcode, qrcodeData, qrLink::SYMBOL_VERSION, ECC_LOW,
+                            url.c_str());
 
-        const int yOffset = constrain((64 - qrcode.size * scale) / 2, 0, 64);
+            const int yOffset =
+                constrain((64 - qrcode.size * scale) / 2, 0, 64);
 
-        // Draw the QR code
-        for (uint8_t y = 0; y < qrcode.size; y++) {
-            for (uint8_t x = 0; x < qrcode.size; x++) {
-                if (qrcode_getModule(&qrcode, x, y)) {
-                    constexpr int xOffset = 0;
-                    display.drawBox(xOffset + x * scale, yOffset + y * scale,
-                                    scale, scale);
+            for (uint8_t y = 0; y < qrcode.size; y++) {
+                for (uint8_t x = 0; x < qrcode.size; x++) {
+                    if (qrcode_getModule(&qrcode, x, y)) {
+                        constexpr int xOffset = 0;
+                        display.drawBox(xOffset + x * scale,
+                                        yOffset + y * scale, scale, scale);
+                    }
                 }
             }
+        } else {
+            ESP_LOGW(TEXT_PAGES_TAG, "QR code not drawn: %u bytes of text",
+                     static_cast<unsigned>(url.length()));
         }
 
-        const int codeWidth = qrcode.size * scale;
+        // The text keeps its place beside the code whether or not one is drawn.
+        constexpr int codeWidth = qrLink::MODULES * scale;
 
         const bool hasIcon = page.icon > -1;
         int textY = 8;
