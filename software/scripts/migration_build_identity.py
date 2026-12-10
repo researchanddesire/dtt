@@ -20,6 +20,7 @@ INPUTS = (
     "src/services/eeprom_service.cpp",
     "src/services/eeprom_service.h",
     "lib/FirmwareUpdateProtocol/src/DttMigrationPlan.h",
+    "lib/FirmwareUpdateProtocol/src/FirmwareProvenance.h",
     "lib/FirmwareUpdateProtocol/src/FirmwareUpdateProtocol.h",
     "lib/FirmwareUpdateProtocol/src/FirmwareUpdateRuntime.cpp",
     "lib/FirmwareUpdateProtocol/src/FirmwareUpdateRuntime.h",

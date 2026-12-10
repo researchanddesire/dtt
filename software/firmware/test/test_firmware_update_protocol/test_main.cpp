@@ -30,7 +30,7 @@ const char *VALID_RESPONSE = R"json({
     "artifacts": [
       {
         "role": "application",
-        "url": "https://example.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/firmware.bin",
+        "url": "https://acjajruwevyyatztbkdf.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/firmware.bin",
         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "sizeBytes": 1024,
         "installOrder": 1
@@ -73,28 +73,28 @@ const char *MULTI_ARTIFACT_RESPONSE = R"json({
     "artifacts": [
       {
         "role": "filesystem",
-        "url": "https://example.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/filesystem.bin",
+        "url": "https://acjajruwevyyatztbkdf.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/filesystem.bin",
         "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "sizeBytes": 2048,
         "installOrder": 1
       },
       {
         "role": "partitions",
-        "url": "https://example.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/partitions.bin",
+        "url": "https://acjajruwevyyatztbkdf.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/partitions.bin",
         "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
         "sizeBytes": 3072,
         "installOrder": 0
       },
       {
         "role": "application",
-        "url": "https://example.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/firmware.bin",
+        "url": "https://acjajruwevyyatztbkdf.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/firmware.bin",
         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "sizeBytes": 1024,
         "installOrder": 2
       },
       {
         "role": "bootloader",
-        "url": "https://example.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/bootloader.bin",
+        "url": "https://acjajruwevyyatztbkdf.supabase.co/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/bootloader.bin",
         "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
         "sizeBytes": 4096,
         "installOrder": 3
@@ -348,9 +348,9 @@ void test_rejects_wrong_bucket_and_non_https_urls() {
         firmware::parseDecision(payload, "dtt", decision, error));
 
     payload = VALID_RESPONSE;
-    const auto trustedHost = payload.find("example.supabase.co");
-    payload.replace(trustedHost, std::string("example.supabase.co").size(),
-                    "evil.example");
+    const std::string productionHost = "acjajruwevyyatztbkdf.supabase.co";
+    const auto trustedHost = payload.find(productionHost);
+    payload.replace(trustedHost, productionHost.size(), "evil.example");
     TEST_ASSERT_FALSE(
         firmware::parseDecision(payload, "dtt", decision, error));
 
@@ -578,6 +578,307 @@ void test_migration_accepts_deployed_trainer_id_formats() {
         "28C43291-9AE1-412C-B9F1-7DCFC9165AAG"));
 }
 
+void test_trusts_only_the_production_and_staging_storage_hosts() {
+    const std::string path =
+        "/storage/v1/object/public/dtt-firmware/releases/2.0.67/0123456789abcdef/firmware.bin";
+    TEST_ASSERT_TRUE(firmware::isHttpsArtifactUrl(
+        "https://acjajruwevyyatztbkdf.supabase.co" + path, "dtt-firmware"));
+    TEST_ASSERT_TRUE(firmware::isHttpsArtifactUrl(
+        "https://meuaxbjzqrszxdvmacug.supabase.co" + path, "dtt-firmware"));
+    TEST_ASSERT_FALSE(firmware::isHttpsArtifactUrl(
+        "https://example.supabase.co" + path, "dtt-firmware"));
+    TEST_ASSERT_FALSE(firmware::isHttpsArtifactUrl(
+        "https://supabase.co" + path, "dtt-firmware"));
+    TEST_ASSERT_FALSE(firmware::isHttpsArtifactUrl(
+        "https://x.acjajruwevyyatztbkdf.supabase.co" + path, "dtt-firmware"));
+    TEST_ASSERT_FALSE(firmware::isHttpsArtifactUrl(
+        "https://acjajruwevyyatztbkdf.supabase.co.example" + path,
+        "dtt-firmware"));
+    TEST_ASSERT_FALSE(firmware::isHttpsArtifactUrl(
+        "https://acjajruwevyyatztbkdf.supabase.co:8443" + path,
+        "dtt-firmware"));
+    TEST_ASSERT_FALSE(firmware::isHttpsArtifactUrl(
+        "https://ACJAJRUWEVYYATZTBKDF.supabase.co" + path, "dtt-firmware"));
+}
+
+void test_compares_versions_by_major_minor_patch() {
+    int order = 99;
+    TEST_ASSERT_TRUE(firmware::compareVersions("2.0.2", "2.0.1", order));
+    TEST_ASSERT_EQUAL_INT(1, order);
+    TEST_ASSERT_TRUE(firmware::compareVersions("2.0.1", "2.0.10", order));
+    TEST_ASSERT_EQUAL_INT(-1, order);
+    TEST_ASSERT_TRUE(firmware::compareVersions("1.9.99", "2.0.0", order));
+    TEST_ASSERT_EQUAL_INT(-1, order);
+    TEST_ASSERT_TRUE(firmware::compareVersions("10.0.0", "9.99.99", order));
+    TEST_ASSERT_EQUAL_INT(1, order);
+    TEST_ASSERT_TRUE(firmware::compareVersions("2.0.108", "2.0.108", order));
+    TEST_ASSERT_EQUAL_INT(0, order);
+    // Like the dashboard, a suffix after the patch number does not count.
+    TEST_ASSERT_TRUE(firmware::compareVersions("2.0.1-rc1", "2.0.1", order));
+    TEST_ASSERT_EQUAL_INT(0, order);
+    TEST_ASSERT_FALSE(firmware::compareVersions("2.0", "2.0.1", order));
+    TEST_ASSERT_FALSE(firmware::compareVersions("2.0.1", "", order));
+    TEST_ASSERT_FALSE(firmware::compareVersions("v2.0.1", "2.0.1", order));
+    TEST_ASSERT_FALSE(
+        firmware::compareVersions("2.0.99999999999", "2.0.1", order));
+}
+
+// VALID_RESPONSE offers V2 firmware 2.0.67 on the staging track.
+firmware::Decision signedOfferDecision() {
+    firmware::Decision decision;
+    std::string error;
+    TEST_ASSERT_TRUE(
+        firmware::parseDecision(VALID_RESPONSE, "dtt", decision, error));
+    return decision;
+}
+
+// The claims of a genuine token for exactly that offer.
+firmware::SignedRelease signedOfferRelease() {
+    firmware::SignedRelease release;
+    release.track = "staging";
+    release.deviceType = "dtt";
+    release.hardwareVariant = "v2";
+    release.kind = "firmware";
+    release.version = "2.0.67";
+    release.buildSha = "0123456789abcdef0123456789abcdef01234567";
+    release.applicationSha256 = std::string(64, 'a');
+    release.applicationSizeBytes = 1024;
+    return release;
+}
+
+firmware::DeviceReport signedOfferRunning() {
+    return firmware::DeviceReport{
+        .deviceType = "dtt",
+        .reportedTrack = "main",
+        .currentVersion = "2.0.66",
+        .currentBuild = "fedcba9876543210",
+    };
+}
+
+firmware::UpdateRefusal checkOffer(const firmware::Decision &decision,
+                                   const firmware::SignedRelease &release,
+                                   const char *variant = "v2") {
+    return firmware::checkSignedOffer(signedOfferRunning(), decision, variant,
+                                      release);
+}
+
+void test_signed_offer_is_accepted_only_when_the_signature_covers_it() {
+    const auto decision = signedOfferDecision();
+    const auto release = signedOfferRelease();
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::NONE,
+                      checkOffer(decision, release));
+
+    auto changed = release;
+    changed.track = "main";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.deviceType = "lkbx";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.version = "2.0.68";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.kind = "migration";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.buildSha = "1123456789abcdef";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.applicationSha256 = std::string(64, 'b');
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.applicationSha256.clear();
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+    changed = release;
+    changed.applicationSizeBytes = 1025;
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, changed));
+
+    // The dashboard's answer cannot swap the image the signature names.
+    auto swapped = decision;
+    swapped.artifacts[0].sha256 = std::string(64, 'c');
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(swapped, release));
+    swapped = decision;
+    swapped.artifacts[0].sizeBytes = 2048;
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(swapped, release));
+    swapped = decision;
+    swapped.artifacts[0].role = "bootloader";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(swapped, release));
+}
+
+void test_signed_offer_refuses_unsigned_images() {
+    // The signature covers the application image only; a filesystem image
+    // would be installed unchecked.
+    auto decision = signedOfferDecision();
+    decision.artifacts[1] = decision.artifacts[0];
+    decision.artifacts[1].role = "filesystem";
+    decision.artifacts[1].installOrder = 0;
+    decision.artifactCount = 2;
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::UNSIGNED_ARTIFACT,
+                      checkOffer(decision, signedOfferRelease()));
+    // Metadata images are never downloaded by the Trainer.
+    decision.artifacts[1].role = "bootloader";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::NONE,
+                      checkOffer(decision, signedOfferRelease()));
+
+    std::string error;
+    TEST_ASSERT_TRUE(firmware::parseDecision(MULTI_ARTIFACT_RESPONSE, "dtt",
+                                             decision, error));
+    auto release = signedOfferRelease();
+    release.track = "main";
+    release.buildSha = "fedcba9876543210";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::UNSIGNED_ARTIFACT,
+                      checkOffer(decision, release));
+}
+
+void test_signed_offer_must_be_built_for_this_hardware_variant() {
+    const auto decision = signedOfferDecision();
+    auto release = signedOfferRelease();
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release, "v1"));
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release, ""));
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release, "default"));
+    release.hardwareVariant.clear();
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release));
+    release.hardwareVariant = "default";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release));
+    release.hardwareVariant = "v1";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release));
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::NONE,
+                      checkOffer(decision, release, "v1"));
+}
+
+void test_signed_migration_bridge_is_for_v2_hardware_on_v1_firmware() {
+    TEST_ASSERT_TRUE(firmware::isSignedForThisHardware("migration", "v1", "v2"));
+    TEST_ASSERT_FALSE(firmware::isSignedForThisHardware("migration", "v1", "v1"));
+    TEST_ASSERT_FALSE(firmware::isSignedForThisHardware("migration", "v2", "v2"));
+    TEST_ASSERT_TRUE(firmware::isSignedForThisHardware("firmware", "v1", "v1"));
+    TEST_ASSERT_TRUE(firmware::isSignedForThisHardware("firmware", "v2", "v2"));
+    TEST_ASSERT_FALSE(firmware::isSignedForThisHardware("firmware", "v1", "v2"));
+    TEST_ASSERT_FALSE(firmware::isSignedForThisHardware("other", "v2", "v2"));
+    TEST_ASSERT_FALSE(firmware::isSignedForThisHardware("firmware", "", ""));
+
+    auto decision = signedOfferDecision();
+    decision.kind = "migration";
+    auto release = signedOfferRelease();
+    release.kind = "migration";
+    // A V1-layout firmware installs the V2 bridge; nothing else may.
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::NONE,
+                      checkOffer(decision, release, "v1"));
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release, "v2"));
+    release.hardwareVariant = "v1";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::WRONG_HARDWARE,
+                      checkOffer(decision, release, "v1"));
+    // A token signed for firmware does not cover a bridge, or the reverse.
+    release = signedOfferRelease();
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, release, "v1"));
+    decision.kind = "firmware";
+    release.kind = "migration";
+    TEST_ASSERT_EQUAL(firmware::UpdateRefusal::RELEASE_MISMATCH,
+                      checkOffer(decision, release, "v2"));
+}
+
+void test_signed_offer_never_goes_back_to_an_older_version() {
+    const auto decision = signedOfferDecision();
+    const auto release = signedOfferRelease();
+    auto running = signedOfferRunning();
+    running.currentVersion = "2.0.68";
+    TEST_ASSERT_EQUAL(
+        firmware::UpdateRefusal::OLDER_VERSION,
+        firmware::checkSignedOffer(running, decision, "v2", release));
+    running.currentVersion = "3.0.0";
+    TEST_ASSERT_EQUAL(
+        firmware::UpdateRefusal::OLDER_VERSION,
+        firmware::checkSignedOffer(running, decision, "v2", release));
+    running.currentVersion = "not-a-version";
+    TEST_ASSERT_EQUAL(
+        firmware::UpdateRefusal::OLDER_VERSION,
+        firmware::checkSignedOffer(running, decision, "v2", release));
+    // The same version is a track move or a rebuild of it, not a rollback.
+    running.currentVersion = "2.0.67";
+    TEST_ASSERT_EQUAL(
+        firmware::UpdateRefusal::NONE,
+        firmware::checkSignedOffer(running, decision, "v2", release));
+    // A provisioning image reports 0.0.0 and takes any signed release.
+    running.currentVersion = "0.0.0";
+    TEST_ASSERT_EQUAL(
+        firmware::UpdateRefusal::NONE,
+        firmware::checkSignedOffer(running, decision, "v2", release));
+}
+
+void test_every_update_refusal_is_described() {
+    for (const auto refusal :
+         {firmware::UpdateRefusal::MISSING_PROVENANCE,
+          firmware::UpdateRefusal::INVALID_PROVENANCE,
+          firmware::UpdateRefusal::RELEASE_MISMATCH,
+          firmware::UpdateRefusal::UNSIGNED_ARTIFACT,
+          firmware::UpdateRefusal::WRONG_HARDWARE,
+          firmware::UpdateRefusal::OLDER_VERSION}) {
+        const std::string text = firmware::describeUpdateRefusal(refusal);
+        TEST_ASSERT_FALSE(text.empty());
+        TEST_ASSERT_NOT_EQUAL(0, text.compare("accepted"));
+        TEST_ASSERT_NOT_EQUAL(0, text.compare("refused"));
+    }
+}
+
+void test_installs_only_the_signed_application_image() {
+    const std::string signedSha = std::string(64, 'a');
+    auto decision = signedOfferDecision();
+    std::string error;
+    const firmware::Artifact *application =
+        firmware::signedApplicationArtifact(decision, signedSha, error);
+    TEST_ASSERT_NOT_NULL(application);
+    TEST_ASSERT_EQUAL_PTR(&decision.artifacts[0], application);
+    // Nothing is fetched unless the signed hash names the offered image.
+    for (const std::string &other :
+         {std::string(), std::string(64, '0'), std::string("abc")}) {
+        error.clear();
+        TEST_ASSERT_NULL(
+            firmware::signedApplicationArtifact(decision, other, error));
+        TEST_ASSERT_FALSE(error.empty());
+    }
+    decision.artifacts[0].sha256[0] = '0';
+    TEST_ASSERT_NULL(
+        firmware::signedApplicationArtifact(decision, signedSha, error));
+    // A filesystem is not covered by the signature; metadata is never fetched.
+    decision = signedOfferDecision();
+    decision.artifacts[1] = decision.artifacts[0];
+    decision.artifacts[1].role = "filesystem";
+    decision.artifacts[1].installOrder = 0;
+    decision.artifactCount = 2;
+    TEST_ASSERT_NULL(
+        firmware::signedApplicationArtifact(decision, signedSha, error));
+    decision.artifacts[1].role = "partitions";
+    TEST_ASSERT_EQUAL_PTR(
+        &decision.artifacts[0],
+        firmware::signedApplicationArtifact(decision, signedSha, error));
+    decision = signedOfferDecision();
+    decision.artifacts[0].role = "bootloader";
+    TEST_ASSERT_NULL(
+        firmware::signedApplicationArtifact(decision, signedSha, error));
+    decision = signedOfferDecision();
+    decision.kind = "other";
+    TEST_ASSERT_NULL(
+        firmware::signedApplicationArtifact(decision, signedSha, error));
+}
+
 }  // namespace
 
 int main(int, char **) {
@@ -600,5 +901,14 @@ int main(int, char **) {
     RUN_TEST(test_migration_prepares_before_giving_up_previous_firmware);
     RUN_TEST(test_staged_final_firmware_must_fit_below_bootloader_staging);
     RUN_TEST(test_migration_accepts_deployed_trainer_id_formats);
+    RUN_TEST(test_trusts_only_the_production_and_staging_storage_hosts);
+    RUN_TEST(test_compares_versions_by_major_minor_patch);
+    RUN_TEST(test_signed_offer_is_accepted_only_when_the_signature_covers_it);
+    RUN_TEST(test_signed_offer_refuses_unsigned_images);
+    RUN_TEST(test_signed_offer_must_be_built_for_this_hardware_variant);
+    RUN_TEST(test_signed_migration_bridge_is_for_v2_hardware_on_v1_firmware);
+    RUN_TEST(test_signed_offer_never_goes_back_to_an_older_version);
+    RUN_TEST(test_every_update_refusal_is_described);
+    RUN_TEST(test_installs_only_the_signed_application_image);
     return UNITY_END();
 }

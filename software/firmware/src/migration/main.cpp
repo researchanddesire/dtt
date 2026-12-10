@@ -843,8 +843,15 @@ firmware::DeviceReport finalFirmwareReport() {
     return report;
 }
 
+// Resolves the final firmware and verifies its signed provenance exactly as
+// the Trainer firmware does (provenance::stageUpdate): a V2 firmware release
+// on this bridge's track, signed by a trusted release key, no older than the
+// bridge. `signedApplicationSha256` then holds the only image hash that may be
+// staged or installed.
 bool resolveFinalFirmware(firmware::DeviceReport &report,
-                          firmware::Decision &decision) {
+                          firmware::Decision &decision,
+                          std::string &signedApplicationSha256) {
+    signedApplicationSha256.clear();
     report = finalFirmwareReport();
     String error;
     if (!firmware::postCheck(RAD_SERVER, report, decision, error)) {
@@ -855,6 +862,16 @@ bool resolveFinalFirmware(firmware::DeviceReport &report,
     firmware::provenance::observeCurrent(report, decision);
     if (!decision.shouldUpdate || decision.kind != "firmware") {
         Serial.println("MIGRATOR_WAITING_FOR_FINAL");
+        return false;
+    }
+    const firmware::UpdateRefusal refusal = firmware::provenance::stageUpdate(
+        report, decision, DTT_HARDWARE_VARIANT, signedApplicationSha256);
+    if (refusal != firmware::UpdateRefusal::NONE) {
+        Serial.printf(
+            "MIGRATOR_FINAL_REFUSED Refusing firmware update release=%s "
+            "version=%s: %s\n",
+            decision.releaseId.c_str(), decision.nextHopVersion.c_str(),
+            firmware::describeUpdateRefusal(refusal));
         return false;
     }
     return true;
@@ -921,20 +938,15 @@ bool stageFinalFirmware() {
     if (!connectWifi()) return false;
     firmware::DeviceReport report;
     firmware::Decision decision;
-    if (!resolveFinalFirmware(report, decision)) return false;
-    const firmware::Artifact *application = nullptr;
-    for (std::size_t index = 0; index < decision.artifactCount; ++index) {
-        const firmware::Artifact &artifact = decision.artifacts[index];
-        if (artifact.role == "application" && application == nullptr) {
-            application = &artifact;
-        } else if (artifact.role == "application" ||
-                   artifact.role == "filesystem") {
-            // Only a single application image can be staged ahead of the
-            // table change.
-            application = nullptr;
-            break;
-        }
+    std::string signedApplicationSha256;
+    if (!resolveFinalFirmware(report, decision, signedApplicationSha256)) {
+        return false;
     }
+    // Only the single signed application image can be staged ahead of the
+    // table change; the download is checked against its signed hash.
+    std::string planError;
+    const firmware::Artifact *application = firmware::signedApplicationArtifact(
+        decision, signedApplicationSha256, planError);
     if (application == nullptr ||
         !firmware::dtt::stagedFinalFirmwareFits(application->sizeBytes,
                                                 FINAL_STAGE_LIMIT)) {
@@ -972,7 +984,6 @@ bool stageFinalFirmware() {
         Serial.println("MIGRATOR_FINAL_RECORD_WRITE_FAILED");
         return false;
     }
-    firmware::provenance::stageUpdate(report, decision);
     Serial.println("MIGRATOR_FINAL_STAGED");
     return true;
 }
@@ -1015,10 +1026,13 @@ bool installFinalFirmware() {
     if (!verifyOrRestoreIdentity() || !connectWifi()) return false;
     firmware::DeviceReport report;
     firmware::Decision decision;
-    if (!resolveFinalFirmware(report, decision)) return false;
-    firmware::provenance::stageUpdate(report, decision);
+    std::string signedApplicationSha256;
+    if (!resolveFinalFirmware(report, decision, signedApplicationSha256)) {
+        return false;
+    }
     String error;
-    if (!firmware::installApplicationAndFilesystem(decision, error)) {
+    if (!firmware::installSignedApplication(decision, signedApplicationSha256,
+                                            error)) {
         Serial.print("MIGRATOR_FINAL_INSTALL_FAILED ");
         Serial.println(error);
         return false;
