@@ -1,5 +1,6 @@
 #include "state.h"
 #include "services/radHil.h"
+#include "services/radPerf.h"
 #include "services/hardwareHealth.h"
 
 #include "freertos/FreeRTOS.h"
@@ -34,6 +35,7 @@ sml::sm<dtt_state_machine, sml::thread_safe<ESP32RecursiveMutex>,
             const char* current = state.c_str();
             if (previous != current) {
                 printf("RAD_STATE %s\n", current);
+                radPerfMode(current);
                 previous = current;
             }
         });
