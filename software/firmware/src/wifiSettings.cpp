@@ -14,6 +14,7 @@
 #include "FirmwareProvenance.h"
 #include "esp_flash.h"
 #include "services/deviceKey.h"
+#include "services/pairingPoll.h"
 #include "services/upload_queue.h"
 #include "state/state.h"
 #include "utils/update.hpp"
@@ -424,13 +425,21 @@ int postJson(const String &endpoint, const JsonDocument &doc,
 #ifndef PROVISION
 void checkIfPairedTask(void *pvParameters) {
     auto isInCorrectState = []() { return stateMachine->is("pairing"_s); };
+    const uint32_t shownSince = millis();
 
     while (isInCorrectState()) {
         getIsPaired();
         if (dashboardState.isPaired) {
             break;
         }
-        vTaskDelay(2000 / portTICK_PERIOD_MS);
+        // The pairing screen has no time limit: ask less often once it has
+        // been up a while, and wait in short steps so leaving the screen
+        // ends this task at once (rad-app#3350).
+        const uint32_t waitMs = pairingPoll::delayMs(millis() - shownSince);
+        for (uint32_t waited = 0; waited < waitMs && isInCorrectState();
+             waited += 250) {
+            vTaskDelay(250 / portTICK_PERIOD_MS);
+        }
     }
 
     if (dashboardState.isPaired) {
@@ -1327,6 +1336,11 @@ uint8_t getIsPaired() {
             static_cast<deviceKey::Refusal>(metrics.identityRefusal);
         if (refusal == deviceKey::Refusal::TokenRequired ||
             refusal == deviceKey::Refusal::TokenRefused) {
+            break;
+        }
+        // Nor does any other answer, "not paired" (418) included: ask again
+        // only when no answer came or the server failed (rad-app#3350).
+        if (!pairingPoll::retryAfter(httpResponseCode)) {
             break;
         }
         vTaskDelay(500 / portTICK_PERIOD_MS);  // small delay before retry
