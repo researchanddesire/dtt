@@ -154,19 +154,42 @@ def build_define_values(flag_name):
     return values
 
 
-# Production firmware turns Bluetooth on only once every connection has to pair
-# over an encrypted, authenticated link. src/services/rad_ble.cpp holds the same
-# rule (kRadBleRequiresAuthenticatedLink); lift both together.
-def refuse_production_bluetooth():
-    production = (str(env.get("PIOENV", "")).startswith("production")
-                  or "main" in build_define_values("FIRMWARE_TRACK"))
-    if production and any(value != "0" for value in build_define_values("DTT_ENABLE_RAD_BLE")):
-        raise ValueError(
-            "Production firmware cannot enable Bluetooth until the DTT requires "
-            "an authenticated, encrypted Bluetooth link")
+# Release firmware (staging, production or the main track) with Bluetooth
+# requires passkey pairing: src/services/rad_ble.cpp selects Security::Paired
+# outside development builds and asserts it. These defines would open the
+# development bench surface, unsigned direct updates, pairing codes on serial,
+# a serial command that opens the pairing window, or an unpaired link, so
+# release builds refuse them.
+BLUETOOTH_DEVELOPMENT_ONLY = (
+    "VERSIONDEV",
+    "RADBLE_ALLOW_UNSIGNED_OTA",
+    "RADBLE_LOG_PASSKEY",
+    "DTT_BLE_PAIRING_BENCH_HOOK",
+    "DTT_RAD_BLE_REQUIRES_PAIRING",
+)
 
 
-refuse_production_bluetooth()
+def refuse_weakened_release_bluetooth():
+    tracks = build_define_values("FIRMWARE_TRACK")
+    release = (str(env.get("PIOENV", "")).startswith(("production", "staging"))
+               or any(track in ("main", "staging") for track in tracks))
+    bluetooth = any(value != "0" for value in build_define_values("DTT_ENABLE_RAD_BLE"))
+    if not (release and bluetooth):
+        return
+    for flag in BLUETOOTH_DEVELOPMENT_ONLY:
+        values = build_define_values(flag)
+        # Pairing may only be asked for; turning it off is development only.
+        if flag == "DTT_RAD_BLE_REQUIRES_PAIRING":
+            values = [value for value in values if value != "1"]
+        elif flag == "RADBLE_ALLOW_UNSIGNED_OTA":
+            values = [value for value in values if value != "0"]
+        if values:
+            raise ValueError(
+                "Release firmware with Bluetooth requires pairing and signed updates; "
+                f"{flag} is for development builds only")
+
+
+refuse_weakened_release_bluetooth()
 
 
 sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")).parent / "scripts"))

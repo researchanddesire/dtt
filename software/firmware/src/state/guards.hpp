@@ -2,6 +2,7 @@
 #define GUARDS_HPP
 #include "events.hpp"
 #include "wifiSettings.h"
+#include "services/blePairing.h"
 
 template <typename Event = done>
 constexpr auto isWifiConnected =
@@ -27,6 +28,13 @@ constexpr auto hasUpdate =
 template <typename Event = done>
 constexpr auto hasTrainerId =
     [](const Event &) -> bool { return !trainerId.isEmpty(); };
+
+#if DTT_RAD_BLE_REQUIRES_PAIRING && !defined(PROVISION)
+// The physical button, not a Bluetooth request, sent this event.
+template <typename Event = done>
+constexpr auto isPhysicalButton =
+    [](const Event &) -> bool { return blePairingAvailableFromButton(); };
+#endif
 
 // The dashboard holds this trainer bound to a device key it does not hold.
 template <typename Event = done>

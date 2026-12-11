@@ -21,10 +21,11 @@ assembly documentation remain separate. The public Trainer keeps BLE disabled,
 its SDK security patches, both deployed partition tables, and 16 KiB OTA reserve.
 
 The private Trainer's BLE-enabled staging-v2 profile uses four pending command
-slots and four overflow slots, freeing about 12 KiB for TLS on its non-PSRAM
-ESP32. `scripts/ble_memory.py` generates a configured build copy of the pinned
-RadBLE source; it fails if the reviewed allocation sites change. Message sizes,
-characteristics, leases and the existing queue-full responses are unchanged.
+slots and four overflow slots and an 8 KiB server task, freeing about 12 KiB
+for TLS on its non-PSRAM ESP32 (RadBLE `Config::queueDepth` and
+`taskStackBytes`, set from `DTT_RADBLE_QUEUE_DEPTH` and
+`DTT_RADBLE_TASK_STACK_BYTES`). Message sizes, characteristics, leases and the
+existing queue-full responses are unchanged.
 The staging V2 bench allows one BLE client and omits unused central/scanning
 roles, preserving its server characteristics, packet sizes and lease protocol.
 Production retains its existing BLE connection capacity. The public Trainer

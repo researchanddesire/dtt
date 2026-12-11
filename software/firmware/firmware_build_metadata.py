@@ -5,8 +5,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")).parent / "scripts"))
-from ble_memory import install
-install(env)
 from tls_log_size import install as install_tls_log_size
 install_tls_log_size(env)
 from webserver_boundary import install as install_webserver_boundary

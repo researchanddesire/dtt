@@ -33,7 +33,7 @@ class SourceBehaviourTests(unittest.TestCase):
         fetch = between(wifi, "void fetchSettingsTask(", "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
         html = between(portal, "String WiFiManager::htmlEntities(", "\n/**")
         # This is the actual pinned dependency used by the firmware, including
-        # its final envelope serialization and unchanged 509-byte rejection gate.
+        # its response encoder and unchanged 509-byte rejection gate.
         reply_root = ROOT / ".pio/libdeps/test_native/RadBLE/src"
         reply_source = (reply_root / "RadBle.cpp").read_text(encoding="utf-8")
         reply = between(reply_source, "void Server::sendStage(", "\nvoid Server::sendSerialized(")
@@ -65,7 +65,7 @@ class SourceBehaviourTests(unittest.TestCase):
             for local_http in (False, True):
                 with self.subTest(local_http=local_http):
                     binary = Path(directory) / ("development" if local_http else "production")
-                    command = [os.environ.get("CXX", "c++"), "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-I", directory, "-I", str(includes), "-I", str(reply_root), "-I", str(ROOT / "src"), "-I", str(ROOT / "lib/TrainingTypes/src"), "-I", str(ROOT / "lib/FirmwareUpdateProtocol/src"), str(cpp), "-o", str(binary)]
+                    command = [os.environ.get("CXX", "c++"), "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-I", directory, "-I", str(includes), "-I", str(reply_root), "-I", str(ROOT / "src"), "-I", str(ROOT / "lib/TrainingTypes/src"), "-I", str(ROOT / "lib/FirmwareUpdateProtocol/src"), str(cpp), str(reply_root / "RadBleResponse.cpp"), "-o", str(binary)]
                     if local_http:
                         command += ["-DDTT_ALLOW_LOCAL_HTTP"]
                     subprocess.run(command, check=True, capture_output=True, text=True)

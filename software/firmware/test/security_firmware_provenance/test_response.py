@@ -79,7 +79,7 @@ inline int mbedtls_pk_verify(mbedtls_pk_context*,int,const unsigned char*,size_t
             cpp.write_text("#define TEST_CRYPTO_DIRECTORY " + json.dumps(str(directory)) + "\n" + source)
             binary = directory / "provenance"
             compiler = os.environ.get("CXX", "c++")
-            command = [compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-I", str(directory), "-I", str(ROOT / ".pio/libdeps/test_native/ArduinoJson/src"), "-I", str(reply_root), "-I", str(ROOT / "lib/FirmwareUpdateProtocol/src"), str(cpp), "-o", str(binary)]
+            command = [compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-I", str(directory), "-I", str(ROOT / ".pio/libdeps/test_native/ArduinoJson/src"), "-I", str(reply_root), "-I", str(ROOT / "lib/FirmwareUpdateProtocol/src"), str(cpp), str(reply_root / "RadBleResponse.cpp"), "-o", str(binary)]
             try:
                 subprocess.run(command, check=True, capture_output=True, text=True)
                 result = subprocess.run([str(binary)], check=True, capture_output=True, text=True)

@@ -15,6 +15,7 @@
 #include "FirmwareProvenanceResponse.h"
 #include "constants/Version.h"
 #include "input.h"
+#include "services/blePairing.h"
 #include "services/board.hpp"
 #include "services/leds.h"
 #include "services/rad_ble_events.h"
@@ -41,10 +42,21 @@
 #define FIRMWARE_TRACK "development"
 #endif
 
+#ifndef DTT_RADBLE_QUEUE_DEPTH
+#define DTT_RADBLE_QUEUE_DEPTH 0  // library default
+#endif
+#ifndef DTT_RADBLE_TASK_STACK_BYTES
+#define DTT_RADBLE_TASK_STACK_BYTES 0  // library default
+#endif
+
+#if !RADBLE_HAS_PAIRING
+#error "The DTT needs a RadBLE release with Security::Paired"
+#endif
+
 // Development builds keep the bench surface: the virtual button and state
 // events, the diagnostic reward and punishment pulses, calibration and update
-// channel writes, Wi-Fi control and direct update. Staging builds expose only
-// what a trainer's controller app uses until every link has to pair.
+// channel writes and Wi-Fi control. Release builds expose only what a
+// trainer's controller app uses.
 #ifdef VERSIONDEV
 #define DTT_RAD_BLE_BENCH_SURFACE 1
 #else
@@ -57,15 +69,34 @@ constexpr bool sameText(const char* left, const char* right) {
     return *left == *right && (*left == '\0' || sameText(left + 1, right + 1));
 }
 
-// Production firmware turns Bluetooth on only once every connection has to
-// pair over an encrypted, authenticated link. Set this from the library's
-// pairing requirement when the DTT adopts it, and lift the matching check in
-// pre_build_script.py in the same change.
-constexpr bool kRadBleRequiresAuthenticatedLink = false;
-static_assert(kRadBleRequiresAuthenticatedLink ||
-                  !sameText(FIRMWARE_TRACK, "main"),
-              "Production firmware cannot enable Bluetooth before it "
-              "requires an authenticated link");
+// Every link of a release build must pair (passkey entry, LE Secure
+// Connections, bonding) before it reads or changes anything beyond the
+// public Bluetooth fields. Only development builds stay open, and
+// pre_build_script.py keeps their flags out of release builds.
+constexpr radble::Security kRadBleSecurity =
+    DTT_RAD_BLE_REQUIRES_PAIRING ? radble::Security::Paired
+                                 : radble::Security::Open;
+static_assert(kRadBleSecurity == radble::Security::Paired ||
+                  sameText(FIRMWARE_TRACK, "development"),
+              "Release firmware cannot enable Bluetooth without pairing");
+static_assert(!DTT_RAD_BLE_BENCH_SURFACE ||
+                  sameText(FIRMWARE_TRACK, "development"),
+              "Only development firmware keeps the Bluetooth bench surface");
+static_assert(DTT_RADBLE_TASK_STACK_BYTES == 0 ||
+                  (DTT_RADBLE_TASK_STACK_BYTES >= 8192 &&
+                   DTT_RADBLE_TASK_STACK_BYTES <= 12288),
+              "RadBLE task stack must stay between 8 and 12 KiB");
+static_assert(DTT_RADBLE_QUEUE_DEPTH == 0 ||
+                  (DTT_RADBLE_QUEUE_DEPTH >= 4 && DTT_RADBLE_QUEUE_DEPTH <= 16),
+              "RadBLE queue depth must stay between 4 and 16");
+
+// Direct OTA installs only signed releases for this hardware variant and, on
+// a release build, its own track: staging firmware cannot be moved to the
+// production key over Bluetooth, nor the reverse. Development builds accept
+// either track.
+constexpr const char* kOtaTrack = sameText(FIRMWARE_TRACK, "main")      ? "main"
+                                  : sameText(FIRMWARE_TRACK, "staging") ? "staging"
+                                                                        : nullptr;
 
 constexpr uint16_t R = radble::RESOURCE_READABLE |
                        radble::RESOURCE_AVAILABLE;
@@ -1123,7 +1154,28 @@ class ServerCallbacks final : public NimBLEServerCallbacks {
         radBleServer.onDisconnect(connection.getConnHandle());
         server->startAdvertising();
     }
+
+    // Pairing: the library supplies a fresh code for every pairing, refuses
+    // numeric comparison and checks that the link is authenticated.
+    uint32_t onPassKeyDisplay() override {
+        return radBleServer.onPassKeyDisplay();
+    }
+
+    void onConfirmPassKey(NimBLEConnInfo& connection, uint32_t pin) override {
+        radBleServer.onConfirmPassKey(connection, pin);
+    }
+
+    void onAuthenticationComplete(NimBLEConnInfo& connection) override {
+        radBleServer.onAuthenticationComplete(connection);
+    }
 };
+
+#if DTT_RAD_BLE_REQUIRES_PAIRING
+// Pairing callbacks run on the NimBLE host task; the pairing page draws.
+void showPairingCode(uint32_t code, void*) { blePairingNoteCode(code); }
+void pairingFinished(bool paired, void*) { blePairingNoteFinished(paired); }
+void pairingWindowChanged(bool open, void*) { blePairingNoteWindow(open); }
+#endif
 
 ServerCallbacks serverCallbacks;
 
@@ -1167,7 +1219,7 @@ bool initRadBle() {
     NimBLEDevice::setMTU(512);
     auto* server = NimBLEDevice::createServer();
     server->setCallbacks(&serverCallbacks);
-    const radble::Config config = {
+    radble::Config config = {
         .identity = {
             .deviceType = "DTT",
             .deviceName = "DTT",
@@ -1178,8 +1230,7 @@ bool initRadBle() {
         },
         // Outside development builds there is no Wi-Fi control (the
         // library gates it on CAP_CONNECTIVITY; Wi-Fi setup uses the
-        // trainer's own portal), no diagnostic outputs and no direct update
-        // (network updates remain).
+        // trainer's own portal) and no diagnostic outputs.
         .capabilities = radble::CAP_BUTTON | radble::CAP_POWER |
                         radble::CAP_ANALOG |
 #ifndef PROVISION
@@ -1202,8 +1253,8 @@ bool initRadBle() {
 #endif
 #if DTT_RAD_BLE_BENCH_SURFACE
                     radble::CHANNEL_CONNECTIVITY |
-                    radble::CHANNEL_APPLICATION_OTA |
 #endif
+                    radble::CHANNEL_APPLICATION_OTA |
                     radble::CHANNEL_INDICATOR | radble::CHANNEL_BATTERY,
         .resources = RESOURCES,
         .resourceCount = sizeof(RESOURCES) / sizeof(RESOURCES[0]),
@@ -1214,9 +1265,21 @@ bool initRadBle() {
             .otaSafetyHandler = prepareOta,
             .leaseReleaseHandler = releaseDiagnosticOutputs,
             .streamSafetyHandler = nullptr,
+            .readSnapshotHandler = nullptr,
+            .otaVerifyHandler = nullptr,
+            // Unpaired links are refused by the library before this point.
+            .authorizeHandler = nullptr,
         },
         .context = nullptr,
     };
+    config.taskStackBytes = DTT_RADBLE_TASK_STACK_BYTES;
+    config.queueDepth = DTT_RADBLE_QUEUE_DEPTH;
+    config.otaVerification.hardwareVariant = DTT_HARDWARE_VARIANT;
+    config.otaVerification.track = kOtaTrack;
+    config.security = kRadBleSecurity;
+#if DTT_RAD_BLE_REQUIRES_PAIRING
+    config.pairing = {showPairingCode, pairingFinished, pairingWindowChanged};
+#endif
     if (!radBleServer.begin(server, config)) return false;
 #ifndef PROVISION
     trainingEvents = xQueueCreate(TRAINING_EVENT_QUEUE_LENGTH,
