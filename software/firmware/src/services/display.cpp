@@ -1,5 +1,6 @@
 #include "display.h"
 #include "capturedDisplay.h"
+#include "pages/textWrap.h"
 
 #include <esp_log.h>
 
@@ -105,165 +106,42 @@ void refreshFooter() {
     display.updateDisplayArea(TIMEOUT_TILES, 0, 16 - TIMEOUT_TILES, 1);
 }
 
+static int strWidth(const String& s) { return display.getStrWidth(s.c_str()); }
+
 int drawWrappedText(const int x, const int y, const String& text,
                     const bool center) {
-    const int maxWidth = display.getDisplayWidth() - x;
     const int lineHeight = display.getMaxCharHeight();
-    const int fontHeight = display.getFontAscent();
-    int cursorY = y + fontHeight;
+    int cursorY = y + display.getFontAscent();
     int lineCount = 0;
 
-    String word;
-    String line;
-    const size_t textLen = text.length();
-
-    auto drawLine = [&](const String& l) {
-        int drawX = x;
-        if (center) {
-            const int lineWidth = display.getStrWidth(l.c_str());
-            drawX = (display.getDisplayWidth() - x - lineWidth) / 2 + x;
-        }
-        display.drawStr(drawX, cursorY, l.c_str());
-        cursorY += lineHeight;
-        lineCount++;
-    };
-
-    for (size_t i = 0; i < textLen; ++i) {
-        // Handle literal "\\n" as a line break
-        if (text[i] == '\\' && i + 1 < textLen && text[i + 1] == 'n') {
-            if (word.length() > 0) {
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            drawLine(line);
-            line.clear();
-            word.clear();
-            i++;  // Skip the 'n'
-            continue;
-        }
-        char c = text[i];
-        if (c == ' ' || c == '\n' || i == textLen - 1) {
-            if (i == textLen - 1 && c != ' ' && c != '\n') {
-                word += c;
-            }
-            // Prepare testLine = line + (line empty? "" : " ") + word
-            String testLine = line;
-            if (testLine.length() > 0) {
-                testLine += ' ';
-            }
-            testLine += word;
-            if (const int testWidth = display.getStrWidth(testLine.c_str());
-                testWidth > maxWidth && line.length() > 0) {
-                drawLine(line);
-                line = word;
-            } else {
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            word.clear();
-            if (c == '\n') {
-                drawLine(line);
-                line.clear();
-            }
-        } else {
-            word += c;
-        }
-    }
-    if (line.length() > 0) {
-        drawLine(line);
-    }
+    textWrap::forEachLine(text, display.getDisplayWidth() - x, strWidth,
+                          [&](const String& l) {
+                              int drawX = x;
+                              if (center) {
+                                  const int lineWidth = strWidth(l);
+                                  drawX = (display.getDisplayWidth() - x -
+                                           lineWidth) / 2 + x;
+                              }
+                              display.drawStr(drawX, cursorY, l.c_str());
+                              cursorY += lineHeight;
+                              lineCount++;
+                          });
     return lineCount;
 }
 
 /**
- * Calculate the number of lines that text will wrap to when displayed.
- * This function simulates the text wrapping logic from drawWrappedText()
- * without actually drawing anything, allowing us to calculate total height
- * for vertical centering purposes.
- * 
+ * Calculate the number of lines that text will wrap to when displayed, with
+ * the same rule as drawWrappedText() (textWrap::forEachLine), without
+ * drawing anything, so pages can work out their height before they draw.
+ *
  * @param x The x-offset for the text (affects available width)
  * @param text The text string to calculate lines for
  * @return The number of lines the text will occupy when wrapped
  */
 int calculateWrappedTextLines(const int x, const String& text) {
-    // Calculate available width for text wrapping
-    const int maxWidth = display.getDisplayWidth() - x;
     int lineCount = 0;
-
-    String word;
-    String line;
-    const size_t textLen = text.length();
-
-    // Helper lambda to increment line count (matches drawWrappedText's drawLine)
-    auto countLine = [&](const String& l) {
-        lineCount++;
-    };
-
-    // Process text character by character, building words and lines
-    for (size_t i = 0; i < textLen; ++i) {
-        // Handle literal "\\n" as a line break (escaped newline)
-        if (text[i] == '\\' && i + 1 < textLen && text[i + 1] == 'n') {
-            if (word.length() > 0) {
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            countLine(line);
-            line.clear();
-            word.clear();
-            i++;  // Skip the 'n'
-            continue;
-        }
-        
-        char c = text[i];
-        // Check for word boundaries (space, newline, or end of string)
-        if (c == ' ' || c == '\n' || i == textLen - 1) {
-            // Add final character to word if it's not whitespace
-            if (i == textLen - 1 && c != ' ' && c != '\n') {
-                word += c;
-            }
-            
-            // Test if adding this word would exceed max width
-            String testLine = line;
-            if (testLine.length() > 0) {
-                testLine += ' ';
-            }
-            testLine += word;
-            
-            // If line would be too wide and we have content, wrap to new line
-            if (const int testWidth = display.getStrWidth(testLine.c_str());
-                testWidth > maxWidth && line.length() > 0) {
-                countLine(line);
-                line = word;  // Start new line with current word
-            } else {
-                // Add word to current line
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            word.clear();
-            
-            // Handle explicit newline character
-            if (c == '\n') {
-                countLine(line);
-                line.clear();
-            }
-        } else {
-            // Build current word character by character
-            word += c;
-        }
-    }
-    
-    // Count any remaining line content
-    if (line.length() > 0) {
-        countLine(line);
-    }
+    textWrap::forEachLine(text, display.getDisplayWidth() - x, strWidth,
+                          [&](const String&) { lineCount++; });
     return lineCount;
 }
 
