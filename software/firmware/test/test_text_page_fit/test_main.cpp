@@ -7,6 +7,7 @@
 // build has none, so give it the production one.
 #define RAD_SERVER "https://dashboard.researchanddesire.com"
 #include "../../src/constants/strings.h"
+#include "../../src/pages/footerLayout.h"
 #include "../../src/pages/textWrap.h"
 #include "helvR08Widths.h"
 
@@ -105,6 +106,69 @@ void test_a_word_wider_than_the_line_keeps_a_line_of_its_own() {
     TEST_ASSERT_EQUAL_STRING(word.c_str(), lines[1].c_str());
 }
 
+// --- Footer row: the button hints (setFooter) ---
+
+namespace {
+
+// The hint font, spleen5x8_mu, gives every character a 5-pixel cell (U8g2
+// 2.36.12 getStrWidth); setFooter draws the hints in capitals.
+int hintWidth(const std::string& text) {
+    return 5 * static_cast<int>(text.size());
+}
+
+// The left hint ends at least a space before the right one starts.
+void assertHintsKeepApart(const std::string& left, const std::string& right) {
+    const int rightX = footerLayout::rightHintX(hintWidth(right));
+    const std::string message = left + " | " + right;
+    TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(0, rightX, message.c_str());
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(rightX - 5, hintWidth(left),
+                                      message.c_str());
+}
+
+}  // namespace
+
+// researchanddesire/rad-app#3422: the right hint was drawn at 128 - width - 8,
+// so its cell ended at column 119, next to the timeout icon's first lit
+// column (121): "RESTART" and "NEXT" light column 119 and left one blank
+// column. Now at least three stay blank whatever the last letter.
+void test_the_right_hint_keeps_a_gap_before_the_timeout_icon() {
+    TEST_ASSERT_EQUAL(120, footerLayout::TIMEOUT_TILE_X);
+    TEST_ASSERT_EQUAL(121, footerLayout::TIMEOUT_ICON_FIRST_COLUMN);
+    TEST_ASSERT_EQUAL(1, footerLayout::TIMEOUT_ICON_FIRST_COLUMN -
+                             (128 - hintWidth("RESTART") - 8 +
+                              hintWidth("RESTART")));
+
+    for (const char* hint :
+         {NEXT_HOLD_PLAY, PAGE_FINAL_RIGHT_FOOTER, "Restart", PLAY, OK_BUTTON}) {
+        const int width = hintWidth(hint);
+        TEST_ASSERT_EQUAL_MESSAGE(3, footerLayout::rightHintIconGap(width), hint);
+        TEST_ASSERT_EQUAL_MESSAGE(118, footerLayout::rightHintX(width) + width,
+                                  hint);
+    }
+    TEST_ASSERT_EQUAL(38, footerLayout::rightHintX(hintWidth(NEXT_HOLD_PLAY)));
+}
+
+// Every page that shows two hints, with the widest left hint it can have.
+void test_both_hints_fit_side_by_side() {
+    // Session, toy and segment details: "<segment>/<count>" and Next / Play
+    // (a complete session has at most 8 segments; leave room for two digits).
+    assertHintsKeepApart("10/10", NEXT_HOLD_PLAY);
+    assertHintsKeepApart("10/10", PLAY);
+    // Calibration failed.
+    assertHintsKeepApart("Hold: keep", "Retry");
+    // Three strikes.
+    assertHintsKeepApart(THREE_STRIKES_FOOTER, "Restart");
+    // Welcome: version and serial number (the dashboard's trainer number, a
+    // few digits; six leave room), then pairing and Skip / Hold Wi-Fi.
+    assertHintsKeepApart("v2.10.123.DEV", "999999");
+    assertHintsKeepApart(BLE_PAIRING_HINT, std::string(SKIP) + SLASH + HOLD +
+                                               SPACE + WIFI);
+    // Pairing page: the Trainer ID and Skip.
+    assertHintsKeepApart("ID: 1234567890", PAGE_PAIRING_RIGHT_FOOTER);
+    // Bluetooth pairing code, no left hint.
+    assertHintsKeepApart("", BLE_PAIRING_FOOTER);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -115,5 +179,7 @@ int main(int, char**) {
     RUN_TEST(test_the_other_icon_page_texts_fit);
     RUN_TEST(test_line_breaks_in_the_text_end_a_line);
     RUN_TEST(test_a_word_wider_than_the_line_keeps_a_line_of_its_own);
+    RUN_TEST(test_the_right_hint_keeps_a_gap_before_the_timeout_icon);
+    RUN_TEST(test_both_hints_fit_side_by_side);
     return UNITY_END();
 }

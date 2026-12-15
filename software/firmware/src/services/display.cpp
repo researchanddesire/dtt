@@ -1,5 +1,6 @@
 #include "display.h"
 #include "capturedDisplay.h"
+#include "pages/footerLayout.h"
 #include "pages/textWrap.h"
 
 #include <esp_log.h>
@@ -39,6 +40,8 @@ void initDisplay() {
 
 #define ICON_TILES 3
 #define TIMEOUT_TILES 1
+static_assert(footerLayout::TIMEOUT_TILE_X == 128 - 8 * TIMEOUT_TILES,
+              "the footer layout keeps the timeout tile where it is drawn");
 
 void clearIcons() {
     display.setClipWindow(128 - 8 * ICON_TILES, 0, 128, 8);
@@ -179,7 +182,9 @@ void setFooter(String& left, String& right) {
     clearFooter();
     display.setFont(u8g2_font_spleen5x8_mu);
     display.drawStr(0, 64, left.c_str());
-    display.drawStr(128 - display.getStrWidth(right.c_str()) - 8, 64,
-                    right.c_str());
+    // A small gap before the timeout icon, so the icon does not read as part
+    // of the hint.
+    display.drawStr(footerLayout::rightHintX(display.getStrWidth(right.c_str())),
+                    64, right.c_str());
     refreshFooter();
 }
