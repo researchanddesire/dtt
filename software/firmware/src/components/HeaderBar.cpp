@@ -4,6 +4,7 @@
 
 #include "WiFi.h"
 #include "input.h"
+#include "pages/footerLayout.h"
 #include "services/display.h"
 #include "state/state.h"
 
@@ -72,7 +73,7 @@ bool shouldDrawTimeoutIcon() {
 }
 
 void drawTimeoutIcon() {
-    const int x = 128 - 8;
+    const int x = footerLayout::TIMEOUT_TILE_X;
     const int y = 58;
     const int level = getTimeoutLevel();
     display.setFont(timeoutFont);

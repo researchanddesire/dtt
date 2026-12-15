@@ -153,6 +153,7 @@ constexpr auto drawLoadSettingsPage = []() {
     const bool online =
         (WiFiClass::status() == WL_CONNECTED) && healthCheckPassed;
     drawTextPage(TextPage{
+        .header = online ? EMPTY_STRING : PAGE_OFFLINE_HEADER,
         .icon = 297,
         .content = online ? PAGE_SETTINGS_STALE_CONTENT : PAGE_OFFLINE_CONTENT,
         .rightFooter = NEXT_HOLD_PLAY,
