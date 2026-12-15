@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "constants/strings.h"
+#include "footerHint.h"
 
 static auto TAG = "DISPLAY";
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R2, OLED_RESET, /* clock=*/22,
@@ -59,12 +60,17 @@ void clearFooter() {
     display.clearBuffer();
 }
 
+// The button hint setFooter last drew on the footer row.
+static footerHint::OnScreen<String> footerOnScreen;
+
 auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
     const int y1 = includeHeader ? 0 : 8;
     const int y2 = includeFooter ? 64 : 56;
 
     display.setClipWindow(0, y1, 128, y2);
     display.clearBuffer();
+    // The page takes the footer row: the next setFooter draws its hint again.
+    if (includeFooter) footerOnScreen.forget();
 }
 
 void refreshIcons() {
@@ -268,8 +274,6 @@ int calculateWrappedTextLines(const int x, const String& text) {
 }
 
 static String lastHeaderText = EMPTY_STRING;
-static String lastFooterLeftText = EMPTY_STRING;
-static String lastFooterRightText = EMPTY_STRING;
 
 void setHeader(String& text) {
     if (text == lastHeaderText) {
@@ -291,11 +295,9 @@ void setHeader(String& text) {
 }
 
 void setFooter(String& left, String& right) {
-    if (left == lastFooterLeftText && right == lastFooterRightText) {
+    if (!footerOnScreen.needsDrawing(left, right)) {
         return;
     }
-    lastFooterLeftText = left;
-    lastFooterRightText = right;
     left.toUpperCase();
     right.toUpperCase();
     clearFooter();
