@@ -22,6 +22,11 @@ void refreshTimeout();
 
 void clearIcons();
 void refreshIcons();
+// A page clear took the Wi-Fi and battery icons out of the frame buffer (the
+// panel still shows them): the header bar draws them again. The first only
+// looks; the second, called with the display mutex held, also resets it.
+bool statusIconsNeedDrawing();
+bool takeStatusIconsCleared();
 
 void clearHeader();
 void clearFooter();

@@ -7,6 +7,7 @@
 #include <esp_log.h>
 
 #include <algorithm>
+#include <atomic>
 
 #include "constants/strings.h"
 #include "footerHint.h"
@@ -61,9 +62,19 @@ void clearFooter() { displayAreas::clear(display, displayAreas::FOOTER); }
 // The button hint setFooter last drew on the footer row.
 static footerHint::OnScreen<String> footerOnScreen;
 
+// Set when a page clear has taken the status icons out of the buffer; the
+// header bar draws them again. Read without the display mutex, set and taken
+// with it.
+static std::atomic<bool> statusIconsCleared{false};
+
+bool statusIconsNeedDrawing() { return statusIconsCleared.load(); }
+
+bool takeStatusIconsCleared() { return statusIconsCleared.exchange(false); }
+
 auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
-    displayAreas::clear(display,
-                        displayAreas::page(includeFooter, includeHeader));
+    const auto area = displayAreas::page(includeFooter, includeHeader);
+    displayAreas::clear(display, area);
+    if (displayAreas::coversStatusIcons(area)) statusIconsCleared = true;
     // The page takes the footer row: the next setFooter draws its hint again.
     if (includeFooter) footerOnScreen.forget();
 }

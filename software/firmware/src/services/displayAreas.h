@@ -46,6 +46,15 @@ constexpr Area page(const bool includeFooter, const bool includeHeader) {
                 includeFooter ? HEIGHT : HEIGHT - ROW};
 }
 
+// Whether clearing `area` takes the status icons (Wi-Fi, battery) out of the
+// frame buffer. A page that clears the top row (clearPage with the header)
+// sends the header text but not the icon tiles, so the panel keeps the icons
+// while the buffer loses them: the header bar then draws them again.
+constexpr bool coversStatusIcons(const Area &area) {
+    return area.x0 < ICONS.x1 && ICONS.x0 < area.x1 && area.y0 < ICONS.y1 &&
+           ICONS.y0 < area.y1;
+}
+
 // Blanks `area` in the frame buffer and leaves the clip window on it, as the
 // clear helpers always have: what is drawn next, until the next
 // setMaxClipWindow, stays inside the area. Everything outside it keeps its

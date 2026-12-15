@@ -220,6 +220,28 @@ void test_clear_restores_the_draw_colour() {
     }
 }
 
+// Only a page clear that takes the top row takes the status icons out of the
+// buffer (the QR pages and the clear between states); the header bar then
+// draws them again. Page, header text, hint and timeout clears keep them.
+void test_only_top_row_page_clears_take_the_icons() {
+    TEST_ASSERT_TRUE(displayAreas::coversStatusIcons(displayAreas::page(true, true)));
+    TEST_ASSERT_TRUE(displayAreas::coversStatusIcons(displayAreas::page(false, true)));
+    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::page(true, false)));
+    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::page(false, false)));
+    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::HEADER));
+    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::FOOTER));
+    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::TIMEOUT));
+    TEST_ASSERT_TRUE(displayAreas::coversStatusIcons(displayAreas::ICONS));
+    // Checked against the pixels: an area covers the icons exactly when
+    // clearing it turns an icon pixel off.
+    for (const Area &a : everyArea()) {
+        Canvas canvas;
+        drawAWholeScreen(canvas);
+        displayAreas::clear(canvas, a);
+        TEST_ASSERT_EQUAL(displayAreas::coversStatusIcons(a), !canvas.on(106, 1));
+    }
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_areas_are_whole_tiles_on_the_screen);
@@ -231,5 +253,6 @@ int main(int, char **) {
     RUN_TEST(test_page_clear_keeps_header_and_hint);
     RUN_TEST(test_drawing_after_a_clear_stays_inside_the_area);
     RUN_TEST(test_clear_restores_the_draw_colour);
+    RUN_TEST(test_only_top_row_page_clears_take_the_icons);
     return UNITY_END();
 }
