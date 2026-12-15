@@ -121,9 +121,12 @@ void headerBarTask(void *pvParameters) {
         const bool shouldDrawWifi = shouldDrawWifiIcon();
         const bool shouldDrawBattery = shouldDrawBatteryIcon(charging, batteryLevel);
         const bool shouldDrawTimeout = shouldDrawTimeoutIcon();
+        // A page that cleared the top row left the icons on the panel but not
+        // in the frame buffer (the USB screen capture copies the buffer).
+        const bool iconsCleared = statusIconsNeedDrawing();
 
         const bool shouldDraw = shouldDrawWifi || shouldDrawBattery ||
-                                shouldDrawTimeout;
+                                iconsCleared || shouldDrawTimeout;
         if (!shouldDraw) {
             vTaskDelay(100 / portTICK_PERIOD_MS);
             continue;
@@ -134,7 +137,9 @@ void headerBarTask(void *pvParameters) {
                  shouldDrawWifi, shouldDrawBattery, shouldDrawTimeout);
 
         if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-            if (shouldDrawWifi || shouldDrawBattery) {
+            // Taken with the mutex held, so a page clear cannot slip between.
+            const bool redrawIcons = takeStatusIconsCleared();
+            if (shouldDrawWifi || shouldDrawBattery || redrawIcons) {
                 clearIcons();
                 drawWifiIcon(128 - 26, 0);
                 drawBatteryIcon(128 - 12, 0, charging, voltage);

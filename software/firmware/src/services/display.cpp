@@ -1,11 +1,13 @@
 #include "display.h"
 #include "capturedDisplay.h"
+#include "displayAreas.h"
 #include "pages/footerLayout.h"
 #include "pages/textWrap.h"
 
 #include <esp_log.h>
 
 #include <algorithm>
+#include <atomic>
 
 #include "constants/strings.h"
 #include "footerHint.h"
@@ -39,40 +41,40 @@ void initDisplay() {
     ESP_LOGI(TAG, "Display initialization complete.");
 }
 
-#define ICON_TILES 3
-#define TIMEOUT_TILES 1
+// The refresh helpers send the tiles the clear helpers clear.
+constexpr int ICON_TILES = displayAreas::ICON_TILES;
+constexpr int TIMEOUT_TILES = displayAreas::TIMEOUT_TILES;
 static_assert(footerLayout::TIMEOUT_TILE_X == 128 - 8 * TIMEOUT_TILES,
               "the footer layout keeps the timeout tile where it is drawn");
 
-void clearIcons() {
-    display.setClipWindow(128 - 8 * ICON_TILES, 0, 128, 8);
-    display.clearBuffer();
-}
+// Each clear blanks only its own area of the frame buffer. Never call
+// display.clearBuffer() here: it wipes the whole buffer whatever the clip
+// window, so the buffer (and the USB screen capture) would lose the page the
+// panel still shows (researchanddesire/rad-app#3424).
+void clearIcons() { displayAreas::clear(display, displayAreas::ICONS); }
 
-void clearHeader() {
-    display.setClipWindow(0, 0, 128 - 8 * ICON_TILES, 8);
-    display.clearBuffer();
-}
+void clearHeader() { displayAreas::clear(display, displayAreas::HEADER); }
 
-void clearTimeout() {
-    display.setClipWindow(128 - 8 * TIMEOUT_TILES, 56, 128, 64);
-    display.clearBuffer();
-}
+void clearTimeout() { displayAreas::clear(display, displayAreas::TIMEOUT); }
 
-void clearFooter() {
-    display.setClipWindow(0, 56, 128 - 8 * TIMEOUT_TILES, 64);
-    display.clearBuffer();
-}
+void clearFooter() { displayAreas::clear(display, displayAreas::FOOTER); }
 
 // The button hint setFooter last drew on the footer row.
 static footerHint::OnScreen<String> footerOnScreen;
 
-auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
-    const int y1 = includeHeader ? 0 : 8;
-    const int y2 = includeFooter ? 64 : 56;
+// Set when a page clear has taken the status icons out of the buffer; the
+// header bar draws them again. Read without the display mutex, set and taken
+// with it.
+static std::atomic<bool> statusIconsCleared{false};
 
-    display.setClipWindow(0, y1, 128, y2);
-    display.clearBuffer();
+bool statusIconsNeedDrawing() { return statusIconsCleared.load(); }
+
+bool takeStatusIconsCleared() { return statusIconsCleared.exchange(false); }
+
+auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
+    const auto area = displayAreas::page(includeFooter, includeHeader);
+    displayAreas::clear(display, area);
+    if (displayAreas::coversStatusIcons(area)) statusIconsCleared = true;
     // The page takes the footer row: the next setFooter draws its hint again.
     if (includeFooter) footerOnScreen.forget();
 }
