@@ -1,5 +1,6 @@
 #include "display.h"
 #include "capturedDisplay.h"
+#include "displayAreas.h"
 #include "pages/footerLayout.h"
 #include "pages/textWrap.h"
 
@@ -39,40 +40,30 @@ void initDisplay() {
     ESP_LOGI(TAG, "Display initialization complete.");
 }
 
-#define ICON_TILES 3
-#define TIMEOUT_TILES 1
+// The refresh helpers send the tiles the clear helpers clear.
+constexpr int ICON_TILES = displayAreas::ICON_TILES;
+constexpr int TIMEOUT_TILES = displayAreas::TIMEOUT_TILES;
 static_assert(footerLayout::TIMEOUT_TILE_X == 128 - 8 * TIMEOUT_TILES,
               "the footer layout keeps the timeout tile where it is drawn");
 
-void clearIcons() {
-    display.setClipWindow(128 - 8 * ICON_TILES, 0, 128, 8);
-    display.clearBuffer();
-}
+// Each clear blanks only its own area of the frame buffer. Never call
+// display.clearBuffer() here: it wipes the whole buffer whatever the clip
+// window, so the buffer (and the USB screen capture) would lose the page the
+// panel still shows (researchanddesire/rad-app#3424).
+void clearIcons() { displayAreas::clear(display, displayAreas::ICONS); }
 
-void clearHeader() {
-    display.setClipWindow(0, 0, 128 - 8 * ICON_TILES, 8);
-    display.clearBuffer();
-}
+void clearHeader() { displayAreas::clear(display, displayAreas::HEADER); }
 
-void clearTimeout() {
-    display.setClipWindow(128 - 8 * TIMEOUT_TILES, 56, 128, 64);
-    display.clearBuffer();
-}
+void clearTimeout() { displayAreas::clear(display, displayAreas::TIMEOUT); }
 
-void clearFooter() {
-    display.setClipWindow(0, 56, 128 - 8 * TIMEOUT_TILES, 64);
-    display.clearBuffer();
-}
+void clearFooter() { displayAreas::clear(display, displayAreas::FOOTER); }
 
 // The button hint setFooter last drew on the footer row.
 static footerHint::OnScreen<String> footerOnScreen;
 
 auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
-    const int y1 = includeHeader ? 0 : 8;
-    const int y2 = includeFooter ? 64 : 56;
-
-    display.setClipWindow(0, y1, 128, y2);
-    display.clearBuffer();
+    displayAreas::clear(display,
+                        displayAreas::page(includeFooter, includeHeader));
     // The page takes the footer row: the next setFooter draws its hint again.
     if (includeFooter) footerOnScreen.forget();
 }
