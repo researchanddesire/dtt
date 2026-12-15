@@ -1,7 +1,15 @@
 #ifndef DTT_STRINGS_H
 #define DTT_STRINGS_H
 
+#ifdef ARDUINO
 #include "Arduino.h"
+#else
+// The native tests (test/test_text_page_fit) read the page text without the
+// Arduino core.
+#ifndef PROGMEM
+#define PROGMEM
+#endif
+#endif
 #include "pages/qrLink.h"
 #define DOCS_URL "https://docs.researchanddesire.com"
 
@@ -55,9 +63,12 @@ constexpr char PAGE_PREFLIGHT_CONTENT PROGMEM[] = "Getting ready...";
 constexpr char PAGE_FETCHING_CONTENT PROGMEM[] =
     "I'm getting your settings from the dashboard.";
 
+// Under the page's icon only two lines fit above the button hint
+// (textWrap::LINES_UNDER_ICON, test/test_text_page_fit), so "Offline" goes in
+// the header. Grades wait in the upload queue until the Trainer is online.
+constexpr char PAGE_OFFLINE_HEADER PROGMEM[] = "Offline";
 constexpr char PAGE_OFFLINE_CONTENT PROGMEM[] =
-    "You're offline. Using your last session - grades won't save until you "
-    "reconnect.";
+    "Using your last session. Grades save once online.";
 
 constexpr char PAGE_SETTINGS_STALE_CONTENT PROGMEM[] =
     "Couldn't refresh settings. Using your last session.";
