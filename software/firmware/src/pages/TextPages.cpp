@@ -150,8 +150,11 @@ void drawQRCodePage(TextPage page) {
     showButton = page.showButton;
 
     if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-        setFooter(page.leftFooter, page.rightFooter);
+        // The code takes the full height, so the page clears the header and
+        // footer rows as well. The hint goes on after the clear, beside the
+        // code, or refreshPage would send a footer row without it.
         clearPage(true, true);
+        setFooter(page.leftFooter, page.rightFooter);
 
         static QRCode qrcode;
         constexpr int scale = 2;
@@ -205,12 +208,14 @@ void drawQRCodePage(TextPage page) {
         int textY = 8;
 
         if (page.showTrainerId) {
+            // The ID, room for its descenders and three lines of text fill
+            // rows 8 to 55, so the text ends above the hint.
             display.setFont(u8g2_font_helvB14_tr);
-            textY += display.getFontAscent() + 4;
+            textY += display.getFontAscent();
             const int idWidth = display.getStrWidth(trainerIdShort.c_str());
             const int idX = (128 - codeWidth - idWidth) / 2 + codeWidth;
             display.drawStr(idX, textY, trainerIdShort.c_str());
-            textY += 6;
+            textY += 4;
         } else if (hasIcon) {
             display.setFont(funIconsFont);
             textY += display.getFontAscent();
