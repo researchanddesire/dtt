@@ -1,19 +1,21 @@
 #include "HeaderBar.h"
 #include "services/TaskStackSizes.h"
 #include "services/hardwareHealth.h"
+#include "timeoutTile.h"
 
 #include "WiFi.h"
 #include "input.h"
 #include "pages/footerLayout.h"
 #include "services/display.h"
+#include "services/displayAreas.h"
 #include "state/state.h"
 
 static bool lastHealthCheckPassed = false;
 static bool lastWifiStatus = false;
 static uint8_t lastBatteryLevel = 0;
 static bool lastCharging = false;
-static int lastTimeoutLevel = 0;
-static bool lastShowButton = false;
+// What the timeout tile shows (researchanddesire/rad-app#3433).
+static timeoutTile::OnScreen timeoutOnScreen;
 
 bool shouldDrawWifiIcon() {
     if (const bool currentWifiStatus = WiFi.status() != WL_CONNECTED;
@@ -24,9 +26,10 @@ bool shouldDrawWifiIcon() {
     return false;
 }
 // --- Simple Icon Drawing Functions ---
-void drawWifiIcon(const int16_t x, const int16_t y) {
+void drawWifiIcon(const int16_t x, const int16_t y, const bool wifiDown,
+                  const bool healthOk) {
     display.setFont(wifiFont);
-    if (WiFi.status() != WL_CONNECTED || !healthCheckPassed) {
+    if (wifiDown || !healthOk) {
         display.drawGlyph(x, y + 8, GLYPH_WIFI_OFF);
     } else {
         display.drawGlyph(x, y + 8, GLYPH_WIFI_2_BARS);
@@ -57,40 +60,46 @@ void drawBatteryIcon(const int16_t x, const int16_t y, const bool charging,
         display.drawGlyph(x, y + 8, GLYPH_BATTERY_LOW);
 }
 
-int getTimeoutLevel() {
-    if (timeout >= 5000) return 0;
-    if (timeout >= 4000) return 1;
-    if (timeout >= 3000) return 2;
-    if (timeout >= 2000) return 3;
-    if (timeout >= 1000) return 4;
-    if (timeout >= 250) return 5;
-    return 6;
+// What the timeout tile should show now. `timeout` and `showButton` are read
+// once, so the glyph drawn and the glyph recorded are the same.
+static timeoutTile::Glyph wantedTimeoutGlyph() {
+    return timeoutTile::glyphFor(timeout, showButton);
 }
 
-bool shouldDrawTimeoutIcon() {
-    const int level = getTimeoutLevel();
-    return showButton != lastShowButton || level != lastTimeoutLevel;
+static bool shouldDrawTimeoutIcon() {
+    return timeoutTileNeedsDrawing() ||
+           timeoutOnScreen.needsDrawing(wantedTimeoutGlyph());
 }
 
-void drawTimeoutIcon() {
+static uint16_t glyphCode(const timeoutTile::Glyph glyph) {
+    switch (glyph) {
+        case timeoutTile::Glyph::Ghost:
+            return GLYPH_TIMEOUT_GHOST;
+        case timeoutTile::Glyph::Ring0:
+            return GLYPH_TIMEOUT_0;
+        case timeoutTile::Glyph::Ring25:
+            return GLYPH_TIMEOUT_25;
+        case timeoutTile::Glyph::Ring50:
+            return GLYPH_TIMEOUT_50;
+        case timeoutTile::Glyph::Ring75:
+            return GLYPH_TIMEOUT_75;
+        case timeoutTile::Glyph::Ring100:
+            return GLYPH_TIMEOUT_100;
+        case timeoutTile::Glyph::None:
+        default:
+            return 0;
+    }
+}
+
+// Blanks the tile and draws `glyph` in the frame buffer; the caller sends it.
+// Blanks with displayAreas::clear, not clearTimeout, which is for pages.
+static void drawTimeoutIcon(const timeoutTile::Glyph glyph) {
     const int x = footerLayout::TIMEOUT_TILE_X;
     const int y = 58;
-    const int level = getTimeoutLevel();
+    displayAreas::clear(display, displayAreas::TIMEOUT);
+    if (glyph == timeoutTile::Glyph::None) return;
     display.setFont(timeoutFont);
-    if (level == 0)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_GHOST);
-    else if (level == 1)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_0);
-    else if (level == 2)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_25);
-    else if (level == 3)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_50);
-    else if (level == 4)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_75);
-    else if (level == 5)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_100);
-    else if (showButton)
-        display.drawGlyph(x, y + 8, GLYPH_TIMEOUT_GHOST);
+    display.drawGlyph(x, y + 8, glyphCode(glyph));
 }
 
 // --- Header Bar Task ---
@@ -136,33 +145,38 @@ void headerBarTask(void *pvParameters) {
                  "Header drawing because of wifi: %d, bat: %d, time: %d",
                  shouldDrawWifi, shouldDrawBattery, shouldDrawTimeout);
 
+        // Only what was drawn is recorded: a draw that could not take the
+        // display is tried again on the next pass, and a value that changes
+        // after its draw is seen then (researchanddesire/rad-app#3433).
         if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
             // Taken with the mutex held, so a page clear cannot slip between.
             const bool redrawIcons = takeStatusIconsCleared();
             if (shouldDrawWifi || shouldDrawBattery || redrawIcons) {
+                const bool wifiDown = WiFi.status() != WL_CONNECTED;
+                const bool healthOk = healthCheckPassed;
                 clearIcons();
-                drawWifiIcon(128 - 26, 0);
+                drawWifiIcon(128 - 26, 0, wifiDown, healthOk);
                 drawBatteryIcon(128 - 12, 0, charging, voltage);
                 refreshIcons();
+                lastWifiStatus = wifiDown;
+                lastHealthCheckPassed = healthOk;
+                lastBatteryLevel = batteryLevel;
+                lastCharging = charging;
                 ESP_LOGD("headerBar",
                          "shouldDrawWifi: %d, shouldDrawBattery: %d",
                          shouldDrawWifi, shouldDrawBattery);
             }
-            if (shouldDrawTimeout) {
-                clearTimeout();
-                drawTimeoutIcon();
+            // A page that blanked the tile (the `clear` action does, between
+            // pages) left it showing nothing.
+            if (takeTimeoutTileCleared()) timeoutOnScreen.cleared();
+            const timeoutTile::Glyph glyph = wantedTimeoutGlyph();
+            if (timeoutOnScreen.needsDrawing(glyph)) {
+                drawTimeoutIcon(glyph);
                 refreshTimeout();
+                timeoutOnScreen.drew(glyph);
             }
             xSemaphoreGive(displayMutex);
         }
-
-
-        lastWifiStatus = WiFi.status() != WL_CONNECTED;
-        lastHealthCheckPassed = healthCheckPassed;
-        lastBatteryLevel = batteryLevel;
-        lastCharging = charging;
-        lastTimeoutLevel = getTimeoutLevel();
-        lastShowButton = showButton;
 
         vTaskDelay(100 / portTICK_PERIOD_MS);
     }
