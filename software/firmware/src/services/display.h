@@ -43,5 +43,8 @@ void refreshPage(bool includeFooter = false, bool includeHeader = false);
 
 int drawWrappedText(int x, int y, const String &text, bool center = false);
 int calculateWrappedTextLines(int x, const String &text);
+// Width of `text` in the page font (helvR08), for a page that picks its text
+// before drawTextPage draws it; -1 when the display stays busy.
+int pageTextWidth(const String &text);
 
 #endif  // DISPLAY_H

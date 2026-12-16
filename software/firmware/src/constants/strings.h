@@ -145,6 +145,7 @@ constexpr char STARTING_IN_0 PROGMEM[] = "Good Luck!";
 
 constexpr char REPETITIONS_SHORT PROGMEM[] = "reps";
 constexpr char SECONDS_SHORT PROGMEM[] = "s";
+constexpr char MINUTES_SHORT PROGMEM[] = "min";
 constexpr char RPM_SHORT PROGMEM[] = "RPM";
 
 // Pass/Fail strings

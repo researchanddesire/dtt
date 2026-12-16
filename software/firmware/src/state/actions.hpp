@@ -8,6 +8,7 @@
 #include <wifiSettings.h>
 
 #include "pages/TextPages.h"
+#include "pages/segmentDetails.h"
 #include "services/blePairing.h"
 #include "services/display.h"
 #include "services/wifi_service.h"
@@ -419,27 +420,29 @@ constexpr auto drawSegmentDetails = []() {
         String(session.segmentIdx + 1) + "/" + String(session.segmentCount);
 
     int icon = -1;
-
-    const int target = segment->params.target;
-    auto content = String(target);
-    content += SPACE;
+    auto goal = segmentDetails::Goal::REPETITIONS;
 
     if (segment->type == TrainingType::REPETITION) {
         icon = 362;
-        content += REPETITIONS_SHORT;
     } else if (segment->type == TrainingType::BOUNCE) {
         icon = 362;
-        content += REPETITIONS_SHORT;
     } else if (segment->type == TrainingType::ENDURANCE) {
         icon = 505;
-        content += SECONDS_SHORT;
+        goal = segmentDetails::Goal::SECONDS;
     } else if (segment->type == TrainingType::FREEFORM) {
+        // Its target is the length in seconds; the pace is trainingSpeed.
         icon = 588;
-        content += RPM_SHORT;
+        goal = segmentDetails::Goal::PACE;
     }
 
-    // Bluetooth sessions may leave difficulty out; show no "/ " then.
-    if (segment->difficulty.length() > 0) content += SLASH + segment->difficulty;
+    char goalText[48];
+    segmentDetails::formatGoal(goalText, sizeof(goalText), goal,
+                               segment->params.target,
+                               segment->params.trainingSpeed);
+    // Bluetooth sessions may leave difficulty out; show no "/ " then. A
+    // difficulty that would push the line past the page's width is left out.
+    const String content = segmentDetails::line(
+        String(goalText), segment->difficulty, pageTextWidth);
 
     // A controller app picks the game; the trainer doesn't show it.
     const bool controlled = controllerSessionActive();
