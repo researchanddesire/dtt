@@ -99,6 +99,20 @@ constexpr int linesThatFit(int top) {
 constexpr int LINES_UNDER_ICON =
     linesThatFit(PAGE_TOP + ICON_HEIGHT + ICON_GAP);
 
+// The row a centred page starts its content at (drawTextPage with center),
+// for content `height` rows from its first row to its last baseline
+// (calculateContentHeight). Centred on row 32, then moved up until the last
+// line's descenders end above the footer row, but never into the header row.
+// Centring alone put the last baseline of 45 or 46 rows of content on row 55,
+// and the lowest row of g, p and y on row 56, which the page does not send.
+constexpr int PAGE_CENTRE = (PAGE_TOP + FOOTER_TOP) / 2;
+constexpr int centredTop(int height) {
+    const int centred = PAGE_CENTRE - height / 2;
+    const int lowest = FOOTER_TOP - TEXT_DESCENT - height;
+    const int top = centred < lowest ? centred : lowest;
+    return top < PAGE_TOP ? PAGE_TOP : top;
+}
+
 }  // namespace textWrap
 
 #endif  // DTT_TEXT_WRAP_H
