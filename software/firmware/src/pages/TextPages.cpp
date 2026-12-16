@@ -2,6 +2,7 @@
 
 #include "qrLink.h"
 #include "qrcode.h"
+#include "textWrap.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
 
@@ -61,24 +62,16 @@ static int calculateContentHeight(const TextPage& page, bool hasIcon) {
 }
 
 /**
- * Calculate the starting Y position for vertically centered content.
- * 
+ * Calculate the starting Y position for vertically centered content: centred
+ * between the header (y=8) and the footer (y=56), then moved up so the last
+ * line's descenders end above the footer, never above the header
+ * (textWrap::centredTop, checked by test/test_text_page_fit).
+ *
  * @param totalHeight Total height of all content elements
- * @param defaultY Default Y position (when not centering)
  * @return Starting Y position for drawing content
  */
-static int calculateCenteredStartY(int totalHeight, int defaultY) {
-    // Available content area: y=8 (below header) to y=56 (above footer) = 48 pixels
-    // Center point is at y=32, so we start drawing at center - half total height
-    const int contentAreaCenter = 32;  // (8 + 56) / 2
-    int startY = contentAreaCenter - (totalHeight / 2);
-    
-    // Safety check: ensure content doesn't go above header area
-    if (startY < 8) {
-        startY = 8;
-    }
-    
-    return startY;
+static int calculateCenteredStartY(int totalHeight) {
+    return textWrap::centredTop(totalHeight);
 }
 
 void drawTextPage(TextPage page) {
@@ -108,7 +101,7 @@ void drawTextPage(TextPage page) {
         int startY = 8 + page.y;  // Default starting position (below header)
         if (page.center) {
             const int totalHeight = calculateContentHeight(page, hasIcon);
-            startY = calculateCenteredStartY(totalHeight, startY);
+            startY = calculateCenteredStartY(totalHeight);
         }
         
         // Draw all content elements starting from calculated position

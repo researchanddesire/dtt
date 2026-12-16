@@ -7,6 +7,7 @@
 // build has none, so give it the production one.
 #define RAD_SERVER "https://dashboard.researchanddesire.com"
 #include "../../src/constants/strings.h"
+#include "../../src/pages/failedPage.h"
 #include "../../src/pages/footerLayout.h"
 #include "../../src/pages/segmentDetails.h"
 #include "../../src/pages/textWrap.h"
@@ -277,6 +278,207 @@ void test_every_dashboard_segment_line_fits() {
                              detailsLine(Goal::REPETITIONS, 100, 0, "Hard").c_str());
 }
 
+// --- Centred pages and the Failed page (researchanddesire/rad-app#3427) ---
+
+// Content of `height` rows (first row to last baseline) drawn by a centred
+// page keeps its last line's descenders (baseline + 1) above the footer row
+// whenever it fits at all, and never starts in the header row.
+void test_centred_content_keeps_its_descenders_above_the_footer() {
+    for (int height = 0; height <= 80; ++height) {
+        const int top = textWrap::centredTop(height);
+        TEST_ASSERT_GREATER_OR_EQUAL(textWrap::PAGE_TOP, top);
+        if (textWrap::PAGE_TOP + height + 1 < textWrap::FOOTER_TOP) {
+            TEST_ASSERT_LESS_THAN(textWrap::FOOTER_TOP, top + height + 1);
+        }
+        // Content that fits centred is still centred on row 32.
+        if (height <= 44) {
+            TEST_ASSERT_EQUAL(32 - height / 2, top);
+        }
+    }
+    // Icon, one-line title and one line of text: 45 rows. Centring alone
+    // started it at row 10 and put the text's baseline on row 55, so the
+    // lowest row of "Try again!"'s y and g (row 56) was never sent.
+    TEST_ASSERT_EQUAL(9, textWrap::centredTop(45));
+    TEST_ASSERT_EQUAL(8, textWrap::centredTop(46));
+    TEST_ASSERT_EQUAL(8, textWrap::centredTop(60));
+}
+
+namespace {
+
+failedPage::Fit<std::string> fitFailure(const std::string& text) {
+    return failedPage::fit(text, DISPLAY_WIDTH, helvR08::strWidth);
+}
+
+// The Failed page's last baseline: drawTextPage's centred layout
+// (calculateContentHeight) of the icon, the one-line title and `lines` lines
+// of failure text.
+int failedPageLastBaseline(bool icon, int lines) {
+    const int height =
+        (icon ? textWrap::ICON_HEIGHT + textWrap::ICON_GAP : 0) +
+        failedPage::TITLE_ASCENT + failedPage::TITLE_GAP +
+        textWrap::TEXT_ASCENT + (lines - 1) * textWrap::TEXT_LINE_STEP;
+    return textWrap::centredTop(height) + height;
+}
+
+bool endsWith(const std::string& text, const std::string& end) {
+    return text.size() >= end.size() &&
+           text.compare(text.size() - end.size(), end.size(), end) == 0;
+}
+
+std::string withSpaces(std::string text) {
+    for (char& c : text) {
+        if (c == '\n') c = ' ';
+    }
+    return text;
+}
+
+// What the Failed page shows for `text`: as many lines as fit (one under the
+// icon, three without), each as wide as the page at most, and the text
+// whole, or its start up to a word followed by "...".
+void assertFailedPageShows(const std::string& text) {
+    const auto fitted = fitFailure(text);
+    const auto lines = wrap(fitted.text);
+    const int room = fitted.icon ? failedPage::LINES_WITH_ICON
+                                 : failedPage::LINES_WITHOUT_ICON;
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(room, lines.size(), text.c_str());
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
+        textWrap::FOOTER_TOP - textWrap::TEXT_DESCENT,
+        failedPageLastBaseline(fitted.icon, static_cast<int>(lines.size())),
+        text.c_str());
+    for (const auto& line : lines) {
+        TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(DISPLAY_WIDTH,
+                                          helvR08::strWidth(line),
+                                          text.c_str());
+    }
+    if (fitted.text == text) return;
+
+    // Shortened: only when the text would not fit, at a word, with "...".
+    TEST_ASSERT_GREATER_THAN_MESSAGE(failedPage::LINES_WITHOUT_ICON,
+                                     wrap(text).size(), text.c_str());
+    TEST_ASSERT_FALSE_MESSAGE(fitted.icon, text.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(endsWith(fitted.text, failedPage::ELLIPSIS),
+                             fitted.text.c_str());
+    const std::string kept = withSpaces(
+        fitted.text.substr(0, fitted.text.size() - 3));
+    const std::string whole = withSpaces(text);
+    TEST_ASSERT_TRUE_MESSAGE(whole.compare(0, kept.size(), kept) == 0,
+                             fitted.text.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(
+        kept.empty() ||
+            std::string(" ,.;:-").find(whole[kept.size()]) != std::string::npos,
+        fitted.text.c_str());
+}
+
+}  // namespace
+
+// The title and the icon leave one line for the text; without the icon,
+// three.
+void test_the_failed_page_has_room_for_one_line_under_the_icon() {
+    TEST_ASSERT_EQUAL(1, failedPage::LINES_WITH_ICON);
+    TEST_ASSERT_EQUAL(3, failedPage::LINES_WITHOUT_ICON);
+    TEST_ASSERT_LESS_OR_EQUAL(54, failedPageLastBaseline(true, 1));
+    TEST_ASSERT_GREATER_THAN(54, failedPageLastBaseline(true, 2));
+    TEST_ASSERT_LESS_OR_EQUAL(54, failedPageLastBaseline(false, 3));
+    TEST_ASSERT_GREATER_THAN(54, failedPageLastBaseline(false, 4));
+}
+
+void test_the_default_failure_text_keeps_the_icon() {
+    const auto fitted = fitFailure(FAILED_DEFAULT_TEXT);
+    TEST_ASSERT_TRUE(fitted.icon);
+    TEST_ASSERT_EQUAL_STRING(FAILED_DEFAULT_TEXT, fitted.text.c_str());
+}
+
+// The rig's Trainer showed "Keep your pace above 30" and never "strokes a
+// minute." (part B1 of the screen review, Dec 16).
+void test_a_two_line_failure_text_goes_without_the_icon() {
+    const std::string text = "Keep your pace above 30 strokes a minute.";
+    const auto lines = wrap(text);
+    TEST_ASSERT_EQUAL(2, lines.size());
+    TEST_ASSERT_EQUAL_STRING("Keep your pace above 30", lines[0].c_str());
+
+    const auto fitted = fitFailure(text);
+    TEST_ASSERT_FALSE(fitted.icon);
+    TEST_ASSERT_EQUAL_STRING(text.c_str(), fitted.text.c_str());
+    assertFailedPageShows(text);
+}
+
+// AI training's fail mode writes its own text (AITraining/utils/failMode.ts).
+void test_the_ai_fail_mode_text_is_shown_whole() {
+    for (int grade = 0; grade <= 100; ++grade) {
+        const std::string text = "Not quite! Score " + std::to_string(grade) +
+                                 "% to pass. Try again.";
+        const auto fitted = fitFailure(text);
+        TEST_ASSERT_EQUAL_STRING(text.c_str(), fitted.text.c_str());
+        assertFailedPageShows(text);
+    }
+}
+
+void test_line_breaks_in_a_failure_text_count_as_lines() {
+    const auto fitted = fitFailure("Slow down.\\nKeep it steady.");
+    TEST_ASSERT_FALSE(fitted.icon);
+    assertFailedPageShows("Slow down.\\nKeep it steady.");
+    assertFailedPageShows("One\nTwo\nThree\nFour");
+}
+
+// The dashboard takes up to 80 characters (TrainingSettingsForm/schema.ts);
+// wide letters take four lines and are shortened at a word.
+void test_a_text_longer_than_the_page_ends_with_an_ellipsis() {
+    const std::string text =
+        "WOW! MAKE EVERY MOVE WIDER, WARMER AND MORE MEASURED: WE KNOW YOU "
+        "WANT MORE NOW";
+    TEST_ASSERT_LESS_OR_EQUAL(80, text.size());
+    TEST_ASSERT_GREATER_THAN(3, wrap(text).size());
+
+    const auto fitted = fitFailure(text);
+    TEST_ASSERT_FALSE(fitted.icon);
+    const auto lines = wrap(fitted.text);
+    TEST_ASSERT_EQUAL(3, lines.size());
+    TEST_ASSERT_TRUE(endsWith(lines[2], "..."));
+    assertFailedPageShows(text);
+
+    // Punctuation before the cut is left out: "...", not ",...".
+    TEST_ASSERT_TRUE(fitted.text.find(",...") == std::string::npos);
+    TEST_ASSERT_TRUE(fitted.text.find(" ...") == std::string::npos);
+}
+
+// Texts the dashboard can send, made of words of every width: each is shown
+// whole when it fits, and otherwise up to a word with "...".
+void test_every_dashboard_failure_text_is_readable() {
+    const char* words[] = {"a",       "I",      "go",     "WW",
+                           "keep",    "your",   "pace",   "above",
+                           "30",      "strokes", "minute.", "Try",
+                           "again!",  "MMMMM",  "slower,", "deeper",
+                           "wwwwwww", "steady", "breathe", "100%"};
+    const int wordCount = sizeof(words) / sizeof(words[0]);
+    unsigned seed = 3427;
+    int shortened = 0;
+    for (int n = 0; n < 2000; ++n) {
+        std::string text;
+        for (;;) {
+            seed = seed * 1103515245u + 12345u;
+            const std::string word = words[(seed >> 16) % wordCount];
+            const std::string next = text.empty() ? word : text + " " + word;
+            if (next.size() > 80) break;
+            text = next;
+            seed = seed * 1103515245u + 12345u;
+            if ((seed >> 16) % 23 == 0) break;
+        }
+        assertFailedPageShows(text);
+        if (fitFailure(text).text != text) shortened++;
+    }
+    TEST_ASSERT_GREATER_THAN(0, shortened);
+}
+
+// When the page font cannot be measured (display busy), the text is drawn
+// whole without the icon, which leaves it the most room.
+void test_an_unmeasured_text_goes_without_the_icon() {
+    const auto fitted = failedPage::fit(
+        std::string("Try again!"), DISPLAY_WIDTH,
+        [](const std::string&) { return -1; });
+    TEST_ASSERT_FALSE(fitted.icon);
+    TEST_ASSERT_EQUAL_STRING("Try again!", fitted.text.c_str());
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -293,5 +495,14 @@ int main(int, char**) {
     RUN_TEST(test_a_freeform_segment_shows_its_length_and_pace);
     RUN_TEST(test_the_difficulty_is_left_out_when_the_line_would_wrap);
     RUN_TEST(test_every_dashboard_segment_line_fits);
+    RUN_TEST(test_centred_content_keeps_its_descenders_above_the_footer);
+    RUN_TEST(test_the_failed_page_has_room_for_one_line_under_the_icon);
+    RUN_TEST(test_the_default_failure_text_keeps_the_icon);
+    RUN_TEST(test_a_two_line_failure_text_goes_without_the_icon);
+    RUN_TEST(test_the_ai_fail_mode_text_is_shown_whole);
+    RUN_TEST(test_line_breaks_in_a_failure_text_count_as_lines);
+    RUN_TEST(test_a_text_longer_than_the_page_ends_with_an_ellipsis);
+    RUN_TEST(test_every_dashboard_failure_text_is_readable);
+    RUN_TEST(test_an_unmeasured_text_goes_without_the_icon);
     return UNITY_END();
 }

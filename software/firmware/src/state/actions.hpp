@@ -8,6 +8,7 @@
 #include <wifiSettings.h>
 
 #include "pages/TextPages.h"
+#include "pages/failedPage.h"
 #include "pages/segmentDetails.h"
 #include "services/blePairing.h"
 #include "services/display.h"
@@ -677,11 +678,17 @@ constexpr auto drawFailureScreen = []() {
 
     String title = String(grade) + "% - " + attemptText;
 
+    // Under the icon there is room for one line of text: a longer text goes
+    // without the icon, and one longer than the page ends with "..." at a
+    // word (researchanddesire/rad-app#3427).
+    const auto fitted =
+        failedPage::fit(failureText, display.getDisplayWidth(), pageTextWidth);
+
     drawTextPage(TextPage{
         .header = segmentHeader(*segment),
-        .icon = 323,
+        .icon = fitted.icon ? failedPage::ICON : -1,
         .title = title.c_str(),
-        .content = failureText.c_str(),
+        .content = fitted.text.c_str(),
         .rightFooter = FAILED_PRESS_TO_RETRY,
         .showButton = true,
         .timeout = session.handsFreeMode ? RESULT_TIMEOUT_HANDS_FREE_MS
