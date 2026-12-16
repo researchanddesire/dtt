@@ -197,10 +197,20 @@ void setFooter(String& left, String& right) {
     right.toUpperCase();
     clearFooter();
     display.setFont(u8g2_font_spleen5x8_mu);
-    display.drawStr(0, 64, left.c_str());
+    const int leftWidth = display.getStrWidth(left.c_str());
+    const int rightWidth = display.getStrWidth(right.c_str());
+    display.drawStr(0, footerLayout::HINT_BASELINE, left.c_str());
     // A small gap before the timeout icon, so the icon does not read as part
     // of the hint.
-    display.drawStr(footerLayout::rightHintX(display.getStrWidth(right.c_str())),
-                    64, right.c_str());
+    display.drawStr(footerLayout::rightHintX(rightWidth),
+                    footerLayout::HINT_BASELINE, right.c_str());
+    // Hints that stand closer than two characters get a divider, so they do
+    // not read as one.
+    if (footerLayout::hintsNeedDivider(leftWidth, rightWidth)) {
+        display.drawVLine(
+            footerLayout::hintDividerX(leftWidth, rightWidth),
+            footerLayout::HINT_BASELINE - footerLayout::HINT_CAP_HEIGHT,
+            footerLayout::HINT_CAP_HEIGHT);
+    }
     refreshFooter();
 }

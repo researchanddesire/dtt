@@ -35,6 +35,35 @@ constexpr int rightHintIconGap(int textWidth) {
     return TIMEOUT_ICON_FIRST_COLUMN - (rightHintX(textWidth) + textWidth);
 }
 
+// The hints' baseline, and the rows their capitals light above it (58-63).
+constexpr int HINT_BASELINE = 64;
+constexpr int HINT_CAP_HEIGHT = 6;
+
+// Two hints closer than two character cells read as one: the words inside a
+// hint are one cell apart, and on the welcome page of a pairing build "2X BT"
+// and "SKIP / HOLD WI-FI" stood only 8 columns apart
+// (researchanddesire/rad-app#3434). setFooter draws a divider between them.
+constexpr int HINT_CELL_WIDTH = 5;
+constexpr int HINT_GAP_WITHOUT_DIVIDER = 2 * HINT_CELL_WIDTH;
+
+// The columns between the left hint's last character cell and the right
+// hint's first one.
+constexpr int hintGap(int leftWidth, int rightWidth) {
+    return rightHintX(rightWidth) - leftWidth;
+}
+
+constexpr bool hintsNeedDivider(int leftWidth, int rightWidth) {
+    return leftWidth > 0 && rightWidth > 0 &&
+           hintGap(leftWidth, rightWidth) < HINT_GAP_WITHOUT_DIVIDER;
+}
+
+// The divider's column: the middle of the gap, the extra column of an even
+// gap on the right side, before the right hint's first character, which may
+// light the first column of its cell.
+constexpr int hintDividerX(int leftWidth, int rightWidth) {
+    return leftWidth + (hintGap(leftWidth, rightWidth) - 1) / 2;
+}
+
 }  // namespace footerLayout
 
 #endif  // DTT_FOOTER_LAYOUT_H

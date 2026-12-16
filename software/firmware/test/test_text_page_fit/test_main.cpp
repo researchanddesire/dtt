@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 // strings.h checks the pairing link against the dashboard origin; the native
@@ -169,6 +170,94 @@ void test_both_hints_fit_side_by_side() {
     assertHintsKeepApart("ID: 1234567890", PAGE_PAIRING_RIGHT_FOOTER);
     // Bluetooth pairing code, no left hint.
     assertHintsKeepApart("", BLE_PAIRING_FOOTER);
+}
+
+namespace {
+
+std::string welcomeRightHint() {
+    return std::string(SKIP) + SLASH + HOLD + SPACE + WIFI;
+}
+
+// Blank columns between the divider and each hint, taking a character's whole
+// cell as lit: the left hint's last letter may light its cell's last column
+// (T does), the right hint's first may light its first column (S does).
+int blankLeftOfDivider(int leftWidth, int rightWidth) {
+    return footerLayout::hintDividerX(leftWidth, rightWidth) - leftWidth;
+}
+
+int blankRightOfDivider(int leftWidth, int rightWidth) {
+    return footerLayout::rightHintX(rightWidth) -
+           footerLayout::hintDividerX(leftWidth, rightWidth) - 1;
+}
+
+}  // namespace
+
+// researchanddesire/rad-app#3434: on the welcome page of a pairing build "2X BT"
+// and "SKIP / HOLD WI-FI" stood 8 columns apart, two more than the words
+// inside a hint, and read as one hint. Hints closer than two character cells
+// now get a divider, a line as tall as the capitals in the middle of the gap.
+void test_hints_that_stand_close_get_a_divider() {
+    const int left = hintWidth(BLE_PAIRING_HINT);
+    const int right = hintWidth(welcomeRightHint());
+    TEST_ASSERT_EQUAL(25, left);
+    TEST_ASSERT_EQUAL(33, footerLayout::rightHintX(right));
+    TEST_ASSERT_EQUAL(8, footerLayout::hintGap(left, right));
+    TEST_ASSERT_TRUE(footerLayout::hintsNeedDivider(left, right));
+    // Measured with U8g2 2.36.12 on a computer: T lights column 24 and S
+    // column 33, so columns 25-27 and 29-32 stay blank around the line.
+    TEST_ASSERT_EQUAL(28, footerLayout::hintDividerX(left, right));
+    TEST_ASSERT_EQUAL(3, blankLeftOfDivider(left, right));
+    TEST_ASSERT_EQUAL(4, blankRightOfDivider(left, right));
+    // The capitals light rows 58-63 above the baseline at 64.
+    TEST_ASSERT_EQUAL(58, footerLayout::HINT_BASELINE -
+                              footerLayout::HINT_CAP_HEIGHT);
+}
+
+// Every other page keeps its hints at least two cells apart, or has one hint,
+// and gets no divider.
+void test_hints_far_enough_apart_get_no_divider() {
+    const std::vector<std::pair<std::string, std::string>> pages = {
+        {"10/10", NEXT_HOLD_PLAY},
+        {"10/10", PLAY},
+        {"Hold: keep", "Retry"},
+        {THREE_STRIKES_FOOTER, "Restart"},
+        {"v2.10.123.DEV", "999999"},
+        {"ID: 1234567890", PAGE_PAIRING_RIGHT_FOOTER},
+        {"", BLE_PAIRING_FOOTER},
+        {"", welcomeRightHint()},
+        {BLE_PAIRING_HINT, ""},
+    };
+    for (const auto& [leftHint, rightHint] : pages) {
+        const int left = hintWidth(leftHint);
+        const int right = hintWidth(rightHint);
+        const std::string message = leftHint + " | " + rightHint;
+        TEST_ASSERT_FALSE_MESSAGE(footerLayout::hintsNeedDivider(left, right),
+                                  message.c_str());
+        if (left > 0 && right > 0) {
+            TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(
+                footerLayout::HINT_GAP_WITHOUT_DIVIDER,
+                footerLayout::hintGap(left, right), message.c_str());
+        }
+    }
+}
+
+// Whatever two hints fit side by side (a space apart at least, as
+// test_both_hints_fit_side_by_side asks), a divider between them stays at
+// least two blank columns clear of each.
+void test_a_divider_stays_clear_of_both_hints() {
+    const int cell = footerLayout::HINT_CELL_WIDTH;
+    int dividers = 0;
+    for (int left = cell; left <= footerLayout::TIMEOUT_TILE_X; left += cell) {
+        for (int right = cell; right <= footerLayout::TIMEOUT_TILE_X;
+             right += cell) {
+            if (footerLayout::hintGap(left, right) < cell) continue;
+            if (!footerLayout::hintsNeedDivider(left, right)) continue;
+            ++dividers;
+            TEST_ASSERT_GREATER_OR_EQUAL(2, blankLeftOfDivider(left, right));
+            TEST_ASSERT_GREATER_OR_EQUAL(2, blankRightOfDivider(left, right));
+        }
+    }
+    TEST_ASSERT_GREATER_THAN(0, dividers);
 }
 
 // --- Segment page: the line under the segment's name (drawSegmentDetails) ---
@@ -491,6 +580,9 @@ int main(int, char**) {
     RUN_TEST(test_a_word_wider_than_the_line_keeps_a_line_of_its_own);
     RUN_TEST(test_the_right_hint_keeps_a_gap_before_the_timeout_icon);
     RUN_TEST(test_both_hints_fit_side_by_side);
+    RUN_TEST(test_hints_that_stand_close_get_a_divider);
+    RUN_TEST(test_hints_far_enough_apart_get_no_divider);
+    RUN_TEST(test_a_divider_stays_clear_of_both_hints);
     RUN_TEST(test_counted_segments_show_their_unit);
     RUN_TEST(test_a_freeform_segment_shows_its_length_and_pace);
     RUN_TEST(test_the_difficulty_is_left_out_when_the_line_would_wrap);
