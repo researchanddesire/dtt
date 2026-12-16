@@ -8,6 +8,7 @@
 #define RAD_SERVER "https://dashboard.researchanddesire.com"
 #include "../../src/constants/strings.h"
 #include "../../src/pages/footerLayout.h"
+#include "../../src/pages/segmentDetails.h"
 #include "../../src/pages/textWrap.h"
 #include "helvR08Widths.h"
 
@@ -169,6 +170,113 @@ void test_both_hints_fit_side_by_side() {
     assertHintsKeepApart("", BLE_PAIRING_FOOTER);
 }
 
+// --- Segment page: the line under the segment's name (drawSegmentDetails) ---
+
+namespace {
+
+using segmentDetails::Goal;
+
+std::string goalText(Goal goal, int target, float rpm) {
+    char text[48];
+    const int length =
+        segmentDetails::formatGoal(text, sizeof(text), goal, target, rpm);
+    TEST_ASSERT_LESS_THAN(static_cast<int>(sizeof(text)), length);
+    return text;
+}
+
+std::string detailsLine(Goal goal, int target, float rpm,
+                        const std::string& difficulty) {
+    return segmentDetails::line(goalText(goal, target, rpm), difficulty,
+                                helvR08::strWidth);
+}
+
+// The page has room for one line under the icon and the segment's name
+// (the review capture: "Keep the pace" over "20 RPM / Medium").
+void assertOneLine(const std::string& text) {
+    TEST_ASSERT_EQUAL_MESSAGE(1, wrap(text).size(), text.c_str());
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(segmentDetails::LINE_WIDTH,
+                                      helvR08::strWidth(text), text.c_str());
+}
+
+}  // namespace
+
+void test_counted_segments_show_their_unit() {
+    TEST_ASSERT_EQUAL_STRING("20 reps / Normal",
+                             detailsLine(Goal::REPETITIONS, 20, 0, "Normal")
+                                 .c_str());
+    TEST_ASSERT_EQUAL_STRING("45 s / Hard",
+                             detailsLine(Goal::SECONDS, 45, 0, "Hard").c_str());
+    // Bluetooth sessions may leave the difficulty out.
+    TEST_ASSERT_EQUAL_STRING("12 reps",
+                             detailsLine(Goal::REPETITIONS, 12, 0, "").c_str());
+}
+
+// researchanddesire/rad-app#3426: a freeform segment's target is its length
+// in seconds, and the page read "20 RPM / Medium" for 20 s at 30 strokes a
+// minute ("300 RPM" for a 5-minute dashboard segment). The pace was nowhere.
+void test_a_freeform_segment_shows_its_length_and_pace() {
+    TEST_ASSERT_EQUAL_STRING("20 s @ 30 RPM / Medium",
+                             detailsLine(Goal::PACE, 20, 30, "Medium").c_str());
+    // The dashboard sends whole minutes, times 60.
+    TEST_ASSERT_EQUAL_STRING("5 min @ 60 RPM / Normal",
+                             detailsLine(Goal::PACE, 5 * 60, 60, "Normal")
+                                 .c_str());
+    TEST_ASSERT_EQUAL_STRING("90 s @ 45 RPM", goalText(Goal::PACE, 90, 45).c_str());
+    // The dashboard allows a fractional pace.
+    TEST_ASSERT_EQUAL_STRING("20 min @ 32.5 RPM",
+                             goalText(Goal::PACE, 20 * 60, 32.5f).c_str());
+    TEST_ASSERT_EQUAL_STRING("20 min @ 33 RPM",
+                             goalText(Goal::PACE, 20 * 60, 33.02f).c_str());
+    // No pace to keep: the length alone.
+    TEST_ASSERT_EQUAL_STRING("20 min", goalText(Goal::PACE, 1200, 0).c_str());
+    TEST_ASSERT_EQUAL_STRING("20 min", goalText(Goal::PACE, 1200, NAN).c_str());
+}
+
+// A line with the difficulty that would wrap loses the difficulty instead:
+// its second line would sit on the footer row, where it is not seen.
+void test_the_difficulty_is_left_out_when_the_line_would_wrap() {
+    const std::string longest = detailsLine(Goal::PACE, 1440 * 60, 1000, "Normal");
+    TEST_ASSERT_EQUAL_STRING("1440 min @ 1000 RPM", longest.c_str());
+    assertOneLine(longest);
+    TEST_ASSERT_EQUAL_STRING(
+        "8 reps",
+        detailsLine(Goal::REPETITIONS, 8, 0, std::string(40, 'W')).c_str());
+    // A width the display cannot tell (it stayed busy): no difficulty.
+    TEST_ASSERT_EQUAL_STRING(
+        "8 reps", segmentDetails::line(std::string("8 reps"),
+                                       std::string("Easy"),
+                                       [](const std::string&) { return -1; })
+                      .c_str());
+}
+
+// Every line the dashboard can send fits on the one line: the training form's
+// limits (TrainingSettingsForm/schema.ts: repetitions up to 5000, endurance
+// up to 10 h in seconds, freeform up to 24 h in minutes at 1 to 1000 RPM) and
+// its difficulties (getDifficulty: Easy, Normal, Hard).
+void test_every_dashboard_segment_line_fits() {
+    const char* const difficulties[] = {"Easy", "Normal", "Hard"};
+    const float paces[] = {1, 9, 30, 60, 99, 120, 999, 1000, 32.5f, 999.5f};
+    for (const char* difficulty : difficulties) {
+        for (int reps = 1; reps <= 5000; reps++) {
+            assertOneLine(detailsLine(Goal::REPETITIONS, reps, 0, difficulty));
+        }
+        for (int seconds = 1; seconds <= 10 * 3600; seconds++) {
+            assertOneLine(detailsLine(Goal::SECONDS, seconds, 0, difficulty));
+        }
+        for (int minutes = 1; minutes <= 24 * 60; minutes++) {
+            for (float pace : paces) {
+                assertOneLine(
+                    detailsLine(Goal::PACE, minutes * 60, pace, difficulty));
+            }
+        }
+    }
+    // Typical plans keep their difficulty.
+    TEST_ASSERT_EQUAL_STRING("20 min @ 60 RPM / Normal",
+                             detailsLine(Goal::PACE, 1200, 60, "Normal").c_str());
+    TEST_ASSERT_EQUAL_STRING("100 reps / Hard",
+                             detailsLine(Goal::REPETITIONS, 100, 0, "Hard").c_str());
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -181,5 +289,9 @@ int main(int, char**) {
     RUN_TEST(test_a_word_wider_than_the_line_keeps_a_line_of_its_own);
     RUN_TEST(test_the_right_hint_keeps_a_gap_before_the_timeout_icon);
     RUN_TEST(test_both_hints_fit_side_by_side);
+    RUN_TEST(test_counted_segments_show_their_unit);
+    RUN_TEST(test_a_freeform_segment_shows_its_length_and_pace);
+    RUN_TEST(test_the_difficulty_is_left_out_when_the_line_would_wrap);
+    RUN_TEST(test_every_dashboard_segment_line_fits);
     return UNITY_END();
 }

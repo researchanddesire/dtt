@@ -156,6 +156,18 @@ int calculateWrappedTextLines(const int x, const String& text) {
     return lineCount;
 }
 
+int pageTextWidth(const String& text) {
+    if (displayMutex == nullptr ||
+        xSemaphoreTake(displayMutex, 100) != pdTRUE) {
+        return -1;
+    }
+    // Every page sets its own font before it draws text.
+    display.setFont(u8g2_font_helvR08_tr);
+    const int width = strWidth(text);
+    xSemaphoreGive(displayMutex);
+    return width;
+}
+
 static String lastHeaderText = EMPTY_STRING;
 
 void setHeader(String& text) {
