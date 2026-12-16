@@ -159,8 +159,6 @@ void test_both_hints_fit_side_by_side() {
     assertHintsKeepApart("10/10", PLAY);
     // Calibration failed.
     assertHintsKeepApart("Hold: keep", "Retry");
-    // Three strikes.
-    assertHintsKeepApart(THREE_STRIKES_FOOTER, "Restart");
     // Welcome: version and serial number (the dashboard's trainer number, a
     // few digits; six leave room), then pairing and Skip / Hold Wi-Fi.
     assertHintsKeepApart("v2.10.123.DEV", "999999");
@@ -220,7 +218,7 @@ void test_hints_far_enough_apart_get_no_divider() {
         {"10/10", NEXT_HOLD_PLAY},
         {"10/10", PLAY},
         {"Hold: keep", "Retry"},
-        {THREE_STRIKES_FOOTER, "Restart"},
+        {"", THREE_STRIKES_RIGHT_FOOTER},
         {"v2.10.123.DEV", "999999"},
         {"ID: 1234567890", PAGE_PAIRING_RIGHT_FOOTER},
         {"", BLE_PAIRING_FOOTER},
@@ -568,6 +566,35 @@ void test_an_unmeasured_text_goes_without_the_icon() {
     TEST_ASSERT_EQUAL_STRING("Try again!", fitted.text.c_str());
 }
 
+// --- Three strikes page (drawThreeStrikesScreen) ---
+
+// researchanddesire/rad-app#3423: the page showed "RESTARTING..." on the left
+// of the hint row and "RESTART" on the right, so it read as both "wait" and
+// "press". A press and the page's timeout both start the session again: the
+// page has one hint, for the press, and its text says the session restarts
+// by itself.
+void test_the_three_strikes_page_says_the_session_restarts_by_itself() {
+    const auto lines = wrap(THREE_STRIKES_CONTENT);
+    TEST_ASSERT_EQUAL(2, lines.size());
+    TEST_ASSERT_EQUAL_STRING("3 failed attempts", lines[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("Session restarts soon", lines[1].c_str());
+    assertFitsUnderIcon(THREE_STRIKES_CONTENT);
+
+    // Centred under the header: the skull on rows 10-30, then baselines 43
+    // and 54, so the second line, descenders included, ends by row 55, above
+    // the hint row.
+    const int height = textWrap::ICON_HEIGHT + textWrap::ICON_GAP +
+                       textWrap::TEXT_ASCENT + textWrap::TEXT_LINE_STEP;
+    TEST_ASSERT_EQUAL(10, textWrap::centredTop(height));
+    TEST_ASSERT_EQUAL(textWrap::FOOTER_TOP - textWrap::TEXT_DESCENT,
+                      textWrap::centredTop(height) + height);
+
+    // The one hint keeps its gap before the timeout icon.
+    TEST_ASSERT_EQUAL_STRING("Restart", THREE_STRIKES_RIGHT_FOOTER);
+    TEST_ASSERT_EQUAL(3, footerLayout::rightHintIconGap(
+                             hintWidth(THREE_STRIKES_RIGHT_FOOTER)));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -596,5 +623,6 @@ int main(int, char**) {
     RUN_TEST(test_a_text_longer_than_the_page_ends_with_an_ellipsis);
     RUN_TEST(test_every_dashboard_failure_text_is_readable);
     RUN_TEST(test_an_unmeasured_text_goes_without_the_icon);
+    RUN_TEST(test_the_three_strikes_page_says_the_session_restarts_by_itself);
     return UNITY_END();
 }

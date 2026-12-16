@@ -155,7 +155,11 @@ constexpr char FAILED_ATTEMPT_PREFIX PROGMEM[] = "Attempt ";
 constexpr char FAILED_ATTEMPT_SUFFIX PROGMEM[] = "/3";
 constexpr char FAILED_PRESS_TO_RETRY PROGMEM[] = "Press to retry";
 constexpr char THREE_STRIKES_HEADER PROGMEM[] = "YOU FAIL";
-constexpr char THREE_STRIKES_CONTENT PROGMEM[] = "3 failed attempts";
-constexpr char THREE_STRIKES_FOOTER PROGMEM[] = "Restarting...";
+// The page has one button hint, for the press. Its text says the session
+// also starts again by itself when the page times out; both lines fit under
+// the icon (test/test_text_page_fit).
+constexpr char THREE_STRIKES_CONTENT PROGMEM[] =
+    "3 failed attempts\nSession restarts soon";
+constexpr char THREE_STRIKES_RIGHT_FOOTER PROGMEM[] = "Restart";
 
 #endif
