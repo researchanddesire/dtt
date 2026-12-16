@@ -55,7 +55,21 @@ void clearIcons() { displayAreas::clear(display, displayAreas::ICONS); }
 
 void clearHeader() { displayAreas::clear(display, displayAreas::HEADER); }
 
-void clearTimeout() { displayAreas::clear(display, displayAreas::TIMEOUT); }
+// Set when a page blanks the timeout tile (clearTimeout), which the header
+// bar owns: it then draws what the tile should show again, even the glyph it
+// drew there last (researchanddesire/rad-app#3433). Read without the display
+// mutex, set and taken with it. The header bar blanks the tile itself with
+// displayAreas::clear, which leaves this alone.
+static std::atomic<bool> timeoutTileCleared{false};
+
+bool timeoutTileNeedsDrawing() { return timeoutTileCleared.load(); }
+
+bool takeTimeoutTileCleared() { return timeoutTileCleared.exchange(false); }
+
+void clearTimeout() {
+    displayAreas::clear(display, displayAreas::TIMEOUT);
+    timeoutTileCleared = true;
+}
 
 void clearFooter() { displayAreas::clear(display, displayAreas::FOOTER); }
 

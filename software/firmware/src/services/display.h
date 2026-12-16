@@ -17,8 +17,14 @@ extern bool showButton;
 
 void initDisplay();
 
+// For pages: blanks the timeout tile in the frame buffer, and tells the
+// header bar, which owns the tile, to draw it again.
 void clearTimeout();
 void refreshTimeout();
+// A page blanked the timeout tile: the header bar draws it again. The first
+// only looks; the second, called with the display mutex held, also resets it.
+bool timeoutTileNeedsDrawing();
+bool takeTimeoutTileCleared();
 
 void clearIcons();
 void refreshIcons();
