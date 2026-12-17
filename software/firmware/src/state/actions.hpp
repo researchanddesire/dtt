@@ -750,13 +750,15 @@ constexpr auto drawFinalPage = []() {
     drawTextPage(page);
 };
 
+// A press and the timeout both restart the session. The page has one hint,
+// for the press, and says in its text that the session restarts by itself
+// (researchanddesire/rad-app#3423).
 constexpr auto drawThreeStrikesScreen = []() {
     drawTextPage(TextPage{
         .header = THREE_STRIKES_HEADER,
         .icon = 483,
         .content = THREE_STRIKES_CONTENT,
-        .leftFooter = THREE_STRIKES_FOOTER,
-        .rightFooter = "Restart",
+        .rightFooter = THREE_STRIKES_RIGHT_FOOTER,
         .showButton = true,
         .timeout = 5000,
         .center = true
