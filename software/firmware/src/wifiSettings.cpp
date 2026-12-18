@@ -1048,11 +1048,11 @@ bool applySessionDocument(JsonDocument sessionJson, String &error,
     return true;
 }
 
-namespace {
 // A task function ends in vTaskDelete(), which never returns, so nothing
 // declared in the task function itself is ever destroyed. The parsed session
 // document (several KB for a full page) stayed allocated after every load.
 // The work, and everything it owns, lives in a function that returns.
+namespace {
 void runLoadSession() {
     const uint32_t generation = getSettingsFetchStatus().generation;
     JsonDocument sessionJson;
@@ -1089,10 +1089,17 @@ void runLoadSession() {
         status.cacheMounted = cacheMounted;
     });
 }
+}  // namespace
+
+void loadSessionTask(void *pvParameters) {
+    runLoadSession();
+    vTaskDelete(nullptr);
+}
 
 // Fetches, validates, stores and installs one session page. Returns on every
 // path, so the request, the response body and the parsed session are released
 // before the caller goes on (see runLoadSession()).
+namespace {
 bool fetchAndInstallSession() {
     const uint32_t generation = beginSettingsFetchStatus();
     JsonDocument sessionJson;
@@ -1256,11 +1263,6 @@ void runFetchSettings() {
              session.segments.size(), session.segmentCount, session.pageIdx);
 }
 }  // namespace
-
-void loadSessionTask(void *pvParameters) {
-    runLoadSession();
-    vTaskDelete(nullptr);
-}
 
 void fetchSettingsTask(void *pvParameters) {
     runFetchSettings();
