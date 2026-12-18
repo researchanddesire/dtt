@@ -42,7 +42,7 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 - Never force-push, rewrite, or delete `staging` or `main`; the docs hub orders
   files by commit date.
 - Persistent branches are lowercase `staging` and `main`. Fetch before branching.
-- The firmware directory is `software/` (`firmware/`, `scripts/` and `dev/`, except the harness copy in `software/scripts/hil/`). `FIRMWARE_PATHS` in `pr-firmware.yml` and `pr-target-policy.yml` and the `publish_firmware.yml` push paths define it; keep them in sync.
+- The firmware directory is `software/` (`firmware/`, `scripts/` and `dev/`, except the harness copy in `software/scripts/hil/` and the emulator tooling in `software/scripts/emulator/`). `FIRMWARE_PATHS` in `pr-firmware.yml` and `pr-target-policy.yml` and the `publish_firmware.yml` push paths define it; keep them in sync.
 - Firmware feature work enters `staging` first: branch from `origin/staging` and open the PR into `staging`. Promote with a same-repository `staging` → `main` PR.
 - A firmware hotfix goes to `main` directly from a `fix/<issue>` branch (an owner prefix such as `AJ/fix/<issue>` also works) started from `origin/main`. `PR target policy` refuses firmware changes into `main` from any other branch except the `staging` promotion, and counts both only from branches of this repository, never from a fork.
 - `PR target policy` lets changes outside the firmware directory (documentation, hardware, BOMs, workflows) into either branch, and they need no build or hardware checks. The check does not choose the target for you; the rules above do. Documentation and BOM corrections for what already ships go to `main`, because the documentation site publishes from `main` only (see "Documentation" below); documentation for work that has not reached `main` waits until it has. A workflow or tool that is broken on `main` gets a hotfix. New hardware, workflow and tooling work is feature work for `staging`, and hardware concepts are experimental: keep them as drafts.
@@ -134,6 +134,15 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   `software/scripts/hil/reviewed-workflows.json` must match it.
 - Install the reviewed PR harness from the LKBX repository. Mirror the shared PR harness files in `software/scripts/hil/` across LKBX, DTT, OSSM and RADR. Install the dedicated release queue worker from LKBX with `install-release-queue.ps1`.
 - Changing `hardware-run.yml` needs a new pin in all three places.
+
+## Emulator runs
+
+- `software/scripts/emulator/` builds any commit, boots its unchanged `staging-v2` image under Espressif's QEMU with a modelled button, distance sensor, battery, vibrator, LEDs and display, plays a scenario file and writes a replayable run file (`*.radrun.json`) with a verdict. Follow `software/scripts/emulator/README.md`; the `emulator-runs` skill (`.agents/skills/emulator-runs/SKILL.md`, mirrored in `.claude/skills/`) has the working order: build, run, check, compare, add a scenario, read a pull request's artifact, live session.
+- The `Emulator runs` workflow (`emulator-runs.yml`) runs the built-in scenarios on pull requests and pushes that touch the firmware directory or the tooling, and uploads `emulator-runs-<sha>` (`index.json` and gzipped run files, 90 days). It fails on a panic, a restart, a failed allocation or task creation, a scenario that does not reach its milestones, or a run file that fails `dtt_emu.py check`. Started by hand it records any branch, tag or commit (`gh workflow run emulator-runs.yml --ref staging -f ref=<ref>`): the tooling comes from `--ref`, the firmware from `ref`. It is not a required check and needs no secrets.
+- `software/scripts/emulator/` is outside the firmware directory, like `software/scripts/hil/`: `FIRMWARE_IGNORE` in `pr-firmware.yml` and `pr-target-policy.yml` and the `publish_firmware.yml` push paths exclude both. Keep the three in sync. A change to the tooling alone starts no Test Rig run and publishes nothing.
+- Everything stays debugger-side: never change firmware to suit the emulator. A firmware rename of something the tooling hooks (the functions in `stubs-dtt.json` and `gdbside/scenario.py`, `u8g2_SendBuffer`, `u8g2_UpdateDisplayArea`, `leds`, `vibratorInstance`, the `RAD_STATE` and `RAD_HEALTH` lines of staging builds) needs the matching change in the tooling in the same pull request.
+- The emulated Trainer has no network: Wi-Fi never connects, so no run contacts the dashboard or the broker. Builds for the emulator are made without `RAD_PUBLIC_KEY`. Run files and CI artifacts never hold an ELF, a flash image, raw serial logs or credentials; `dtt_emu.py check` enforces it. Builds and raw records live outside the repository (`~/.cache/dtt-emulator`).
+- Emulator figures compare builds. They are not hardware figures (no radio traffic, TLS or BLE connection): confirm on the Test Rig before quoting one.
 
 ## Documentation
 

@@ -13,7 +13,7 @@ env:
   # The firmware directory. Keep in sync with pr-firmware.yml and the
   # publish_firmware.yml push paths.
   FIRMWARE_PATHS: '^software/'
-  FIRMWARE_IGNORE: '^software/scripts/hil/'
+  FIRMWARE_IGNORE: '^software/scripts/(hil|emulator)/'
 
 jobs:
   validate-target:

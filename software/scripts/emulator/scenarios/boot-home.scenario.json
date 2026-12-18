@@ -1,0 +1,35 @@
+{
+  "schema": "rad-scenario/1",
+  "id": "boot-home",
+  "name": "Boot to the session page",
+  "description": "Power on with no Wi-Fi saved, skip the welcome page, load the built-in session, calibrate a toy (tip at 16 cm, deepest at 4 cm) and rest on the session page until the firmware reports itself ready. The short run: start-up memory, the task set and every page before play.",
+  "boot": {"primed": true},
+  "limits": {"firmware_ms": 60000, "wall_s": 2400},
+  "expect": {
+    "ram_free_min_at_least": 65000,
+    "ram_largest_min_at_least": 60000,
+    "stack_peak_pct_at_most": 90,
+    "ready": true,
+    "milestones": ["welcome", "state play.loadSettings", "state play.calibration.min", "state play.calibration.max", "state play.details.session"]
+  },
+  "steps": [
+    {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: skip the welcome page", "retry_until": "state init.preflight"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Offline session", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor": 16, "label": "toy held with its tip at 16 cm"},
+      {"at": 2000, "press": 150, "label": "button pressed: next", "retry_until": "state play.calibration.min"}
+    ]},
+    {"after": "state play.calibration.min", "chapter": "Calibration", "timeout_ms": 30000, "do": [
+      {"at": 1500, "press": 150, "label": "button pressed: tip position", "retry_until": "state play.calibration.max"}
+    ]},
+    {"after": "state play.calibration.max", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor_ramp": {"to": 4, "ms": 800}, "label": "toy moved in to 4 cm"},
+      {"at": 2000, "press": 150, "label": "button pressed: deepest position", "retry_until": "state play.details.session"}
+    ]},
+    {"after": "state play.details.session", "chapter": "Session page", "label": "calibrated: on the session page", "do": [
+      {"at": 300, "sensor_ramp": {"to": 16, "ms": 800}, "label": "toy moved back out"},
+      {"at": 7000, "end": true}
+    ]}
+  ]
+}

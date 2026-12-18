@@ -11,7 +11,7 @@ env:
   # The firmware directory. Keep in sync with pr-target-policy.yml and the
   # publish_firmware.yml push paths.
   FIRMWARE_PATHS: '^software/'
-  FIRMWARE_IGNORE: '^software/scripts/hil/'
+  FIRMWARE_IGNORE: '^software/scripts/(hil|emulator)/'
   # Validation tooling also runs the rig so its own changes are exercised.
   VALIDATION_PATHS: '^(software/scripts/hil/|\.github/workflows/(pr-firmware|hardware-run|pr-queue-reconcile)\.yml$|\.github/scripts/(hil_evidence|(test_)?firmware_queue)\.py$)'
 jobs:
