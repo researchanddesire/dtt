@@ -15,6 +15,7 @@ on:
       # exercised by PR checks and republished manually.
       - "software/**"
       - "!software/scripts/hil/**"
+      - "!software/scripts/emulator/**"
 
 permissions:
   contents: read
