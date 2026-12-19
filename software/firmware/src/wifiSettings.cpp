@@ -8,6 +8,7 @@
 #include <atomic>
 #include <optional>
 #include <memory>
+#include <new>
 
 #include "SPIFFS.h"
 #include "CertificateDateClient.h"
@@ -26,6 +27,7 @@
 #ifndef PROVISION
 #include "uuid.hpp"
 #include <HeldCalibration.h>
+#include <SegmentList.h>
 #include <SessionValidation.h>
 #endif
 
@@ -803,7 +805,7 @@ static void sessionFromJson(JsonDocument &sessionJson) {
 
     const auto segments = sessionJson["segments"].as<JsonArray>();
     auto type = TrainingType::REPETITION;
-    session.segments.clear();
+    resetSegmentList(session.segments, segments.size());
 
     for (const auto &i : segments) {
         JsonObject segment = i;
@@ -1400,7 +1402,16 @@ uint8_t getIsPaired() {
 }
 
 #ifndef PROVISION
-void sendCalibrationToBackend(float minCm, float maxCm) {
+namespace {
+// What the calibration upload task sends: taken while the calibration is
+// stored, so a session loaded meanwhile does not change it.
+struct CalibrationUpload {
+    String sessionId;
+    float minCm;
+    float maxCm;
+};
+
+void uploadCalibration(const String &sessionId, float minCm, float maxCm) {
     // if not connected to wifi, return silently
     if (WiFiClass::status() != WL_CONNECTED) {
         ESP_LOGD(WIFI_TAG,
@@ -1410,7 +1421,7 @@ void sendCalibrationToBackend(float minCm, float maxCm) {
 
     // Prepare payload for calibrate-toy endpoint
     JsonDocument doc;
-    doc["sessionId"] = session.id;
+    doc["sessionId"] = sessionId;
     doc["minCm"] = minCm;
     doc["maxCm"] = maxCm;
 
@@ -1423,5 +1434,34 @@ void sendCalibrationToBackend(float minCm, float maxCm) {
 #endif
 
     ESP_LOGD(WIFI_TAG, "calibration upload HTTP %d", httpResponseCode);
+}
+
+void runCalibrationUpload(CalibrationUpload *parameter) {
+    std::unique_ptr<CalibrationUpload> upload(parameter);
+    if (upload) uploadCalibration(upload->sessionId, upload->minCm, upload->maxCm);
+}
+}  // namespace
+
+void sendCalibrationToBackend(float minCm, float maxCm) {
+    uploadCalibration(session.id, minCm, maxCm);
+}
+
+void calibrationUploadTask(void *pvParameters) {
+    runCalibrationUpload(static_cast<CalibrationUpload *>(pvParameters));
+    vTaskDelete(nullptr);
+}
+
+void startCalibrationUpload(float minCm, float maxCm) {
+    if (WiFiClass::status() != WL_CONNECTED) return;
+    auto *upload = new (std::nothrow) CalibrationUpload{session.id, minCm, maxCm};
+    // No room for the task's stack is no room for a TLS session either: the
+    // Trainer keeps the calibration it holds and goes on without the upload.
+    if (!upload || xTaskCreatePinnedToCore(calibrationUploadTask,
+                                           calibrationUploadTaskName,
+                                           8 * configMINIMAL_STACK_SIZE, upload, 1,
+                                           &calibrationUploadTaskHandle, 1) != pdPASS) {
+        delete upload;
+        ESP_LOGW(WIFI_TAG, "calibration upload skipped: no memory for its task");
+    }
 }
 #endif  // PROVISION
