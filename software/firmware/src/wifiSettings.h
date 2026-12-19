@@ -88,6 +88,8 @@ void provisionTask(void *pvParameters);
 void checkIfPairedTask(void *pvParameters);
 void notifyTrainingTask(void *pvParameters);
 void sendCalibrationToBackend(float minCm, float maxCm);
+// Records which toy the calibration just made belongs to.
+void rememberCalibratedToy();
 // controller: the name of a Bluetooth controller app starting this session
 // (for example "E-Stim Bridge"). Such a session is not saved, the trainer shows
 // only the app's name for it, and the trainer's own session comes back once the

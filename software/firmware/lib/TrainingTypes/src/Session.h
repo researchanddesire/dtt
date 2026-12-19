@@ -93,6 +93,8 @@ struct Session {
     bool isCalibrated = false;
     float calibratedMinPosition = 0.0;
     float calibratedMaxPosition = 0.0;
+    // The toy the held calibration belongs to (toyKey; 0 when none was named).
+    uint32_t calibratedToyKey = 0;
     std::map<String, int> segmentFailureCounts;  // segmentId -> failure count
 };
 
