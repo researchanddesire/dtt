@@ -106,7 +106,10 @@ void initWifi() {
         &preflightChecksTaskHandle, 1);
 }
 
-void processWifiTask(void* pvParameters) {
+namespace {
+// vTaskDelete() never returns: the setup page, with its QR text, is owned by
+// a function that does.
+void runWifiSetup() {
     auto isInCorrectState = []() {
 #ifdef PROVISION
         return stateMachine->is("provisioning.wifiSettings"_s);
@@ -158,6 +161,11 @@ void processWifiTask(void* pvParameters) {
         setupPage.content = "Power cycle to retry";
         drawTextPage(setupPage);
     }
+}
+}  // namespace
+
+void processWifiTask(void* pvParameters) {
+    runWifiSetup();
     vTaskDelete(nullptr);
 }
 
