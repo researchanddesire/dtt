@@ -18,6 +18,12 @@ and DRC (with the fab's limits in `dtt_v2.kicad_dru`) shows only SW1's own
 locating holes 0.115 mm from its pads, the rev 4 footprint's accepted finding,
 and U4's relaxed antenna keepout.
 
+3D models: KiCad's library has none for J1-J4, D2, SW1, SW2 or U5, so
+`dtt_v2.3dshapes/` holds simple dimensioned SolidCraft models for them (sources
+in `src/`), the HRO TYPE-C-31-M-12 STEP from KiCad's openair-max demo for J1,
+and KiCad's LGA-12 and LGA-14 models for U7 and U6. Footprints reference them
+through `${KIPRJMOD}`.
+
 | Back | Front |
 | --- | --- |
 | ![Back](images/back.png) | ![Front](images/front.png) |

@@ -77,4 +77,9 @@
     (solder_mask_margin 0.0254) (solder_paste_margin -0.0254) (thermal_bridge_angle 45) (tstamp 8d283148-efcc-4b57-b7e5-a43dc4e70483))
   (pad "3" smd rect (at 2.658618 0.901192 270) (size 1.599997 0.999998) (layers "F.Cu" "F.Paste")
     (solder_mask_margin 0.0254) (solder_paste_margin -0.0254) (thermal_bridge_angle 45) (tstamp 55a791aa-32bf-47fc-b7fa-9d75e3f59aa5))
+  (model "${KIPRJMOD}/dtt_v2.3dshapes/SW_SPDT_JS102011JAQN.step"
+    (offset (xyz 0 0 0))
+    (scale (xyz 1 1 1))
+    (rotate (xyz 0 0 0))
+  )
 )

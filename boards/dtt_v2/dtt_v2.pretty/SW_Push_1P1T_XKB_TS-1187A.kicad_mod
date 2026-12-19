@@ -155,7 +155,7 @@
   (pad "1" smd rect (at 3 -1.875) (size 1 0.75) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp ef152499-9140-4e95-9a81-89d58a4473ba))
   (pad "2" smd rect (at -3 1.875) (size 1 0.75) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp c0f8e203-3d85-4d5e-bbf8-0a1cf32bcf1b))
   (pad "2" smd rect (at 3 1.875) (size 1 0.75) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp 0320eeb2-6a91-4d2d-9032-8bc9cc0cb72d))
-  (model "${KICAD7_3DMODEL_DIR}/Button_Switch_SMD.3dshapes/SW_Push_1P1T_XKB_TS-1187A.wrl"
+  (model "${KIPRJMOD}/dtt_v2.3dshapes/SW_Push_1P1T_XKB_TS-1187A.step"
     (offset (xyz 0 0 0))
     (scale (xyz 1 1 1))
     (rotate (xyz 0 0 0))

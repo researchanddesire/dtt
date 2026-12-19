@@ -61,7 +61,7 @@
   (pad "21" smd rect (at 5 -1.35) (size 0.3 1.1) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp 7a4ab9d1-c3d3-44c5-81f7-56b91ca87f1e))
   (pad "MP" smd rect (at -6.67 0.35) (size 2.3 3.1) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp 22917c20-a43e-4f61-b46e-6787cf5da383))
   (pad "MP" smd rect (at 6.67 0.35) (size 2.3 3.1) (layers "F.Cu" "F.Paste" "F.Mask") (tstamp 39b3e93f-00e3-437a-ba8a-08534d7f8a70))
-  (model "${KICAD6_3DMODEL_DIR}/Connector_FFC-FPC.3dshapes/TE_2-1734839-1_1x21-1MP_P0.5mm_Horizontal.wrl"
+  (model "${KIPRJMOD}/dtt_v2.3dshapes/TE_2-1734839-1_1x21-1MP_P0.5mm_Horizontal.step"
     (offset (xyz 0 0 0))
     (scale (xyz 1 1 1))
     (rotate (xyz 0 0 0))
