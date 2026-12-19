@@ -8,6 +8,74 @@
 
 #define TEXT_PAGES_TAG "TEXT_PAGES"
 
+// Wi-Fi Setup Page
+const TextPage wifiSetupPage = {.header = WIFI,
+                                .url = PAGE_WIFI_URL,
+                                .content = PAGE_WIFI_CONTENT,
+                                .rightFooter = PAGE_WIFI_RIGHT_FOOTER,
+                                .showButton = true,
+                                .center = true};
+
+// Update Device Page
+const TextPage updateDevicePage = {.header = PAGE_UPDATING_HEADER,
+                                   .icon = 282,
+                                   .content = PAGE_UPDATING_CONTENT};
+
+// Pairing Page
+const TextPage pairingPage = {.header = TRAINER_ID_LABEL,
+                              .url = PAGE_PAIRING_URL,
+                              .showTrainerId = true,
+                              .content = PAGE_PAIRING_CONTENT,
+                              .rightFooter = PAGE_PAIRING_RIGHT_FOOTER,
+                              .showButton = true,
+                              .center = true};
+
+// Preflight Page
+const TextPage preflightPage = {
+    .icon = 185, .content = PAGE_PREFLIGHT_CONTENT, .center = true, .y = 10};
+
+// Fetching Settings Page
+const TextPage fetchingSettingsPage = {
+    .icon = 297, .content = PAGE_FETCHING_CONTENT, .timeout = 60000};
+
+// Bad Health Check Page
+const TextPage badHealthCheckPage = {
+    .url = PAGE_BAD_HEALTH_CHECK_URL,
+    .title = PAGE_BAD_HEALTH_CHECK_TITLE,
+    .content = PAGE_BAD_HEALTH_CHECK_CONTENT,
+    .rightFooter = OK_BUTTON,
+    .showButton = true};
+
+// Calibration Pages
+const TextPage calibrationMinPage = {
+    .icon = 297,
+    .content = "Put the tip in your mouth and press the button",
+    .rightFooter = "Press",
+    .showButton = true,
+    .center = true};
+
+const TextPage calibrationMaxPage = {
+    .icon = 297,
+    .content = "Go as deep as you can and press the button",
+    .rightFooter = "Press",
+    .showButton = true,
+    .center = true};
+
+// Final Page
+const TextPage finalPage = {.icon = 297,
+                            .content = PAGE_FINAL_CONTENT,
+                            .rightFooter = PAGE_FINAL_RIGHT_FOOTER,
+                            .showButton = true,
+                            .timeout = 10000};
+
+// Provisioning Page
+const TextPage provisioningPage = {
+    .header = "Provisioning",
+    .content = "Getting your trainer ID...",
+    .timeout = 45000,
+    .center = true,
+    .y = 10};
+
 /**
  * Calculate the total height of all content elements in a TextPage.
  * This simulates the layout to determine how much vertical space the content will occupy.

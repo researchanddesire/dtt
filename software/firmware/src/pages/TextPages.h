@@ -24,78 +24,21 @@ struct TextPage {
     int y = 0;
 };
 
-// Wi-Fi Setup Page
-
-inline const TextPage wifiSetupPage = {.header = WIFI,
-                                       .url = PAGE_WIFI_URL,
-                                       .content = PAGE_WIFI_CONTENT,
-                                       .rightFooter = PAGE_WIFI_RIGHT_FOOTER,
-                                       .showButton = true,
-                                       .center = true};
-
-// Update Device Page
-
-inline const TextPage updateDevicePage = {.header = PAGE_UPDATING_HEADER,
-                                          .icon = 282,
-                                          .content = PAGE_UPDATING_CONTENT};
-
-// Pairing Page
-
-inline const TextPage pairingPage = {.header = TRAINER_ID_LABEL,
-                                     .url = PAGE_PAIRING_URL,
-                                     .showTrainerId = true,
-                                     .content = PAGE_PAIRING_CONTENT,
-                                     .rightFooter = PAGE_PAIRING_RIGHT_FOOTER,
-                                     .showButton = true,
-                                     .center = true};
-
-// Preflight Page
-inline const TextPage preflightPage = {
-    .icon = 185, .content = PAGE_PREFLIGHT_CONTENT, .center = true, .y = 10};
-
-// Fetching Settings Page
-inline const TextPage fetchingSettingsPage = {
-    .icon = 297, .content = PAGE_FETCHING_CONTENT, .timeout = 60000};
-
-// Bad Health Check Page
-inline const TextPage badHealthCheckPage = {
-    .url = PAGE_BAD_HEALTH_CHECK_URL,
-    .title = PAGE_BAD_HEALTH_CHECK_TITLE,
-    .content = PAGE_BAD_HEALTH_CHECK_CONTENT,
-    .rightFooter = OK_BUTTON,
-    .showButton = true};
-
-// Calibration Pages
-inline const TextPage calibrationMinPage = {
-    .icon = 297,
-    .content = "Put the tip in your mouth and press the button",
-    .rightFooter = "Press",
-    .showButton = true,
-    .center = true};
-
-inline const TextPage calibrationMaxPage = {
-    .icon = 297,
-    .content = "Go as deep as you can and press the button",
-    .rightFooter = "Press",
-    .showButton = true,
-    .center = true};
-
-// Final Page
-inline const TextPage finalPage = {.icon = 297,
-                                   .content = PAGE_FINAL_CONTENT,
-                                   .rightFooter = PAGE_FINAL_RIGHT_FOOTER,
-                                   .showButton = true,
-                                   .timeout = 10000};
+// Pages drawn by the state machine. They are defined once, in TextPages.cpp:
+// a definition here would build every page again in each file that includes
+// this header (rad-app#3496).
+extern const TextPage wifiSetupPage;
+extern const TextPage updateDevicePage;
+extern const TextPage pairingPage;
+extern const TextPage preflightPage;
+extern const TextPage fetchingSettingsPage;
+extern const TextPage badHealthCheckPage;
+extern const TextPage calibrationMinPage;
+extern const TextPage calibrationMaxPage;
+extern const TextPage finalPage;
+extern const TextPage provisioningPage;
 
 void drawTextPage(TextPage page);
 void drawQRCodePage(TextPage page);
-
-// Provisioning Page
-inline const TextPage provisioningPage = {
-    .header = "Provisioning",
-    .content = "Getting your trainer ID...",
-    .timeout = 45000,
-    .center = true,
-    .y = 10};
 
 #endif  // TEXT_PAGES_H
