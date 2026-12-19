@@ -54,7 +54,7 @@ extern Session session;
 extern bool trainingStartedNotified;
 extern int trainingStartedHttpCode;
 
-// Calibration upload hooks — written by sendCalibrationToBackend
+// Calibration upload hooks — written by the calibration upload
 extern bool calibrationUploaded;
 extern int calibrationHttpCode;
 
@@ -87,7 +87,12 @@ void loadSessionTask(void *pvParameters);
 void provisionTask(void *pvParameters);
 void checkIfPairedTask(void *pvParameters);
 void notifyTrainingTask(void *pvParameters);
+// Posts the calibration on the calling task (integration tests).
 void sendCalibrationToBackend(float minCm, float maxCm);
+// Posts the calibration on a short-lived task of its own, so the button task
+// and the training lock never wait for the request.
+void startCalibrationUpload(float minCm, float maxCm);
+void calibrationUploadTask(void *pvParameters);
 // Records which toy the calibration just made belongs to.
 void rememberCalibratedToy();
 // controller: the name of a Bluetooth controller app starting this session

@@ -103,10 +103,21 @@ class SourceBehaviourTests(unittest.TestCase):
         # session document, a request or a String would keep it for good.
         load = between(wifi, LOAD_START, FETCH_START)
         for task in (between(load, "void loadSessionTask(", "\n}\n"),
-                     between(fetch, "void fetchSettingsTask(", "\n}\n")):
+                     between(fetch, "void fetchSettingsTask(", "\n}\n"),
+                     between(wifi, "void calibrationUploadTask(", "\n}\n")):
             self.assertIn("vTaskDelete(nullptr);", task)
             for owner in ("JsonDocument", "String", "std::unique_ptr"):
                 self.assertNotIn(owner, task)
+        # The calibration upload is a TLS request: it runs on a task of its
+        # own, never on the button task inside the training lock.
+        actions = (ROOT / "src/state/actions.hpp").read_text(encoding="utf-8")
+        capture = between(actions, "constexpr auto captureMaxPosition", "\nconstexpr auto drawCalibrationProblem")
+        self.assertIn("startCalibrationUpload(", capture)
+        for request in ("sendCalibrationToBackend(", "postJson("):
+            self.assertNotIn(request, capture)
+        start = between(wifi, "void startCalibrationUpload(", "\n}\n")
+        self.assertIn("calibrationUploadTask", start)
+        self.assertNotIn("postJson(", start)
         apply = between(wifi, "bool applySessionDocument(", LOAD_START)
         self.assertLess(apply.index("validateSessionDocument"), apply.index("persistSessionDocument"))
         self.assertLess(apply.index("persistSessionDocument"), apply.index("sessionFromJson"))

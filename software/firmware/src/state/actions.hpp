@@ -313,8 +313,8 @@ constexpr auto captureMaxPosition = []() {
             session.isCalibrated = true;
             rememberCalibratedToy();
 
-            sendCalibrationToBackend(session.calibratedMaxPosition,
-                                     session.calibratedMinPosition);
+            startCalibrationUpload(session.calibratedMaxPosition,
+                                   session.calibratedMinPosition);
         } else {
             ESP_LOGW(ACTIONS_TAG, "Rejected calibration: tip %.2f cm, deep %.2f cm",
                      pendingTipCm, deepCm);
