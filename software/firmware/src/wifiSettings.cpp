@@ -849,7 +849,12 @@ bool applySessionDocument(JsonDocument sessionJson, String &error) {
     return true;
 }
 
-void loadSessionTask(void *pvParameters) {
+// A task function ends in vTaskDelete(), which never returns, so nothing
+// declared in the task function itself is ever destroyed. The parsed session
+// document (several KB for a full page) stayed allocated after every load.
+// The work, and everything it owns, lives in a function that returns.
+namespace {
+void runLoadSession() {
     const uint32_t generation = getSettingsFetchStatus().generation;
     JsonDocument sessionJson;
     String error;
@@ -884,10 +889,19 @@ void loadSessionTask(void *pvParameters) {
         status.cacheSource = cacheSource;
         status.cacheMounted = cacheMounted;
     });
+}
+}  // namespace
+
+void loadSessionTask(void *pvParameters) {
+    runLoadSession();
     vTaskDelete(nullptr);
 }
 
-void fetchSettingsTask(void *pvParameters) {
+// Fetches, validates, stores and installs one session page. Returns on every
+// path, so the request, the response body and the parsed session are released
+// before the caller goes on (see runLoadSession()).
+namespace {
+bool fetchAndInstallSession() {
     const uint32_t generation = beginSettingsFetchStatus();
     JsonDocument sessionJson;
 
@@ -900,8 +914,7 @@ void fetchSettingsTask(void *pvParameters) {
         // Fall back to the validated cache while offline.
         ESP_LOGD(WIFI_TAG, "no wifi, loading cached settings");
         stateMachine->process_event(session_load_failed{});
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
     ESP_LOGD(WIFI_TAG, "about to fetch settings");
     JsonDocument doc;
@@ -943,8 +956,7 @@ void fetchSettingsTask(void *pvParameters) {
                  httpResponseCode, WiFiClass::status() == WL_CONNECTED,
                  healthCheckPassed);
         stateMachine->process_event(session_load_failed{});
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
 
     String validationError;
@@ -979,8 +991,7 @@ void fetchSettingsTask(void *pvParameters) {
     if (!valid || !pageMatches) {
         ESP_LOGW(WIFI_TAG, "dashboard session rejected; keeping cached session");
         stateMachine->process_event(session_load_failed{});
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
 
     bool installed = false;
@@ -1035,16 +1046,27 @@ void fetchSettingsTask(void *pvParameters) {
     });
     if (!installed) {
         ESP_LOGW(WIFI_TAG, "dashboard session was not installed");
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
+    return true;
+}
+
+void runFetchSettings() {
+    if (!fetchAndInstallSession()) return;
 
     // We're confirmed online (get-settings just returned 200) — opportunistically
     // drain any training results queued from an earlier offline/low-heap moment.
+    // The parsed session page is already released: each upload needs the RAM
+    // for its own TLS session.
     flushUploadQueue();
 
     ESP_LOGD(WIFI_TAG, "settings fetched, got %d / %d segments with pageIdx %d",
              session.segments.size(), session.segmentCount, session.pageIdx);
+}
+}  // namespace
+
+void fetchSettingsTask(void *pvParameters) {
+    runFetchSettings();
     vTaskDelete(nullptr);
 }
 
