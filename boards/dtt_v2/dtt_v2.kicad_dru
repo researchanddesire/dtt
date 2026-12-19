@@ -1,0 +1,21 @@
+(version 2)
+
+(rule "fab: track width 0.1 (the fab's 1 oz 2-layer minimum)"
+	(constraint track_width (min 0.1mm))
+)
+
+(rule "fab: pad hole to pad hole 0.45"
+	(condition "A.Type == 'Pad' && B.Type == 'Pad'")
+	(constraint hole_to_hole (min 0.45mm))
+)
+
+(rule "fab: silkscreen text 1.0 high, 0.15 line"
+	(condition "A.Layer == 'F.Silkscreen' || A.Layer == 'B.Silkscreen'")
+	(constraint text_height (min 1mm))
+	(constraint text_thickness (min 0.15mm))
+)
+
+(rule "fab: plated part hole ring 0.18"
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Hole_Size_X >= 0.5mm")
+	(constraint annular_width (min 0.18mm))
+)
