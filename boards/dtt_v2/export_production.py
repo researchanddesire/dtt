@@ -2,6 +2,7 @@
 """Export the DTT v2 (rev 5) manufacturing package for JLCPCB from its KiCad source.
 
     python3 export_production.py [--kicad-cli PATH]     # KiCad 10 (or 9) kicad-cli
+    python3 export_production.py --check                # CI: production/ matches the sources
 
 Writes production/: Gerbers and drills (also zipped), the JLCPCB BOM and placement (CPL), the full parts list
 and the schematic PDF. Placement and Gerbers use the board's auxiliary origin, its bottom-left corner.
@@ -51,12 +52,31 @@ def source_files():
     return sorted(paths + [PROJECT / 'fp-lib-table', PROJECT / 'sym-lib-table', Path(__file__).resolve()])
 
 
+def check_package(out):
+    """Fail unless production/ was made from the current sources and is unchanged since."""
+    manifest = json.loads((out / 'manifest.json').read_text())
+    if {str(p.relative_to(ROOT)): sha(p) for p in source_files()} != manifest['source_sha256']:
+        raise SystemExit('KiCad sources changed since production/ was made; run export_production.py')
+    for name, expected in manifest['output_sha256'].items():
+        if sha(out / name) != expected:
+            raise SystemExit('production/%s differs from its manifest' % name)
+    for line in (out / 'SHA256SUMS').read_text().splitlines():
+        expected, name = line.split('  ', 1)
+        if sha(out / name) != expected:
+            raise SystemExit('production/%s differs from SHA256SUMS' % name)
+    print('production/ matches the KiCad sources.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--kicad-cli', default=shutil.which('kicad-cli') or 'kicad-cli')
     parser.add_argument('--output', type=Path, default=PROJECT / 'production')
+    parser.add_argument('--check', action='store_true', help='check production/ against the sources without KiCad')
     args = parser.parse_args()
     out = args.output.resolve()
+    if args.check:
+        check_package(out)
+        return
     out.mkdir(parents=True, exist_ok=True)
     board = PROJECT / (STEM + '.kicad_pcb')
     schematic = PROJECT / (STEM + '.kicad_sch')

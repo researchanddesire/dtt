@@ -10,16 +10,18 @@
   <a href="https://www.researchanddesire.com/products/deepthroat-trainer"><b>Get the Deepthroat Trainer</b></a>
 </p>
 
-ESP32 firmware and hardware for the V1 (4 MiB) and V2 (16 MiB) DT Trainer.
+ESP32 firmware for the V1 (4 MiB) and V2 (16 MiB) DT Trainer, and the DTT v2
+hardware.
 Firmware: MPL-2.0. Hardware: CERN-OHL-S v2. User guides:
 [CC BY-SA 4.0](https://github.com/researchanddesire/simple-docs/blob/main/LICENSE).
 
 ## Hardware
 
-- [FreeCAD assembly](hardware/cad/)
-- [KiCad PCB](hardware/pcb/kicad-rev4/217A_dttrainer_rev4/)
-- [PCB production files](hardware/pcb/production/)
-- [Assembly guide](assembly-docs/assembly-guide.mdx)
+- [Case](mech/): FreeCAD assembly, printable parts, parts list and build steps
+- [KiCad PCB](boards/dtt_v2/) (rev 5)
+- [PCB production files](boards/dtt_v2/production/)
+- [Assembly guide](assembly-docs/assembly-guide.mdx) for the sold units; the DTT v2
+  build steps are in the [case README](mech/README.md)
 
 ## Documentation
 
