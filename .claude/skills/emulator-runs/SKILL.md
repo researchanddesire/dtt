@@ -68,6 +68,9 @@ python3 software/scripts/emulator/dtt_emu.py check /tmp/runs/mine
 - Exit code 0 is pass, 1 fail (panic, restart, failed allocation, unmet `expect`), 2 incomplete (the
   scenario did not reach its end: run it again before concluding anything).
 - When a run stops early, read `gdb.log` in the raw folder the command printed.
+- When a run crawls (stalls of about a minute, a short scenario that runs into its wall time
+  limit), suspect what the debugger reads before the firmware: `build` repairs a block with a negative
+  length in the ELF's debug info (`debuginfo.py`, "Build a commit" in the README) and logs it when it does.
 
 ## 4. Compare two builds
 
