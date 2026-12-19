@@ -10,7 +10,9 @@ LICENSES, and third-party notices. This is the canonical DTT repository;
   firmware project: run `pio` there and follow `software/firmware/AGENTS.md`
   for firmware rules. `software/scripts/` holds development, release and rig
   tooling; `software/dev/` holds local development settings and services.
-- `hardware/` holds the CAD assembly, PCB source, and manufacturing outputs.
+- `hardware/` holds the rev 4 CAD assembly, PCB source, and manufacturing
+  outputs. The DTT v2 lives at the root in Backplane's layout: `boards/dtt_v2/`
+  (rev 5 KiCad project, its `production/` outputs) and `mech/` (the case).
 - `assembly-docs/` (build guide, published by the docs hub), `docs/` (user
   guides), and `developer-docs/` (engineering) document the device.
 - `.github/` holds CI for the whole repository, with its scripts in

@@ -1,0 +1,19 @@
+{
+  "kind": "3dp",
+  "name": "DTT v2 front shell",
+  "source": "Front-Shell-Black.step",
+  "qty": 10,
+  "order": false,
+  "options": {
+    "process": "sla",
+    "material": "black_resin",
+    "color": "black"
+  },
+  "features": {
+    "volume_cm3": 4.483,
+    "area_cm2": 67.97,
+    "size_x_mm": 70.37,
+    "size_y_mm": 42.37,
+    "size_z_mm": 10.95
+  }
+}
