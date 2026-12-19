@@ -18,6 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
 
+# Each task's work is in a function that returns, with the task function that
+# calls it right after: a task function never returns, so it owns nothing.
+LOAD_START = "namespace {\nvoid runLoadSession("
+FETCH_START = "namespace {\nbool fetchAndInstallSession("
+
+
 def between(source, start, end):
     return source[source.index(start):source.index(end, source.index(start))]
 
@@ -29,8 +35,8 @@ class SourceBehaviourTests(unittest.TestCase):
         transport = between(wifi, "namespace {\nconstexpr size_t MAX_DASHBOARD", "\n#ifndef PROVISION\nvoid checkIfPairedTask")
         cache = between(wifi, "namespace {\nconstexpr char SESSION_TEMP_FILE", "\nbool applySessionDocument")
         diagnostics = between(wifi, "namespace {\nportMUX_TYPE settingsFetchStatusMux", "\nstatic void sessionFromJson")
-        load = between(wifi, "void loadSessionTask(", "\nvoid fetchSettingsTask(")
-        fetch = between(wifi, "void fetchSettingsTask(", "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
+        load = between(wifi, LOAD_START, FETCH_START)
+        fetch = between(wifi, FETCH_START, "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
         html = between(portal, "String WiFiManager::htmlEntities(", "\n/**")
         # This is the actual pinned dependency used by the firmware, including
         # its response encoder and unchanged 509-byte rejection gate.
@@ -87,13 +93,21 @@ class SourceBehaviourTests(unittest.TestCase):
         self.assertNotIn("SPIFFS.begin(true)", wifi)
         for secret in ("payload.c_str()", "requestBody.c_str()", "session.id.c_str()", "session.name.c_str()"):
             self.assertNotIn(secret, wifi)
-        fetch = between(wifi, "void fetchSettingsTask(", "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
+        fetch = between(wifi, FETCH_START, "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
         self.assertIn("SessionDocumentMode::DashboardPage", fetch)
         self.assertIn("session_load_ready{", fetch)
         self.assertIn("session_load_failed{}", fetch)
         self.assertNotIn("process_event(done{})", fetch)
         self.assertNotIn("process_event(fail{})", fetch)
-        apply = between(wifi, "bool applySessionDocument(", "\nvoid loadSessionTask(")
+        # vTaskDelete() never returns: a task function that declared the
+        # session document, a request or a String would keep it for good.
+        load = between(wifi, LOAD_START, FETCH_START)
+        for task in (between(load, "void loadSessionTask(", "\n}\n"),
+                     between(fetch, "void fetchSettingsTask(", "\n}\n")):
+            self.assertIn("vTaskDelete(nullptr);", task)
+            for owner in ("JsonDocument", "String", "std::unique_ptr"):
+                self.assertNotIn(owner, task)
+        apply = between(wifi, "bool applySessionDocument(", LOAD_START)
         self.assertLess(apply.index("validateSessionDocument"), apply.index("persistSessionDocument"))
         self.assertLess(apply.index("persistSessionDocument"), apply.index("sessionFromJson"))
 

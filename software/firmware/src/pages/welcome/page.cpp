@@ -9,7 +9,10 @@
 #include "structs/Version.h"
 
 using namespace sml;
-void drawWelcomeTask(void* pvParameters) {
+namespace {
+// vTaskDelete() never returns, so the footer strings would stay allocated if
+// they were declared in the task function itself.
+void runWelcome() {
     auto isInCorrectState = []() {
         return stateMachine->is("init.idle"_s) || stateMachine->is("init"_s);
     };
@@ -46,16 +49,12 @@ void drawWelcomeTask(void* pvParameters) {
         vTaskDelay(pdMS_TO_TICKS(10000));
 
         timeout = 100;
-        vTaskDelete(nullptr);
         return;
 #else
         vTaskDelay(pdMS_TO_TICKS(1500));
 #endif
         // A press during the logo may already have left the welcome screen.
-        if (!isInCorrectState()) {
-            vTaskDelete(nullptr);
-            return;
-        }
+        if (!isInCorrectState()) return;
 
         if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
 #if DTT_RAD_BLE_REQUIRES_PAIRING
@@ -84,5 +83,10 @@ void drawWelcomeTask(void* pvParameters) {
         }
         timeout = 15000;
     }
+}
+}  // namespace
+
+void drawWelcomeTask(void* pvParameters) {
+    runWelcome();
     vTaskDelete(nullptr);
 }
