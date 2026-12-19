@@ -311,6 +311,7 @@ constexpr auto captureMaxPosition = []() {
             }
 
             session.isCalibrated = true;
+            rememberCalibratedToy();
 
             sendCalibrationToBackend(session.calibratedMaxPosition,
                                      session.calibratedMinPosition);

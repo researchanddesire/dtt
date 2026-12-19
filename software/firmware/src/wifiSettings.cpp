@@ -25,6 +25,7 @@
 #include "constants/strings.h"
 #ifndef PROVISION
 #include "uuid.hpp"
+#include <HeldCalibration.h>
 #include <SessionValidation.h>
 #endif
 
@@ -65,7 +66,20 @@ std::optional<Session> ownSession;
 std::atomic<bool> controllerActive{false};
 std::atomic<bool> controllerReleasePending{false};
 std::atomic<bool> controllerReleaseNotice{false};
+
+// Puts the calibration the Trainer holds on the session just put in place.
+// One copy of the code: V1 images have little room left.
+__attribute__((noinline)) void putHeldCalibration() {
+    const HeldCalibration action = applyHeldCalibration(session, DEFAULT_ID);
+    if (action == HeldCalibration::Applied)
+        ESP_LOGI(WIFI_TAG, "session uses the calibration made on the trainer");
+    else if (action == HeldCalibration::AskAgain)
+        ESP_LOGI(WIFI_TAG, "session names another toy; calibration needed");
+}
 }  // namespace
+
+// Out of line: the state machine inlines its actions in several places.
+void rememberCalibratedToy() { noteCalibratedToy(session, DEFAULT_ID); }
 
 bool controllerSessionActive() { return controllerActive.load(); }
 
@@ -121,10 +135,13 @@ void restoreOwnSessionIfReleased() {
         const bool isCalibrated = session.isCalibrated;
         const float minPosition = session.calibratedMinPosition;
         const float maxPosition = session.calibratedMaxPosition;
+        const uint32_t calibratedToyKey = session.calibratedToyKey;
         session = *ownSession;
         session.isCalibrated = isCalibrated;
         session.calibratedMinPosition = minPosition;
         session.calibratedMaxPosition = maxPosition;
+        session.calibratedToyKey = calibratedToyKey;
+        putHeldCalibration();
         currentSegment.reset();
     }
     ESP_LOGI(WIFI_TAG, "controller let go; own session restored");
@@ -862,8 +879,12 @@ static void sessionFromJson(JsonDocument &sessionJson) {
         session.isCalibrated = true;
         session.calibratedMinPosition = session.toy->calibration.maxCm;
         session.calibratedMaxPosition = session.toy->calibration.minCm;
+        noteCalibratedToy(session, DEFAULT_ID);
     }
 
+    // A page without a usable toy calibration trains on the range the Trainer
+    // calibrated, or asks again when it names another toy.
+    putHeldCalibration();
 };
 
 namespace {
