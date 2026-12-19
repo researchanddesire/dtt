@@ -3,9 +3,10 @@
 
 #include <string>
 
-// Glyph metrics of u8g2_font_helvR08_tr (olikraus/U8g2 2.36.12, the version
-// platformio.ini pins), read with u8g2_GetGlyphWidth, and the string width
-// u8g2_GetStrWidth computes from them: the advance of every character except
+// Glyph metrics of u8g2_font_helvR08_tr (olikraus/U8g2 2.36.12; the font and
+// u8g2_font.c are unchanged in 2.36.18, the version platformio.ini pins),
+// read with u8g2_GetGlyphWidth, and the string width u8g2_GetStrWidth
+// computes from them: the advance of every character except
 // the last, which counts its drawn width and x offset instead, plus the first
 // character's x offset when it is positive (U8G2_BALANCED_STR_WIDTH_CALCULATION,
 // on by default).
