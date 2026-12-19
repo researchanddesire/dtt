@@ -117,6 +117,81 @@ class Summary(unittest.TestCase):
         self.assertEqual(s["verdict"], "pass")
 
 
+def soak(frees, at="state play.details.session", gap=60000):
+    """A packed run that visits `at` once per figure in `frees`: free RAM dips while a session
+    plays and is at the figure from one second after the visit."""
+    events, ram = [{"t": 2400, "msg": "welcome"}], [[250, 147500]]
+    for i, free in enumerate(frees):
+        t = 10000 + i * gap
+        events.append({"t": t, "msg": at})
+        ram += [[t - 250, free - 9000], [t, free - 400]]                 # still drawing: not counted
+        ram += [[t + 1000 + k * 250, free + (0, 48, -48, 0)[k]] for k in range(4)]
+        ram += [[t + 30000, free - 12000]]
+    return packed(events=events, ram=ram, end=10000 + len(frees) * gap)
+
+
+class Drift(unittest.TestCase):
+    SOAK = {"id": "session-soak", "name": "Sessions in a row", "drift": {"at": "state play.details.session"},
+            "expect": {"ram_free_drift_at_most": 1024}}
+
+    def test_free_ram_is_read_a_second_after_each_visit(self):
+        s = run_of(soak([111400, 108600, 108500, 108100]), scenario=self.SOAK)["summary"]
+        self.assertEqual(s["ram_free_marks"], [[10000, 111400], [70000, 108600], [130000, 108500], [190000, 108100]])
+        self.assertEqual(s["ram_free_drift"], 500)           # from the second visit: the first warms up
+        self.assertEqual(s["verdict"], "pass")
+
+    def test_ram_that_does_not_come_back_fails(self):
+        s = run_of(soak([111400, 108600, 106500, 104400]), scenario=self.SOAK)["summary"]
+        self.assertEqual((s["ram_free_drift"], s["verdict"]), (4200, "fail"))
+        self.assertTrue(any("ram_free_drift is 4200" in n for n in s["notes"]))
+
+    def test_ram_that_grows_back_is_a_negative_drift(self):
+        s = run_of(soak([111400, 108600, 108900]), scenario=self.SOAK)["summary"]
+        self.assertEqual((s["ram_free_drift"], s["verdict"]), (-300, "pass"))
+
+    def test_the_visits_to_leave_out_and_the_wait_are_the_scenarios(self):
+        every = dict(self.SOAK, drift={"at": "state play.details.session", "skip": 0, "settle_ms": 0})
+        s = run_of(soak([111400, 108600, 108500]), scenario=every)["summary"]
+        self.assertEqual([m[1] for m in s["ram_free_marks"]], [111000, 108200, 108100])    # at the visit itself
+        self.assertEqual(s["ram_free_drift"], 2900)
+
+    def test_too_few_visits_give_no_drift_and_a_note(self):
+        s = run_of(soak([111400, 108600]), scenario=self.SOAK)["summary"]
+        self.assertIsNone(s["ram_free_drift"])
+        self.assertEqual(len(s["ram_free_marks"]), 2)
+        self.assertTrue(any("drift" in n and "3 are needed" in n for n in s["notes"]))
+
+    def test_without_a_drift_section_nothing_is_measured(self):
+        s = run_of(soak([111400, 108600, 108500]))["summary"]
+        self.assertIsNone(s["ram_free_marks"])
+        self.assertIsNone(s["ram_free_drift"])
+
+    def test_free_ram_at_the_end_is_the_last_second(self):
+        d = packed(ram=[[250, 147500], [500, 145900], [13000, 146200], [18000, 90100], [18250, 90300],
+                        [18500, 90200], [18750, 90200], [19000, 90250]])
+        wants = {"id": "x", "name": "X", "expect": {"ram_free_end_at_least": 95000}}
+        s = run_of(d, scenario=wants)["summary"]
+        self.assertEqual(s["ram_free_end"], 90200)            # the median of its five samples
+        self.assertEqual(s["verdict"], "fail")
+        self.assertIsNone(run_of(packed(ram=[]))["summary"]["ram_free_end"])
+
+    def test_what_ended_tasks_left_is_known_with_the_heap_recorder_only(self):
+        facts = {"tasks_recorded": True, "boots": 1, "left_behind": 3432}
+        self.assertEqual(run_of(facts=facts)["summary"]["ram_left_by_ended_tasks"], 3432)
+        self.assertIsNone(run_of()["summary"]["ram_left_by_ended_tasks"])
+
+    def test_the_job_summary_and_the_comparison_show_the_drift(self):
+        a = run_of(soak([111400, 108600, 106500, 104400]), scenario=self.SOAK)
+        b = run_of(soak([111400, 108600, 108500, 108100]), scenario=self.SOAK)
+        text = runfile.compare_markdown(a, b, "staging", "branch").replace(",", "")
+        self.assertIn("| Free RAM that did not come back (B) | 4200 | 500 | -3700 |", text)
+        entries = [runfile.index_entry(b, "session-soak.radrun.json.gz")]
+        base = [runfile.index_entry(a, "session-soak.radrun.json.gz")]
+        text = runfile.summary_markdown(entries, base).replace(",", "")
+        self.assertIn("free RAM at each of its 4 visits was 111400 108600 108500 108100 B", text)
+        self.assertIn("500 (-3700) B did not come back", text)
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

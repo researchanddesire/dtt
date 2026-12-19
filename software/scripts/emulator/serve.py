@@ -316,9 +316,12 @@ class LiveServer:
             if notify:
                 notify({"type": "status", "msg": f"preparing {ref or args.ref or args.build or 'HEAD'}"})
             info = self.cli.get_build(args)
-            primed = self.cli.start_kind(args, self.scenario) == "normal"
-            flash = self.cli.builder.prime(info["dir"]) if primed else info["flash"]
-            self.session = LiveSession(self, info, flash, self.scenario, self.scenario_text).start()
+            flash, temp = self.cli.boot_flash(info, args, self.scenario)
+            try:
+                self.session = LiveSession(self, info, flash, self.scenario, self.scenario_text).start()
+            finally:
+                if temp:                  # the emulator boots its own copy
+                    os.remove(temp)
             print(f"session started: {info['sha'][:12]} ({'+'.join(self.session.recorder)}), raw files in "
                   f"{self.session.raw}", flush=True)
             return self.session

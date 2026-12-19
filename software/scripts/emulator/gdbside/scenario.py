@@ -34,6 +34,9 @@ PRESS_GAP_MS = 150        # between the presses of a double press
 ACTION_KEYS = {"at", "label", "chapter", "press", "times", "gap_ms", "button", "sensor", "sensor_ramp",
                "strokes", "power", "battery", "end", "retry_until", "retry_ms", "retries"}
 STEP_KEYS = {"after", "nth", "once", "label", "chapter", "timeout_ms", "do"}
+BOOT_KEYS = {"primed", "stored_session"}
+STORED_SESSION_MAX = 100  # segments: the dashboard's page size (sessions.MAX_SEGMENTS)
+DRIFT_KEYS = {"at", "settle_ms", "skip"}
 
 
 class ScenarioError(ValueError):
@@ -93,6 +96,23 @@ def validate(sc):
                 raise ScenarioError(f"{here}: times and gap_ms go with press")
             if act.get("times", 1) not in (1, 2, 3):
                 raise ScenarioError(f"{here}: times is 1, 2 or 3")
+    boot = sc.get("boot", {})
+    if not isinstance(boot, dict) or set(boot) - BOOT_KEYS:
+        raise ScenarioError(f"boot may hold {sorted(BOOT_KEYS)} only")
+    if "stored_session" in boot:
+        stored = boot["stored_session"]
+        count = stored.get("segments") if isinstance(stored, dict) and set(stored) == {"segments"} else None
+        if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= STORED_SESSION_MAX:
+            raise ScenarioError(f"boot.stored_session needs 'segments', 1 to {STORED_SESSION_MAX}")
+    if "drift" in sc:
+        drift = sc["drift"]
+        if not isinstance(drift, dict) or set(drift) - DRIFT_KEYS or not known(drift.get("at")):
+            raise ScenarioError("drift needs 'at' (a milestone) and may hold 'settle_ms' and 'skip'")
+        if not isinstance(drift.get("settle_ms", 0), (int, float)) or drift.get("settle_ms", 0) < 0:
+            raise ScenarioError("drift.settle_ms is a time in ms")
+        skip = drift.get("skip", 1)
+        if not isinstance(skip, int) or isinstance(skip, bool) or skip < 0:
+            raise ScenarioError("drift.skip is the number of first visits to leave out")
     limits = sc.get("limits", {})
     for key in ("firmware_ms", "wall_s"):
         if key in limits and (not isinstance(limits[key], (int, float)) or limits[key] <= 0):

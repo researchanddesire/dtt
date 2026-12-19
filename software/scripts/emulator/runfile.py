@@ -4,6 +4,7 @@ the checks every run file must pass, and comparisons between runs.
 The shape is the OSSM emulator's `ossm-run/1` with `product` and `variant`
 added, so one viewer can read every product's runs.
 """
+import bisect
 import datetime
 import gzip
 import hashlib
@@ -104,6 +105,30 @@ def scrub(obj, needles):
 
 # ------------------------------------------------------------------ summary ----
 MILESTONE_LABELS = ("welcome", "training started", "training stopped", "result")
+SETTLE_MS = 1000     # after a milestone, before free RAM is read for the scenario's `drift`
+WINDOW_MS = 1000     # the median of the 4 Hz samples of this long is one reading
+
+
+def ram_reading(samples, times, start, stop):
+    """The median free RAM of the samples from `start` to before `stop` (firmware ms), or None."""
+    window = sorted(r[1] for r in samples[bisect.bisect_left(times, start):bisect.bisect_left(times, stop)])
+    return window[len(window) // 2] if window else None
+
+
+def ram_marks(d, at, settle_ms=SETTLE_MS):
+    """Free RAM each time the run reached the milestone `at`, read `settle_ms`
+    later (the pages and tasks of the visit before are gone by then).
+    -> [[time of the milestone, free RAM], ...]"""
+    samples = d.get("ram", [])
+    times = [r[0] for r in samples]
+    marks = []
+    for e in d["events"]:
+        if e["msg"] == at:
+            free = ram_reading(samples, times, e["t"] + settle_ms, e["t"] + settle_ms + WINDOW_MS)
+            if free is not None:
+                marks.append([e["t"], free])
+    return marks
+
 
 def summarize(d, facts, result, scenario=None, mode="recorded"):
     """The numbers a reviewer compares between two builds, and a verdict.
@@ -138,6 +163,23 @@ def summarize(d, facts, result, scenario=None, mode="recorded"):
         s["ram_largest_min"] = None
     # The Trainer prints no low-water mark of its own (the OSSM's RAD_HEALTH ram_min).
     s["ram_min_since_boot"] = None
+    # Where the run ended: what the scenario's last step left allocated.
+    ram = d.get("ram", [])
+    s["ram_free_end"] = ram_reading(ram, [r[0] for r in ram], ram[-1][0] - WINDOW_MS, ram[-1][0] + 1) if ram else None
+    # RAM that does not come back: free RAM at every visit of the scenario's `drift.at`
+    # milestone, and how much less there was at the last visit than at the first counted one.
+    drift = (scenario or {}).get("drift")
+    s["ram_free_marks"] = s["ram_free_drift"] = None
+    if drift:
+        marks = ram_marks(d, drift["at"], drift.get("settle_ms", SETTLE_MS))
+        skip = drift.get("skip", 1)
+        s["ram_free_marks"] = marks
+        if len(marks) >= skip + 2:
+            s["ram_free_drift"] = marks[skip][1] - marks[-1][1]
+        else:
+            notes.append(f"drift: {drift['at']!r} was reached {len(marks)} time(s); {skip + 2} are needed")
+    # With the heap recorder: bytes that tasks allocated and did not free before they ended.
+    s["ram_left_by_ended_tasks"] = facts.get("left_behind")
     s["failed_allocs"] = len(d["failures"]) if recorded else None
     s["restarts"] = max(facts.get("boots", 1) - 1, result.get("restarts", 0), 0)
     s["endstop_contacts"] = 0         # OSSM keys, kept so one viewer reads every product
@@ -325,6 +367,9 @@ def check_file(path, needles=None):
 METRICS = [("duration_ms", "Duration (ms)"), ("ram_free_min", "Free RAM, lowest (B)"),
            ("ram_free_min_after_boot", "Free RAM, lowest after the welcome page (B)"),
            ("ram_largest_min", "Largest block, lowest (B)"),
+           ("ram_free_end", "Free RAM at the end (B)"),
+           ("ram_free_drift", "Free RAM that did not come back (B)"),
+           ("ram_left_by_ended_tasks", "Left allocated by ended tasks (B)"),
            ("failed_allocs", "Failed allocations"), ("restarts", "Restarts"), ("panics", "Panics"),
            ("ready", "RAD_HEALTH ready seen"), ("verdict", "Verdict")]
 
@@ -396,6 +441,15 @@ def summary_markdown(entries, base=None, title="Emulator runs"):
             f"{cell(e, 'ram_free_min_after_boot')} | {cell(e, 'ram_largest_min')} | {cell(e, 'failed_allocs')} | "
             f"{_fmt(s.get('panics'))} | {_fmt(s.get('restarts'))} | {worst_stack(s)} | {f'{wall / 60:.1f} min' if wall else '–'} |")
     lines.append("")
+    for e in entries:
+        s = e["summary"]
+        marks = s.get("ram_free_marks")
+        if marks:
+            lines.append(f"**{e['scenario']}**: free RAM at each of its {len(marks)} visits was "
+                         f"{', '.join(_fmt(m[1]) for m in marks)} B"
+                         + (f"; {cell(e, 'ram_free_drift')} B did not come back after the first counted visit."
+                            if s.get("ram_free_drift") is not None else "."))
+            lines.append("")
     if base:
         lines.append("Bytes of internal RAM; the figure in brackets is the difference from the base branch's run.")
     else:

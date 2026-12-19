@@ -201,6 +201,25 @@ class Validation(unittest.TestCase):
                 with self.assertRaises(scenario.ScenarioError):
                     scenario.validate(sc)
 
+    def test_a_stored_session_has_1_to_100_segments(self):
+        ok = self.base(boot={"primed": True, "stored_session": {"segments": 100}})
+        self.assertIs(scenario.validate(ok), ok)
+        for bad in ({"segments": 0}, {"segments": 101}, {"segments": 2.5}, {"segments": True}, {}, 3,
+                    {"segments": 3, "name": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(scenario.ScenarioError):
+                scenario.validate(self.base(boot={"stored_session": bad}))
+        with self.assertRaises(scenario.ScenarioError):
+            scenario.validate(self.base(boot={"primed": True, "flash": "other.bin"}))
+
+    def test_drift_names_a_milestone(self):
+        ok = self.base(drift={"at": "state play.details.session", "settle_ms": 1500, "skip": 2})
+        self.assertIs(scenario.validate(ok), ok)
+        self.assertIs(scenario.validate(self.base(drift={"at": "result"}))["drift"]["at"], "result")
+        for bad in ({}, {"at": "nowhere"}, {"at": "result", "skip": -1}, {"at": "result", "skip": 1.5},
+                    {"at": "result", "settle_ms": -5}, {"at": "result", "every": 2}, "result"):
+            with self.subTest(bad=bad), self.assertRaises(scenario.ScenarioError):
+                scenario.validate(self.base(drift=bad))
+
     def test_any_state_of_the_state_machine_is_a_milestone(self):
         sc = self.base(steps=[{"after": "state play.threeStrikes", "do": [{"at": 0, "end": True}]}])
         scenario.validate(sc)
