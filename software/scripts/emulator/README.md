@@ -122,10 +122,33 @@ Built-in scenarios (`scenarios/*.scenario.json`):
 | --- | --- | --- |
 | `boot-home` | power on with no Wi-Fi saved, skip the welcome page, load the built-in session, calibrate a toy (tip at 16 cm, deepest at 4 cm), rest on the session page until the firmware reports `ready` | about 26 s |
 | `training-session` | the same, then a long press starts the built-in session: countdown, five repetitions with a toy that follows the target window, the grade page, the final page | about 69 s |
+| `stored-session` | power on with a session of 100 segments in the cache (the largest page the dashboard sends), load it, end on the first calibration page | about 20 s |
+| `session-soak` | a stored session of one segment played four times without a restart; free RAM is read on the session page of every round | about 3 min 50 s |
 
 With no Wi-Fi the firmware plays its built-in recovery session (five repetitions, target window of
-3 cm moving at 2 cm/s), which is why both scenarios work without a dashboard. The session page is
-the Trainer's resting page before play: `RAD_HEALTH` reports `ready` there.
+3 cm moving at 2 cm/s), which is why the first two scenarios work without a dashboard. The session
+page is the Trainer's resting page before play: `RAD_HEALTH` reports `ready` there.
+
+### Stored sessions
+
+The recovery session is built into the image: loading it parses nothing. A Trainer that has been
+online loads the page it last fetched from its cache instead (`/session.json` in SPIFFS), and that
+is the path that costs RAM: the parsed page and the session made from it are in memory together.
+`"boot": {"stored_session": {"segments": 10}}` puts such a page into the flash image before the
+boot: 1 to 100 segments of the four kinds, with the fields and sizes of a `get-settings` answer and
+made-up texts (`sessions.py`). The first segment is the recovery session's own, so the strokes of
+`training-session` play it. The toy is not calibrated, so the first round asks for a calibration;
+later rounds of the same boot keep it and go from the load to the session page. The page's segments
+carry the positions the dashboard sends for a toy without a calibration (the toy's 18 cm, and 8 cm
+less), which are placeholders: every round trains on the range calibrated on the Trainer, and the
+strokes of `session-soak` only count while a page loaded again keeps that range.
+
+The firmware is not touched: the file is one a Trainer writes itself, in a SPIFFS image made with
+ESP-IDF's `spiffsgen.py` (installed with the `staging-v2` build's framework; `SPIFFSGEN` names
+another copy). `build` makes the images of the built-in scenarios and keeps them in the build folder
+(`stored-session-<n>-<digest>.spiffs.bin`), so a machine that only runs scenarios needs no PlatformIO; `run`
+makes any other size on first use. A run boots a temporary copy of the flash image with the session
+in it.
 
 ### The summary
 
@@ -134,6 +157,9 @@ the Trainer's resting page before play: `RAD_HEALTH` reports `ready` there.
 | `ram_free_min` | lowest free internal RAM of the run: the heap's own low-water mark. It falls lowest while the firmware starts |
 | `ram_free_min_after_boot` | lowest 4 Hz sample from the welcome page on: what the pages and a session cost |
 | `ram_largest_min` | smallest "largest free block" of the 1 Hz heap walks (a short dip between two walks is not in it) |
+| `ram_free_end` | free RAM in the last second of the run (the median of the 4 Hz samples): what the scenario's last page holds |
+| `ram_free_marks`, `ram_free_drift` | for a scenario with a `drift` section: free RAM at every visit of its milestone, and how many bytes fewer there were at the last visit than at the first counted one. RAM that a round does not give back adds up here |
+| `ram_left_by_ended_tasks` | with `--tasks`: bytes that tasks allocated and did not free before they ended, the two start-up tasks left out. Not zero in a good build (the session a load task makes outlives it); compare two builds |
 | `failed_allocs`, `restarts`, `panics` | counted from the records |
 | `milestones` | every milestone the run reached, in order |
 | `ready`, `heartbeats` | whether a `RAD_HEALTH` heartbeat said `ready: true`, and how many heartbeats there were |
@@ -168,11 +194,25 @@ credentials (the values are compared, never shown), private keys, URLs with cred
 ELF data. `run` removes such values from log lines before it writes. `check --strict` also fails on a
 verdict other than pass.
 
-The built-in scenarios expect at least 65,000 B of free internal RAM, a largest block of at least
-60,000 B and no stack more than 90 % used. Measured in the emulator on staging (2026-12-18, five
-runs): 85,652 to 93,964 B lowest free, 84,572 to 92,812 B smallest largest block, fullest stack 66 %
-(`serialIdentity`). The floors are emulator floors: they catch a build that takes 20 KB more, not a
+`boot-home`, `training-session` and `session-soak` expect at least 65,000 B of free internal RAM, a
+largest block of at least 60,000 B and no stack more than 90 % used. Measured in the emulator on staging (2026-12-18, five
+runs of the first two): 85,652 to 93,964 B lowest free, 84,572 to 92,812 B smallest largest block, fullest stack 66 %
+(`serialIdentity`). The soak's lows on staging cefe9bb are 83,812 B free and a largest block of
+81,568 B. The floors are emulator floors: they catch a build that takes 20 KB more, not a
 build that is short of RAM on hardware.
+
+The two stored-session scenarios look at RAM that does not come back, which a floor cannot see:
+
+- `stored-session` expects at least 45,000 B free while the 100-segment page is loaded and at least
+  80,000 B on the page after it. Measured: staging 31ec1d3 (2026-12-18) kept the parsed page, with
+  55,864 B at the end (a fail) and a low of 40,848 B. Staging cefe9bb (2026-12-19) releases the
+  page when the load task ends and sizes the segment list to the page: 93,764 B at the end and a
+  low of 52,476 B.
+- `session-soak` reads free RAM one second after each arrival on the session page and expects the
+  fourth round to be within 1,024 B of the second. Measured: staging 31ec1d3 lost 4,564 B from round
+  two to round four (109,080, 104,180, 101,692 and 99,616 B over the four rounds, a fail), staging
+  cefe9bb 440 B (111,104, 108,316, 107,872 and 107,876 B). The first round is not counted: the
+  first play allocates what later rounds use again (about 2.8 KB).
 
 ### Compare two runs
 
@@ -235,7 +275,17 @@ runs its actions at the given milliseconds after the milestone.
 - Calibration needs the tip at least 2 cm further out than the deepest point, and the deepest point
   between 1.5 and 21.5 cm. The sensor reads 22 cm with nothing in front of it.
 - `expect` turns the run into a verdict: `milestones` (each must be reached), `ready`, and any number
-  of the summary with `_at_least` or `_at_most` (`ram_free_min_at_least`, `stack_peak_pct_at_most`).
+  of the summary with `_at_least` or `_at_most` (`ram_free_min_at_least`, `stack_peak_pct_at_most`,
+  `ram_free_end_at_least`, `ram_free_drift_at_most`).
+- `boot`: `"primed": false` records the first start of a new image; `"stored_session": {"segments": n}`
+  boots with a session in the cache ("Stored sessions" above).
+- `drift` finds RAM that does not come back in a scenario that does the same thing several times:
+  `{"at": "state play.details.session", "settle_ms": 1000, "skip": 1}` reads free RAM `settle_ms`
+  after every visit of the milestone (the median of one second of samples). The readings are the
+  summary's `ram_free_marks`; `ram_free_drift` is the reading after `skip` visits minus the last one,
+  so the first round, which allocates what the firmware then keeps, is not counted. The run needs
+  `skip + 2` visits. Pick a page the Trainer rests on, and bound the result with
+  `expect.ram_free_drift_at_most`.
 - The engine has unit tests against a fake world: `python -m unittest discover -s software/scripts/emulator -p 'test_*.py'`.
   A new built-in scenario is validated by them automatically; add it to the workflow's default list
   (two places in `emulator-runs.yml`) to run it on every pull request.
@@ -326,7 +376,7 @@ run files are named after the firmware's commit; `emulator.tools` in a run file 
 
 ```bash
 gh workflow run emulator-runs.yml --repo researchanddesire/dtt --ref staging \
-    -f ref=<branch|tag|sha> -f scenarios="boot-home training-session" -f tasks=false
+    -f ref=<branch|tag|sha> -f scenarios="boot-home training-session stored-session session-soak" -f tasks=false
 ```
 
 or Actions, `Emulator runs`, "Run workflow". `--ref` is the branch whose tooling is used; `ref` is
@@ -337,9 +387,11 @@ locally with `run --ref`.
 ### What a run costs
 
 Measured on a shared 4-CPU machine with PlatformIO's packages already there: the `staging-v2`
-build 4 minutes, the priming boot 0.8, `boot-home` 1.4, `training-session` 5.3. A hosted runner adds
-its set-up and, on a cold cache, the download of PlatformIO's packages; each workflow run's page has
-its own times. A run file is 120 to 700 KB as JSON and 15 to 70 KB gzipped.
+build 4 minutes, the priming boot 0.8, `boot-home` 1.4, `training-session` 5.3, `stored-session`
+0.9, `session-soak` 14.5. A hosted runner adds its set-up and, on a cold cache, the download of
+PlatformIO's packages; each workflow run's page has its own times. A run file is 90 to 700 KB as
+JSON and 8 to 70 KB gzipped; the soak's is 2.1 MB and 80 KB gzipped, over the 1 MB aim that `check`
+reports as a warning.
 
 To read a run from CI: download `emulator-runs-<sha>` from the workflow run's page (or
 `gh run download <run id> -n emulator-runs-<sha>`), then use `check`, `summary` and `compare` on the

@@ -58,7 +58,12 @@ python3 software/scripts/emulator/dtt_emu.py check /tmp/runs/mine
 ```
 
 - Scenarios: `boot-home` (to the session page, about 1.5 minutes), `training-session` (a whole
-  built-in session to the final page, about 5 minutes); or a path to a `*.scenario.json`.
+  built-in session to the final page, about 5 minutes), `stored-session` (loads a cached session of
+  100 segments, about 1 minute), `session-soak` (a cached session played four times, about 15
+  minutes); or a path to a `*.scenario.json`.
+- Memory questions: `stored-session` shows what a session load costs and leaves (`ram_free_end`);
+  `session-soak` shows RAM that a session does not give back (`ram_free_drift`, bounded at 1 KB).
+  A scenario boots with a cached session through `"boot": {"stored_session": {"segments": n}}`.
 - Add `--tasks` only when RAM by owning task is the question; it takes longer.
 - Exit code 0 is pass, 1 fail (panic, restart, failed allocation, unmet `expect`), 2 incomplete (the
   scenario did not reach its end: run it again before concluding anything).

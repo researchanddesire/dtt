@@ -54,6 +54,7 @@ KEEP_LINE = re.compile(r"^(RAD_STATE |RAD_DIAG |RAD_ID |Backtrace:|Rebooting|\[R
 NOISE_TAG = re.compile(r"^[IWE] \(\d+\) (boot|boot\.esp32|esp_image|cpu_start|heap_init|spi_flash|uart|wifi|"
                        r"wifi_init|system_api|phy_init|qemu_efuse|efuse)[: ]")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+START_TASKS = ("main", "loopTask")   # app_main's task and Arduino's setup()/loop() task
 FRAME_GAP_MS = 200   # recorded screen frames are thinned to five a second; the last of a burst is kept
 
 
@@ -438,6 +439,8 @@ def pack_run(run_dir, elf=None, addr2line=None):
         x["allocs"] = sum(v[0] for (ii, _), v in site_stat.items() if ii == i)
         x["alloc_bytes"] = sum(v[1] for (ii, _), v in site_stat.items() if ii == i)
         x["hwm_t"] = hwm.get(i, [])
+        if heap_recorded and x["t1"] is not None:
+            x["left"] = live[i][0]        # bytes it allocated that outlived it
         s = series.get(i)
         x["series"] = s if s else None
 
@@ -453,8 +456,14 @@ def pack_run(run_dir, elf=None, addr2line=None):
     d["end"] = max([ev.get("end of run", 0)] + d["sensor"]["t"][-1:] + grid[-1:] + [r[0] for r in d["ram"][-1:]])
     d["meta"] = {}
 
+    # Memory a task allocated and did not free before it ended. The two tasks the framework
+    # starts the firmware from are left out: what they allocate is the firmware's own start.
+    left_behind = sum(live[i][0] for i, x in enumerate(inst)
+                      if x["t1"] is not None and x["name"] not in START_TASKS) if heap_recorded else None
+
     heartbeats = [h for h in health if h.get("event") == "heartbeat"]
     facts = {"boots": boots, "health_last": health[-1] if health else None, "speeds": speeds, "ram_low": ram_low,
+             "left_behind": left_behind,
              "tasks_recorded": bool(recs), "heap_recorded": heap_recorded, "open_blocks": len(owner),
              "sites": len(sites), "cpu_rows": len(cpu_rows), "serial_findings": serial["findings"],
              "heartbeats": len(heartbeats), "ready": any(h.get("ready") for h in heartbeats),

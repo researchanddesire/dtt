@@ -20,6 +20,7 @@ import json
 import os
 import signal
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,7 @@ import emulator              # noqa: E402
 import pack                  # noqa: E402
 import runfile               # noqa: E402
 import scenario as scn       # noqa: E402
+import sessions              # noqa: E402
 
 SCENARIOS = os.path.join(HERE, "scenarios")
 
@@ -69,6 +71,24 @@ def start_kind(args, scenario):
     (--first-start, or the scenario's boot.primed false), or "normal", a start of the primed image."""
     first = getattr(args, "first_start", False) or not (scenario or {}).get("boot", {}).get("primed", True)
     return "first" if first else "normal"
+
+
+def boot_flash(info, args, scenario):
+    """The flash image a run boots: the primed image for a normal start, the built one for a
+    first start, and a copy that holds the scenario's stored session when it asks for one.
+    -> (path, temporary copy to remove once the emulator has started, or None)"""
+    flash = builder.prime(info["dir"]) if start_kind(args, scenario) == "normal" else info["flash"]
+    count = sessions.wanted(scenario)
+    if not count:
+        return flash, None
+    image = sessions.image(info["dir"], count, flash)
+    fd, temp = tempfile.mkstemp(prefix="dtt-emu-flash-", suffix=".bin")
+    os.close(fd)
+    try:
+        return sessions.flash_with(flash, image, temp), temp
+    except (OSError, sessions.SessionError):
+        os.remove(temp)
+        raise
 
 
 def emulator_info(tools, args, recorder, result, facts, scenario=None):
@@ -180,7 +200,15 @@ def cmd_build(args):
                                  force=args.force)
         if not args.no_prime:
             builder.prime(path)
-    except (builder.BuildError, emulator.EmulatorError) as e:
+        # The stored sessions of the built-in scenarios are made here, where PlatformIO has
+        # installed ESP-IDF's image tool, so a machine that only runs scenarios finds them.
+        if sessions.generator():
+            for count in sessions.builtin_sizes(SCENARIOS):
+                sessions.image(path, count, builder.load(path)["flash"])
+        else:
+            print("note: ESP-IDF's spiffsgen.py was not found, so no stored-session image was made",
+                  file=sys.stderr)
+    except (builder.BuildError, emulator.EmulatorError, sessions.SessionError) as e:
         raise SystemExit(str(e))
     print(path)
     return 0
@@ -193,15 +221,17 @@ def cmd_run(args):
     limits = scenario.get("limits", {})
     primed = start_kind(args, scenario) == "normal"
     try:
-        flash = builder.prime(info["dir"]) if primed else info["flash"]
-    except (builder.BuildError, emulator.EmulatorError) as e:
+        flash, temp = boot_flash(info, args, scenario)
+    except (builder.BuildError, emulator.EmulatorError, sessions.SessionError) as e:
         raise SystemExit(str(e))
     stacks = not args.no_stacks
     recorder = ["world"] + (["stacks"] if stacks or args.tasks else []) + (["heap"] if args.tasks else [])
     raw = args.raw or os.path.join(emulator.home(), "runs", info["sha"][:12],
                                    f"{scenario['id']}-{time.strftime('%Y%m%d-%H%M%S')}")
     os.makedirs(args.out, exist_ok=True)
-    print(f"run {scenario['id']} on {info['sha'][:12]} ({'normal' if primed else 'first'} start), "
+    stored = sessions.wanted(scenario)
+    print(f"run {scenario['id']} on {info['sha'][:12]} ({'normal' if primed else 'first'} start"
+          f"{f', stored session of {stored} segment(s)' if stored else ''}), "
           f"recording {'+'.join(recorder)}; raw files in {raw}", flush=True)
     session = emulator.Session(tools, flash, info["elf"], raw, scenario=scenario,
                                end_tick=int(args.firmware_ms or limits.get("firmware_ms", 120000)),
@@ -209,7 +239,12 @@ def cmd_run(args):
                                stacks=stacks, heap=args.tasks, icount=not args.no_icount, seed=args.seed,
                                gdb_port=args.gdb_port)
     try:
-        result = session.start().wait()
+        try:
+            session.start()               # the emulator boots its own copy of the flash image
+        finally:
+            if temp:
+                os.remove(temp)
+        result = session.wait()
     except emulator.EmulatorError as e:
         raise SystemExit(str(e))
     run = finish_run(raw, info, tools, args, scenario, text, recorder, result)

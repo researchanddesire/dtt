@@ -33,7 +33,7 @@ on:
       scenarios:
         description: Scenario ids, separated by spaces
         type: string
-        default: boot-home training-session
+        default: boot-home training-session stored-session session-soak
       tasks:
         description: Also record every allocation by its owning task (about a third more time)
         type: boolean
@@ -76,7 +76,7 @@ jobs:
       - name: Name the commit and the scenarios
         id: source
         env:
-          SCENARIOS: ${{ inputs.scenarios || 'boot-home training-session' }}
+          SCENARIOS: ${{ inputs.scenarios || 'boot-home training-session stored-session session-soak' }}
         run: |
           echo "sha=$(git -C firmware-source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           python - <<'PY' >> "$GITHUB_OUTPUT"
