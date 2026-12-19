@@ -3,8 +3,8 @@
 ESP32-S3 board for the DTT v2: 2.0 in touch screen, VL53L4CD time-of-flight
 sensor, LSM6DSO + LIS2MDL 9DOF IMU, side PH6 accessory port, a charge LED and
 a piezo buzzer.
-No button or headphone jack. 38 x 66 mm (rev 4 is 44 x 92 mm) with four
-3.2 mm case-screw holes for the rev 4 DTT's #4 screws. Every part has an MPN
+No button or headphone jack. 38 x 66 mm with four 3.2 mm holes for the
+case's #4 screws. Every part has an MPN
 and, except the screen connector J3 (TE 2-1734839-1), an LCSC number. The
 [case](../../mech/) is built around it.
 
@@ -15,8 +15,8 @@ bends.
 
 Status: routed, production files ready, not yet fabbed. KiCad 10 ERC is clean
 and DRC (with the fab's limits in `dtt_v2.kicad_dru`) shows only SW1's own
-locating holes 0.115 mm from its pads, the rev 4 footprint's accepted finding,
-and U4's relaxed antenna keepout.
+locating holes 0.115 mm from its pads (the footprint as JS102011JAQN's
+drawing gives it, accepted) and U4's relaxed antenna keepout.
 
 3D models: KiCad's library has none for J1-J4, D2, SW1, SW2 or U5, so
 `dtt_v2.3dshapes/` holds simple dimensioned SolidCraft models for them (sources
@@ -27,12 +27,6 @@ through `${KIPRJMOD}`.
 | Back | Front |
 | --- | --- |
 | ![Back](images/back.png) | ![Front](images/front.png) |
-
-## Source
-
-The board is edited in KiCad. `build_dtt_v2.py` and `route_dtt_v2.py` generated
-the first schematic, board and routing from one netlist; they overwrite the
-board and predate the LIS2MDL, so don't run them again.
 
 ## Production
 

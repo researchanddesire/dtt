@@ -15,7 +15,7 @@ IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
 CASE = ['front', 'sticker', 'sticker_mark', 'tof_window', 'tof_tape', 'screen_tape', 'rear', 'slider']
-INSIDE = ['pcb', 'models', 'proxies', 'glass', 'active', 'fpc', 'battery', 'screws']
+INSIDE = ['pcb', 'models', 'glass', 'active', 'fpc', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 # the ToF window and its adhesive in light colours for the close-ups (dark glass in the others)
 SEAL = {'tof_window': [0.45, 0.82, 0.95], 'tof_tape': [0.92, 0.30, 0.62], 'screen_tape': [0.92, 0.30, 0.62]}
@@ -58,7 +58,7 @@ def main():
         scene('DTT-v2-Section-Switch.png', CASE + INSIDE,
               {'dir': [0.25, 1.0, -0.55], 'up': [0, 0, 1], 'center': [0, 16, -5], 'zoom': 1.6}, (1400, 900),
               prefix='secy_'),
-        scene('Detail-ToF-Window.png', CASE + ['glass', 'active', 'pcb', 'models', 'proxies'],
+        scene('Detail-ToF-Window.png', CASE + ['glass', 'active', 'pcb', 'models'],
               {'dir': [-0.3, 0.45, -1.0], 'up': UP_Y, 'center': [0, 0.3, 3.0], 'zoom': 4.5}, (900, 700),
               colors=SEAL),
         scene('Exploded-ToF-Window.png', ['front', 'tof_tape', 'tof_window'],
@@ -89,7 +89,7 @@ def main():
         scene('Part-Rear-Cover-Inside.png', ['rear'], {'dir': [-0.35, -0.45, -1.0], 'up': UP_Y}, (1000, 800)),
         scene('Part-Switch-Cover.png', ['slider'], {'dir': [-1.0, -0.6, -0.8], 'up': UP_Y, 'zoom': 1.0}, (800, 700)),
         scene('Stack-Board-Screen-Battery.png', INSIDE, {'dir': [-0.7, -0.5, -1.0], 'up': UP_Y}),
-        scene('Stack-Board-Rear.png', ['pcb', 'models', 'proxies', 'battery'], {'dir': [-0.6, -0.5, 1.0], 'up': UP_Y}),
+        scene('Stack-Board-Rear.png', ['pcb', 'models', 'battery'], {'dir': [-0.6, -0.5, 1.0], 'up': UP_Y}),
     ]
     sc = os.path.join(BUILD, 'scenes.json')
     json.dump(scenes, open(sc, 'w'), indent=1)

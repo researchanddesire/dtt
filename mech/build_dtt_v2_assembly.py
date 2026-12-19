@@ -11,7 +11,7 @@ it (bottom end, toward the toy, at Y 0; top end at Y 64), Z out of the front fac
 is Z 0, its back face Z -1.6. The wall is at -Z.
 
 Board geometry comes from boards/dtt_v2 (board 38 x 64, R3): a KiCad STEP export
-in parts/DTT-v2-Board.step and the part positions below, which match build_dtt_v2.py PLACE.
+in parts/DTT-v2-Board.step and the part positions below, which match the board.
 """
 import math
 import os
@@ -435,7 +435,9 @@ def reset_icon():
 
 
 def board_proxies():
-    """Boxes for the parts whose 3D models are not in the KiCad export."""
+    """Datasheet envelopes of the connectors, switches, sensors and LED, for the checks only: J3's has the tail
+    opening and SW2's the plunger the paperclip presses. The KiCad models of these parts are what is shown and
+    exported."""
     zb = -P['PcbT']
     (sx0, sx1), (sy0, sy1), (sz0, sz1) = P['SwBody']
     az0, az1 = P['ActZ']
@@ -1124,8 +1126,11 @@ def gui_colours(path, colours, bb):
 def main():
     os.makedirs(PARTS, exist_ok=True)
     os.makedirs(BUILD, exist_ok=True)
-    pcb, models = load_board()
+    pcb, shown = load_board()
     proxies = board_proxies()
+    # the checks use the envelopes in place of the KiCad models of the same parts
+    models = Part.makeCompound([s for s in shown.Solids
+                                if not any(p.BoundBox.isInside(s.BoundBox.Center) for p in proxies.values())])
     g, active, fpc = glass()
     bat = battery()
     front = front_shell()
@@ -1252,9 +1257,7 @@ def main():
         return o
 
     add('Board', 'Pcb', 'PCB (KiCad export)', pcb, PCB)
-    add('Board', 'Components', 'Components (KiCad models)', models, METAL)
-    for name, s in proxies.items():
-        add('Board', 'Proxy_' + name.split()[0], name + ' (proxy)', s, (0.35, 0.35, 0.38))
+    add('Board', 'Components', 'Components (KiCad models)', shown, METAL)
     add('Screen', 'Glass', 'Touch panel glass', g, GLASS)
     add('Screen', 'Active', 'Active area', active, SCREEN)
     add('Screen', 'Fpc', 'Screen FPC', fpc, (0.85, 0.6, 0.2))
@@ -1278,9 +1281,9 @@ def main():
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
     gui_colours(os.path.join(HERE, 'DTT-v2.FCStd'), colours, Part.makeCompound([front, rear] + list(cupd.values())).BoundBox)
-    Part.makeCompound([pcb, models, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, slider]
+    Part.makeCompound([pcb, shown, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, slider]
                       + screws
-                      + list(cupd.values()) + list(proxies.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
+                      + list(cupd.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
     sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
     for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Switch-Cover-Blue', slider)]:
         s.exportStep(os.path.join(PARTS, name + '.step'))
@@ -1289,14 +1292,13 @@ def main():
     Import.export([twin, ttap], os.path.join(PARTS, 'ToF-Window.step'))
     stape.exportStep(os.path.join(PARTS, 'Screen-Adhesive.step'))
     # render meshes
-    vis = {'pcb': (pcb, PCB), 'models': (models, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
+    vis = {'pcb': (pcb, PCB), 'models': (shown, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
            'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
            'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
            'tof_tape': (ttape, (0.93, 0.72, 0.25)), 'screen_tape': (stape, (0.93, 0.72, 0.25)),
            'rear': (rear, BLACK), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),
-           'cups': (Part.makeCompound(list(cupd.values())), CUP),
-           'proxies': (Part.makeCompound(list(proxies.values())), (0.35, 0.35, 0.38))}
+           'cups': (Part.makeCompound(list(cupd.values())), CUP)}
     for name, (s, col) in vis.items():
         mesh(s, os.path.join(BUILD, name + '.stl'), 0.05)
     # sections for the renders: the half x <= 0, the half y >= the switch actuator, through the BOOT hole, and
