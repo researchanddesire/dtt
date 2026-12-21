@@ -17,6 +17,9 @@ namespace qrLink {
 
 constexpr int SYMBOL_VERSION = 3;
 constexpr int MODULES = 4 * SYMBOL_VERSION + 17;
+constexpr int MODULE_PIXELS = 2;
+// The code fills the display's first columns; the page's text goes beside it.
+constexpr int CODE_WIDTH = MODULES * MODULE_PIXELS;
 constexpr size_t BYTE_CAPACITY = 53;
 
 // The pairing link is this path on the dashboard followed by the short Trainer
@@ -25,6 +28,23 @@ constexpr size_t BYTE_CAPACITY = 53;
 #define DTT_PAIRING_PATH "/dtt/"
 // eeprom_service keeps the first six characters of the Trainer ID.
 constexpr size_t SHORT_ID_LENGTH = 6;
+
+// The pairing page draws the short Trainer ID beside the code. A reader needs
+// blank columns there: an ID drawn over the code, or against it, left about
+// one Trainer in seven with a code that could not be read
+// (researchanddesire/rad-app#3515). The page's font for it, helvB10, draws any
+// six hex digits at most 66 pixels wide (test/test_qr_link); helvB14 needed up
+// to 85.
+constexpr int DISPLAY_WIDTH = 128;
+constexpr int TEXT_GAP = MODULE_PIXELS;
+
+// The x the ID is drawn at: centred beside the code. One too wide for the room
+// there loses its end at the display's edge, never the gap to the code.
+constexpr int trainerIdX(int idWidth) {
+    const int centred = CODE_WIDTH + (DISPLAY_WIDTH - CODE_WIDTH - idWidth) / 2;
+    const int first = CODE_WIDTH + TEXT_GAP;
+    return centred < first ? first : centred;
+}
 
 constexpr bool fits(size_t length) { return length <= BYTE_CAPACITY; }
 

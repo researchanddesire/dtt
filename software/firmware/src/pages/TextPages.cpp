@@ -218,7 +218,7 @@ void drawQRCodePage(TextPage page) {
         setFooter(page.leftFooter, page.rightFooter);
 
         static QRCode qrcode;
-        constexpr int scale = 2;
+        constexpr int scale = qrLink::MODULE_PIXELS;
 
         // NOLINTBEGIN(modernize-avoid-c-arrays)
         uint8_t qrcodeData[qrcode_getBufferSize(qrLink::SYMBOL_VERSION)];
@@ -263,19 +263,19 @@ void drawQRCodePage(TextPage page) {
         }
 
         // The text keeps its place beside the code whether or not one is drawn.
-        constexpr int codeWidth = qrLink::MODULES * scale;
+        constexpr int codeWidth = qrLink::CODE_WIDTH;
 
         const bool hasIcon = page.icon > -1;
         int textY = 8;
 
         if (page.showTrainerId) {
-            // The ID, room for its descenders and three lines of text fill
-            // rows 8 to 55, so the text ends above the hint.
-            display.setFont(u8g2_font_helvB14_tr);
+            // The ID, a gap and three lines of text end above the hint.
+            // qrLink::trainerIdX says why the ID needs this font.
+            display.setFont(u8g2_font_helvB10_tr);
             textY += display.getFontAscent();
             const int idWidth = display.getStrWidth(trainerIdShort.c_str());
-            const int idX = (128 - codeWidth - idWidth) / 2 + codeWidth;
-            display.drawStr(idX, textY, trainerIdShort.c_str());
+            display.drawStr(qrLink::trainerIdX(idWidth), textY,
+                            trainerIdShort.c_str());
             textY += 4;
         } else if (hasIcon) {
             display.setFont(funIconsFont);
