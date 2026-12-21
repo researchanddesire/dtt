@@ -3,8 +3,8 @@
   "kicad_version": "10.99.0",
   "units": "mm",
   "origin": "board bottom-left corner (KiCad auxiliary origin); X right, Y up",
-  "pcb_components": 68,
-  "populated_components": 68,
+  "pcb_components": 71,
+  "populated_components": 70,
   "bottom_side": [
     "C1",
     "C2",
@@ -26,7 +26,6 @@
     "F1",
     "J1",
     "J2",
-    "J3",
     "J4",
     "LS1",
     "Q1",
@@ -72,8 +71,9 @@
     "U8",
     "U9"
   ],
-  "global_sourcing": {
-    "J3": "TE Connectivity 2-1734839-1"
+  "global_sourcing": {},
+  "hand_fitted": {
+    "DS1": "EastRising ER-TFT020-3 + ER-TPC020-3"
   },
   "test_pads_not_placed": [
     "TP1",
@@ -81,17 +81,20 @@
     "TP3"
   ],
   "source_sha256": {
-    "boards/dtt_v2/dtt_v2.kicad_pcb": "7f59330783d669070ec307855a98d2a7d21de08a4052eedd896912fdfec5df7d",
+    "boards/dtt_v2/dtt_v2.kicad_pcb": "b2f503b050fd491c4bd670973975821aeb6a59ecfebd33cff6b33708f8224e1b",
     "boards/dtt_v2/dtt_v2.kicad_pro": "08207f656a8d610b5d7c47ebff96ade9788f1b9fdbabf490329bf38ea83a13bb",
     "boards/dtt_v2/dtt_v2.kicad_sch": "21322fa870eaaa2591aa210ca2047d68064e605bb4cf592323422c13afa23741",
-    "boards/dtt_v2/dtt_v2.kicad_sym": "1c78e80f5a19b0025cdf4c8795e64ad8a7031a542d73dedbe4ccbf71512c502d",
+    "boards/dtt_v2/dtt_v2.kicad_sym": "e281ab7c354af5b092a4680cc4babd23a39f53d3409d2548119e6c5a45142fe3",
     "boards/dtt_v2/dtt_v2.pretty/Buzzer_Murata_PKMCS0909E.kicad_mod": "8ee7f044c805a9ed66205745bcfc32aac033994ca1ad86dc7390208a888c35c7",
     "boards/dtt_v2/dtt_v2.pretty/C_0402_1005Metric.kicad_mod": "1aec3acfe8de50f53c01fa2f4735284e5027424485d0cf154a868f441e4436bc",
     "boards/dtt_v2/dtt_v2.pretty/C_0805_2012Metric.kicad_mod": "f9821eb1d391e3d2bc6c77832e3dcb89c12eb239a84b32afe731e7e2e61509bb",
     "boards/dtt_v2/dtt_v2.pretty/C_1206_3216Metric.kicad_mod": "0260300ad70a54d468e7e1462882d2b79160ff261c8536201e95cb1b67454a56",
     "boards/dtt_v2/dtt_v2.pretty/D_SOD-123.kicad_mod": "dd224aac725a802c9dcb34f69591eb7342d769cfd28db25fbb54026a2648d5d4",
+    "boards/dtt_v2/dtt_v2.pretty/Display_EastRising_ER-TFT020-3_ER-TPC020-3.kicad_mod": "a160e38ce9b0d4c32f633f69f3fe4ebcca0c0cfbd3f33e8c5b4090a319ee4cad",
     "boards/dtt_v2/dtt_v2.pretty/ESP32-S3-WROOM-1.kicad_mod": "a3e2d17562e1286c0a3a5ee72234338ccf9a7ceaa092146c0f438701603116b9",
     "boards/dtt_v2/dtt_v2.pretty/Fuse_0805_2012Metric.kicad_mod": "07eed3700ed25604289d863c60717eb85746cfeca1b92db5f630cb0fcec7173c",
+    "boards/dtt_v2/dtt_v2.pretty/Hirose_FH34SRJ-14S-0.5SH_1x14-2MP_P0.50mm_Horizontal.kicad_mod": "79fb1e82967d7a234ded43bd1eaeaaa555399adaf0b0b607621bbc108d1285fd",
+    "boards/dtt_v2/dtt_v2.pretty/Hirose_FH34SRJ-6S-0.5SH_1x06-2MP_P0.50mm_Horizontal.kicad_mod": "c2dc470a28c92fe33f51e64da80fd77801bbeca69da09c68afd23a06a1b77b90",
     "boards/dtt_v2/dtt_v2.pretty/JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal.kicad_mod": "3a7dac387298c7686902d29f5071a89bf6b50934223d5b4a748a3332a6601140",
     "boards/dtt_v2/dtt_v2.pretty/JST_PH_S6B-PH-SM4-TB_1x06-1MP_P2.00mm_Horizontal.kicad_mod": "5a9ccea9fed5d341494c88a279b8b61e1237acbcf44642e1483cfe4b644b8e39",
     "boards/dtt_v2/dtt_v2.pretty/LED_Kingbright_KPA-3010_3x2x1mm.kicad_mod": "2be04faaa4e1fb308173012479421116665d89e46f19689d0fe628bde4892f50",
@@ -107,33 +110,32 @@
     "boards/dtt_v2/dtt_v2.pretty/SW_SPDT_JS102011JAQN.kicad_mod": "4ea97c4d6c02a1c28a23a9eef234c8001f54af33c40f0b5e8c851302e2926420",
     "boards/dtt_v2/dtt_v2.pretty/SW_SPDT_JS102011SAQN.kicad_mod": "ec51c44de7a0da76b5ea872c34a92510985fe816865cd2d1930f53f5ee3f34f5",
     "boards/dtt_v2/dtt_v2.pretty/SW_SPST_TS-1088-xR020.kicad_mod": "1a5c7b101380e947d5085e7909b49f141c310953fd1ca9121031e41d41131370",
-    "boards/dtt_v2/dtt_v2.pretty/TE_2-1734839-1_1x21-1MP_P0.5mm_Horizontal.kicad_mod": "22f6b870a15f1dfbdf7793fbc010b0d7cca81ffa315ddb5750019fe428888d50",
     "boards/dtt_v2/dtt_v2.pretty/TestPoint_Pad_1.0mm.kicad_mod": "8cdb7583066e3ccd31ef85357542a0a3f37744c6c42509dba11bcad4fb618cfa",
     "boards/dtt_v2/dtt_v2.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod": "543a37cea4fe6b110cb6888f39a27f6318a531c6d33fa3e95609af5491fbc1d7",
-    "boards/dtt_v2/export_production.py": "b92efb79a9539963aa8337b7d701d4f386b862afc1455872c3ed0b038ede6da1",
+    "boards/dtt_v2/export_production.py": "58ca1b715efb6e251dddde809ee4da1e5e7454661ef7238976abc89bcb49bdb7",
     "boards/dtt_v2/fp-lib-table": "76f5039b273bf895da03098daefe46a17fe60193876f8236827d3c45afbeefe4",
-    "boards/dtt_v2/mcu.kicad_sch": "129497bb33df217ad62adeaaf584d3228cfcfd22d084fa0b9fd4f1c73c4805fe",
-    "boards/dtt_v2/port.kicad_sch": "bc0946612eae9aa86e096c8dba735bc940781547fd928d061739bc320ffc8d2b",
-    "boards/dtt_v2/power.kicad_sch": "171f5faaec7d6d719c7f5c0b945d32d7dfe666564b7fafffe19eb7e29a09e377",
+    "boards/dtt_v2/mcu.kicad_sch": "17797a7e01d23c588bb9bb59c8c4b0d6ca80c0bf0a50e681f602f110ce553182",
+    "boards/dtt_v2/port.kicad_sch": "a7b158637d08a808f67a7b75793372b1ee3de78f5675c9d184b12fd72c7b3412",
+    "boards/dtt_v2/power.kicad_sch": "52a8a841749aec28b352f1cca453874d543f3d7aed9b48c7610c99930b10f521",
     "boards/dtt_v2/sym-lib-table": "bdd8502632b6ddb6bfc816fd096c7bd81a3070b44ca3e15f1fe2495c24531468",
-    "boards/dtt_v2/ui.kicad_sch": "47c239b858815dd1fc6d7c649a22c207dbe9cff07e219163813cc3ad2c1382c9"
+    "boards/dtt_v2/ui.kicad_sch": "44e5960ab632bd4b4a2ab0f70218e8cb10e8f400c6361348879a974df8df3bd4"
   },
   "output_sha256": {
-    "DTT-v2-gerber.zip": "5476d28515d71fa5daff86af371bcd7001134aa6a439bae3b2300e43a9e16344",
-    "gerbers/dtt_v2-B_Cu.gbl": "7a24a076ecb42b39eb56e5560edc7689eb0c0763d0a12db46ae423536b53fd1f",
-    "gerbers/dtt_v2-B_Mask.gbs": "e5e174b1176c021717e4c1938a04fcd3f0183b30ef5615212feb7a24746f1279",
-    "gerbers/dtt_v2-B_Paste.gbp": "03ef0eb84ef9022e53941703b5cfa59f66a00cb08057afdc6605e72d440a90ed",
-    "gerbers/dtt_v2-B_Silkscreen.gbo": "2c9c74c370022a9544dbbcd5870939d4cd6a2f3a9403744ceb932b57ead7b50e",
-    "gerbers/dtt_v2-Edge_Cuts.gm1": "689c6881fdcdf5b832d2d0132021da7819a2ad7ec515b109f72457d869a7706f",
-    "gerbers/dtt_v2-F_Cu.gtl": "7456df3eb5e46a94c308f88ea79a2f5dd032d68760f472b800a11dc8363c4d58",
-    "gerbers/dtt_v2-F_Mask.gts": "a63e2c82804c26ebd0091b81be2e57d1ffddd570f67ffa6cd76e675c3b7bc348",
-    "gerbers/dtt_v2-F_Paste.gtp": "7d51d650e0677c29385ac5d7d02dbc9b6d7005aa4145ef0047d9d25669c821df",
-    "gerbers/dtt_v2-F_Silkscreen.gto": "4034f33b74451f513a7135277eaa5e42886b02110f7ebfe9b52be4a63ba99623",
-    "gerbers/dtt_v2-job.gbrjob": "c0db9e44f38055fb2cf607f004299602400def8a2e101b79641ba0d527b2d9b0",
-    "gerbers/dtt_v2.drl": "d4ce792c25ee903724114b68d807ed2d4d51b3e0a8bf1f66669c79f4c644b453",
-    "jlcpcb-bom.csv": "8e9e87aec803e154a684185907f1096c04c4dc7bacbaaa3e20110835721558eb",
-    "jlcpcb-cpl.csv": "f8f151d3e85ddd61f372a0079c746398cc9dd837f1140c08e6587b98ee088ed5",
-    "pcb-bom.csv": "d08e8534db9dc1701ca582d2e1776f4ae0e1542e78ea9d02683726e76cd529ad",
-    "schematic.pdf": "ede977357cb30b540b51005800425a63a25bff84dec5d31fd2ec96615c9be715"
+    "DTT-v2-gerber.zip": "050449cb6e337505583c827c84b72c02160b7662bb794f4153bf95a8891e206f",
+    "gerbers/dtt_v2-B_Cu.gbl": "9204a85705c71dbec12d879411c28c08f681842fa6c606545539f11772de3d93",
+    "gerbers/dtt_v2-B_Mask.gbs": "b4245e9120acb537f4885b7ae15ef7abe83e9c2fe4fceae2a15a17ef88c1dbf6",
+    "gerbers/dtt_v2-B_Paste.gbp": "0cb49220eb027d85b9d8253445745f3c73db6dc5e25b2b04225c3c5b6eb4c677",
+    "gerbers/dtt_v2-B_Silkscreen.gbo": "1446bbd692b78c44140400e0aaf9f08f44b8d1234c0c8d257e5b80972cfcec58",
+    "gerbers/dtt_v2-Edge_Cuts.gm1": "08ac7c5e4c2ade0d8ae6bd77e3803b378c4e4fa6a722dec8aba14ca77d0df450",
+    "gerbers/dtt_v2-F_Cu.gtl": "0f1aa67dfbe454e3af2c9e02579635f88eb9e193386da2a3428b6265203b3d0a",
+    "gerbers/dtt_v2-F_Mask.gts": "12b3fe8112be38b362e3e1c6bff7b059a077235d4213e5a42a3050616467a06a",
+    "gerbers/dtt_v2-F_Paste.gtp": "6b2229f35a38c628c25ef2d389a63cf1f7e905b8622a93a1d4881364ec7fbc13",
+    "gerbers/dtt_v2-F_Silkscreen.gto": "cbf82501dbedbada7163002f669b4838f771eb7048ed16c5571808121c7b3645",
+    "gerbers/dtt_v2-job.gbrjob": "754703b58d3cd07e13b57c1eedadb25a1411ffbc7627366bf73f32e648cc67db",
+    "gerbers/dtt_v2.drl": "2a891fcda479496646ff67aeae8802aa0235e96128d05729a67c76c7dce2bad6",
+    "jlcpcb-bom.csv": "f60b60977dc6f7c33b5398e80ed782769b1cc1841cdb5c8054af5b66b05b4a9d",
+    "jlcpcb-cpl.csv": "7f353627cede4a5df5cb04a5fe8779e5b21ed43154a14a248ec58b91d249eca8",
+    "pcb-bom.csv": "6b8173e9279a10977224a0792c80f14e66938c600fd667292b5e9b801bd040b1",
+    "schematic.pdf": "180a19dd0ab7f839317bf5ab63464f7674f0420dae29c9d664d2d958ef9e24b8"
   }
 }

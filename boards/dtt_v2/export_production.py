@@ -5,7 +5,8 @@
     python3 export_production.py --check                # CI: production/ matches the sources
 
 Writes production/: Gerbers and drills (also zipped), the JLCPCB BOM and placement (CPL), the full parts list
-and the schematic PDF. Placement and Gerbers use the board's auxiliary origin, its bottom-left corner.
+and the schematic PDF. Placement and Gerbers use the board's auxiliary origin, its bottom-left corner. Parts
+fitted by hand after assembly (the screen) are in the full parts list only.
 """
 import argparse
 import collections
@@ -26,7 +27,9 @@ STEM = 'dtt_v2'
 ZIP = 'DTT-v2-gerber.zip'
 LAYERS = 'F.Cu,B.Cu,F.Mask,B.Mask,F.Paste,B.Paste,F.SilkS,B.SilkS,Edge.Cuts'
 # parts JLCPCB does not stock: bought through its global sourcing (or sent in) by manufacturer part number
-GLOBAL = {'J3': 'TE Connectivity 2-1734839-1'}
+GLOBAL = {}
+# parts fitted by hand at final assembly: in the full parts list, not in JLCPCB's BOM or placement
+HAND = {'DS1': 'EastRising ER-TFT020-3 + ER-TPC020-3'}
 
 
 def sha(path):
@@ -101,11 +104,14 @@ def main():
             fields = {f.get('name'): f.text or '' for f in comp.findall('./fields/field')}
             dnp = any(p.get('name') == 'dnp' for p in comp.findall('property'))
             rows.append([comp.get('ref'), comp.findtext('value', ''), comp.findtext('footprint', '').split(':')[-1],
-                         fields.get('LCSC', ''), 'No' if dnp else 'Yes'])
+                         fields.get('LCSC', ''), 'No' if dnp else 'By hand' if comp.get('ref') in HAND else 'Yes'])
         rows.sort(key=lambda row: ref_key(row[0]))
         populated = {row[0] for row in rows if row[4] == 'Yes'}
         missing = [row[0] for row in rows if row[4] == 'Yes' and not re.fullmatch(r'C\d+', row[3])
                    and row[0] not in GLOBAL]
+        absent = sorted(set(HAND) - {row[0] for row in rows})
+        if absent:
+            raise ValueError('Hand-fitted parts missing from the schematic: %s' % ', '.join(absent))
         if missing:
             raise ValueError('Populated parts with no LCSC number or sourcing: %s' % ', '.join(missing))
         with (temp / 'pos.csv').open(newline='') as stream:
@@ -116,7 +122,8 @@ def main():
         positions = sorted([p for p in positions if p['Ref'] in populated], key=lambda p: ref_key(p['Ref']))
 
         write_csv(temp / 'pcb-bom.csv', ['Reference', 'Value', 'Footprint', 'LCSC', 'Populate'],
-                  [r[:3] + ([GLOBAL[r[0]] + ' (global sourcing)'] if r[0] in GLOBAL else [r[3]]) + r[4:]
+                  [r[:3] + ([GLOBAL[r[0]] + ' (global sourcing)'] if r[0] in GLOBAL
+                            else [HAND[r[0]] + ' (fitted at final assembly)'] if r[0] in HAND else [r[3]]) + r[4:]
                    for r in rows])
         groups = collections.OrderedDict()
         for row in rows:
@@ -155,6 +162,7 @@ def main():
         'populated_components': len(populated),
         'bottom_side': sorted({p['Ref'] for p in positions if p['Side'] != 'top'}, key=ref_key),
         'global_sourcing': GLOBAL,
+        'hand_fitted': HAND,
         'test_pads_not_placed': pads,
         'source_sha256': {str(p.relative_to(ROOT)): sha(p) for p in source_files()},
         'output_sha256': {str(p.relative_to(out)): sha(p) for p in outputs},

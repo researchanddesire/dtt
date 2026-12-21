@@ -13,7 +13,7 @@ import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'parts', 'ToF-Window-and-Tapes.pdf')
-REV, DATE = 'A', '2026-12-04'
+REV, DATE = 'B', '2026-12-21'
 TAPE = '3M 93010LE or equal'          # 0.10 mm, clear PET carrier, 300LSE acrylic adhesive, water resistant
 
 
@@ -241,7 +241,7 @@ def sheet_frame():
     g.append(dim_h(X(-ow / 2), X(-hw / 2), Y(0), Y(0) + 9, f(side) + ' (2x)'))
     g.append(leader(X(-(ow / 2 - r) - r * 0.7071), Y(ol - r + r * 0.7071), X(-ow / 2) - 8, Y(ol) - 9,
                     'R%s (8x)' % f(r), 'end'))
-    g.append(text(cx, Y(0) + 4.2, 'BOTTOM: the FPC end of the panel', cls='small'))
+    g.append(text(cx, Y(0) + 4.2, 'BOTTOM: the ribbon end of the panel', cls='small'))
     g.append(text(cx, Y(0) + 27, 'TOP VIEW (2:1), %s thick, corners inside and out R%s' % (f(tt), f(r)),
                   cls='label'))
     svg = '<svg class="draw" viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg">%s</svg>' % '\n'.join(g)
@@ -249,8 +249,8 @@ def sheet_frame():
 <h3>Notes</h3><ol>
 <li><b>Adhesive:</b> %s mm double-sided acrylic tape, black or clear, waterproof, %s. Liners on both faces.</li>
 <li>Outline and opening &plusmn; 0.10.</li>
-<li><b>Preliminary:</b> the outside follows the panel's cover glass (%.1f x %.1f assumed, %s inside its edge). Confirm on a panel sample before cutting.</li>
-<li>Use: bonds a 2.0 in touch panel's cover glass to the case bezel. The opening is outside the screen's view area.</li>
+<li>The outside follows the panel's cover lens (EastRising ER-TPC020-3, %.1f x %.1f in its datasheet), %s inside its edge.</li>
+<li>Use: bonds the panel's cover lens to the case bezel. The opening is outside the screen's view area.</li>
 </ol></div>''' % (f(tt), TAPE, gw, gl, f(inset))
     pic = '''<div class="pic" style="left:200mm; top:84mm; width:54mm;"><img src="%s"><div>3D view on the panel, not to scale (adhesive shown pink)</div></div>''' % png('Part-Screen-Tape.png')
     return '<div class="sheet">%s%s%s%s</div>' % (svg, notes, pic, title_block(

@@ -27,6 +27,8 @@ PARTS = os.path.join(HERE, 'parts')
 BUILD = os.path.join(HERE, 'build')
 LOGO = os.path.join(PARTS, 'RD-Logo.svg')
 BOARD_STEP = os.environ.get('DTT_BOARD_STEP', os.path.join(PARTS, 'DTT-v2-Board.step'))
+PANEL_STEP = os.environ.get('DTT_PANEL_STEP', os.path.join(
+    HERE, '..', 'boards', 'dtt_v2', 'dtt_v2.3dshapes', 'Display_EastRising_ER-TFT020-3_ER-TPC020-3.step'))
 V = App.Vector
 FAR = 400.0
 
@@ -35,32 +37,41 @@ PARAMS = {
     # board (boards/dtt_v2)
     'PcbW': (38.0, 'board'), 'PcbL': (66.0, 'board'), 'PcbY0': (-2.0, 'board: bottom edge'), 'PcbT': (1.6, 'board'),
     'PcbR': (3.0, 'board corners'),
-    'FpcSlot': ((-7.0, 2.9, 7.0, 4.1), 'board: slot the screen FPC passes through, just below the glass'),
     'Holes': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)], 'board: case-screw holes, 3.2 mm'),
     'Screws': ([(-16.0, 2.5), (16.0, 2.5), (-16.0, 61.5), (16.0, 61.5)],
                'design: the rev 4 DTT\'s screws (0408LTFB, #4 x 1/2 in Torx flat head, self-tapping) through the rear '
                'face at all four holes, clear of the keyholes'),
-    # screen: bare 2.0 in 240x320 IPS panel with CST816D touch; glass outline assumed until a sample is measured
-    'GlassW': (36.0, 'assumed'), 'GlassL': (52.0, 'assumed'), 'GlassT': (2.3, 'assumed: LCD 1.3 + touch glass 1.0'),
-    'GlassY0': (5.0, 'design: glass bottom edge, 0.2 clear of the lower bosses; the FPC goes down through the board slot below it'),
-    'GlassFoam': (0.5, 'design: tape under the glass, over the trimmed USB-C shield legs'),
-    'ActiveW': (30.6, 'panel: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'panel: 320 x 0.1275 mm'),
-    'ActiveBottom': (8.0, 'assumed: driver-IC border at the FPC end'),
-    'FpcW': (11.0, 'TE 1734839 drawing: the tail is 0.5 x (21 + 1) wide where it goes into J3'),
-    'FpcBack': (10.45, 'TE 1734839 drawing: 3.5 min of bare contacts; assumed to go 3.5 into J3 from its front'),
-    'FpcBackZ': (0.75, 'assumed: tail centre below the board back face where it runs into J3'),
-    # J3: TE 2-1734839-1, the screen's 21-pin 0.5 mm top-contact FPC connector. KiCad has no 3D model for it.
-    'J3Front': (6.95, 'board: J3 front face (actuator side), from its footprint; the tail comes in here from the slot'),
-    'J3Body': (((15.93, 1.6), (14.62, 2.8), 2.0), 'TE 1734839 drawing: actuator width x depth, housing width x depth, '
-               'height'),
-    'J3Open': ((11.1, 0.5, 3.65), 'TE 1734839 drawing: tail opening 11.1 wide (DIM B); height and depth estimated'),
-    'J3Pins': ((21, 0.5, 0.2, 0.7), 'TE 1734839 drawing: pins, pitch, width, length out of the back of the housing'),
-    'J3Tabs': ((9.0, 11.7, 1.6), 'board: hold-down tabs on the housing sides over their pads, Y from, Y to, height'),
+    # screen: EastRising ER-TFT020-3 (2.0 in 240x320 IPS, ST7789) with the ER-TPC020-3 capacitive touch panel
+    # (CST816D). Sizes from ER-TFT020-3_Datasheet.pdf, drawing 3.2 (https://www.buydisplay.com/download/manual/).
+    # The panel itself is DS1's 3D model on the board, ribbons folded as fitted, loaded by panel().
+    'GlassW': (35.0, 'datasheet: cover lens 35.00 +/- 0.05'), 'GlassL': (49.0, 'datasheet: cover lens 49.00 +/- 0.05'),
+    'GlassT': (3.62, 'datasheet: 3.62 +/- 0.2 overall: LCD 2.05, bond 0.17, touch sensor 0.30, cover lens 1.10'),
+    'Lcd': ((34.6, 47.8, 2.05, 1.0), 'datasheet: LCD module width, length and thickness, and its bottom edge above '
+            'the lens bottom edge; it is 0.2 inside the lens at the sides and the top'),
+    'GlassY0': (6.8, 'design: lens bottom edge, which puts the active area where the bezel opening is'),
+    'GlassFoam': (1.25, 'design: board to the LCD back, filled by soft foam pads beside the ribbons; clears J3 and J5 '
+                  '(1.0 high) and lets the ribbons run under the LCD into them'),
+    'FoamPads': (((9.8, 10.0, 16.8, 52.0), (-16.8, 46.5, 9.0, 53.5), (-16.8, 24.0, -14.0, 45.0)),
+                 'design: soft foam pads between the board and the LCD back, x0, y0, x1, y1: beside the ribbons, J3, '
+                 'J5 and C16. 1.5 mm foam, pressed to GlassFoam; they take the touch force into the board'),
+    'ActiveW': (30.6, 'datasheet: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'datasheet: 320 x 0.1275 mm'),
+    'ActiveBottom': (6.2, 'datasheet: active area to the lens edge at the ribbon end (2.0 at the top, 2.2 at the '
+                     'sides)'),
+    'PanelXY': ((0.0, 33.4), 'board: DS1, the centre of the active area'),
+    'Ribbons': (((7.5, 36.75, 14), (3.5, 31.0, 6)), 'datasheet: display ribbon width, length from the LCD edge and '
+                'ways; touch ribbon width, length from the lens edge and ways. 0.5 mm pitch, both +/- 0.5 long, '
+                '0.3 thick at the stiffened tips'),
+    # J3 (display, 14 ways) and J5 (touch, 6 ways): Hirose FH34SRJ-nS-0.5SH(50) on the board front under the LCD,
+    # mouths toward the bottom end. Each ribbon folds round the LCD's bottom edge and runs up its back into one.
+    'J3XY': ((0.0, 40.6), 'board: J3 body centre'), 'J5XY': ((-9.73, 33.6), 'board: J5 body centre'),
+    'FpcConn': ((2.5, 3.8, 1.0, 2.875), 'Hirose FH34SRJ drawing: body length over 0.5 x (ways - 1), depth, height; '
+                'how far the ribbon goes in from the mouth (estimated from the contact position)'),
     # ToF
-    'TofXY': ((0.0, 0.3), 'board: U5, front, centred below the FPC slot'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
+    'TofXY': ((0.0, 0.3), 'board: U5, front, centred at the bottom end'), 'TofBody': ((4.4, 2.4, 1.0), 'VL53L4CD datasheet: 4.4 x 2.4 x 1.0'),
     'TofWin': ((5.0, 2.4), 'design: pill opening at the bezel underside, long axis along the sensor; 0.2 inside the '
                'adhesive ring\'s opening all round, more than the seat gap, so no adhesive shows in it'),
-    'TofWinTaper': (20.0, 'design: window walls open outward, deg'),
+    'TofWinTaper': (10.0, 'design: window walls open outward, deg; as steep as the checked field allows, so the '
+                    'opening at the face stays inside the button sticker\'s island'),
     'TofApert': (1.3, 'estimate: emitter and receiver within 1.3 of the sensor centre, 0.3 radius'),
     'TofCone': (12.0, 'design: checked half-angle, the 18 deg field (9 deg half) plus 3 deg margin'),
     'TofCover': ((7.0, 4.0, 0.5), 'design: IR-clear PMMA window over the sensor, L x W x T, bonded under a seat in '
@@ -87,7 +98,7 @@ PARAMS = {
     'CaseY0': (-4.0, 'design: bottom end face, 0.25 past the board plus the wall'),
     'CaseY1': (66.0, 'design: top end face, 0.25 past the board plus the wall'),
     'CaseR': (4.0, 'design: plan corners, board R3 + 1'),
-    'TopZ': (4.0, 'design: bezel top, PlateT over the glass with 0.1 clearance'),
+    'TopZ': (6.07, 'design: bezel top: GlassFoam, the panel (GlassT), 0.1 for the adhesive frame and PlateT'),
     'PlateT': (1.1, 'design: bezel plate; leaves 0.8 under the sticker recess and over the ToF window seat, the SLA '
                'minimum wall'),
     'TopFillet': (1.2, 'design: same round as the rev 4 enclosed case'),
@@ -102,7 +113,7 @@ PARAMS = {
     'WindowChamfer': (0.6, 'design: 45 deg on the bezel opening'),
     'ScrewD': (2.8, '0408LTFB: #4 thread'), 'ScrewLen': (12.7, '0408LTFB: 1/2 in overall, head included'),
     'ScrewTipZ': (2.5, 'design: screw tip in its boss, which puts the head 3.3 into the rear face'),
-    'BossD': (5.6, 'design: screw bosses in the front shell, twice the screw; the lower two stop 0.2 short of the glass'),
+    'BossD': (5.6, 'design: screw bosses in the front shell, twice the screw; the lower two end 1.5 short of the lens'),
     'PilotD': (2.4, 'design: #4 self-tapping pilot'), 'PilotDepth': (3.0, 'design: 0.5 past the screw tip'),
     'ScrewClearD': (3.2, 'design'), 'CskD': (5.9, 'design: 82 deg countersink, #4 flat head 5.7 max'),
     'CboreD': (6.3, 'design: counterbore from the rear face down to the countersink, as on the rev 4 enclosed case'),
@@ -112,7 +123,7 @@ PARAMS = {
     'LipClear': (0.15, 'design'),
     'GlassRibs': ((9.0, 31.0, 53.0), 'design: ribs on each long wall of the front shell, Y, beside the glass; they '
                   'locate it and the board rests on their tips'),
-    'RibW': (1.2, 'design: rib depth from the wall, to X 18.05, 0.05 off the glass'),
+    'RibW': (1.7, 'design: rib depth from the wall, to X 17.55, 0.05 off the lens'),
     'RibT': (1.0, 'design: rib thickness, under 0.6 of the wall'),
     # side openings (device Y / Z)
     'LedXY': ((19.0, 36.25), 'board: D2, side-view charge LED on the back, lens at the board edge'),
@@ -141,17 +152,18 @@ PARAMS = {
     'BtnPadsX': (2.75, 'footprint: outer pad edge from the switch centre (pads 1.05 x 2.0 at +/-2.225)'),
     'BtnTravel': (0.2, 'TS-1088 drawing: travel 0.2 +/- 0.1'),
     'BtnForce': (1.6, 'TS-1088-AR02016: operating force 160 +/- 50 gf'),
-    'BtnHinge': (5.0, 'design: hinge line at the glass bottom edge (GlassY0); above it the glass is bonded to the bezel '
-                 'and nothing moves'),
+    'BtnHinge': (6.8, 'design: hinge line at the lens bottom edge (GlassY0, checked); above it the lens is bonded to '
+                 'the bezel and nothing moves'),
     'BtnPad': ((5.1, 12.5, -1.0, 2.2, 0.5), 'design: pressing pad x0, x1, y0, y1, corner radius: 7.4 x 3.2, a thumb\'s '
                'width; inside the slot 0.15 clear of the ToF window seat (X 4.45) and 0.2 clear of the lower boss '
                '(X 13.2); its free end as low as the button sticker\'s bond under it allows'),
     'BtnFillet': (0.6, 'design: round where the neck meets the pad, so the slot keeps one width round it'),
     'BtnNeck': (1.8, 'design: neck width from the pad up to the hinge, centred on the switch; sets the spring rate'),
     'BtnSlot': (0.5, 'design: slot round each paddle, through the plate; it ends in a 0.25 round each side of the neck '
-                'at Y 4.75, under the hinge line'),
+                'at Y 6.55, under the hinge line'),
     'BtnPadZ': ((0.125, 2.4), 'design: pad top this far proud of the sticker recess floor, so the film lies on it '
-                'where its adhesive is cut away; pad underside (pad 1.425 thick, stiff against the neck)'),
+                'where its adhesive is cut away; pad underside, 0.4 over the switch (the pad is a 3.5 thick block '
+                'under this panel\'s taller bezel, stiff against the neck)'),
     'BtnGap': (0.1, 'design: preload gap from the striker to the plunger at rest'),
     'BtnStriker': (1.2, 'design: striker nub dia, centred on the plunger (1.8)'),
     'BtnStop': ((2.85, 0.8, 0.8), 'design: hard-stop ribs beside the switch: inner face from the switch centre, width, '
@@ -240,6 +252,8 @@ BLACK = (0.16, 0.16, 0.17)
 BLUE = (0.09, 0.42, 0.93)
 PCB = (0.12, 0.35, 0.22)
 GLASS = (0.05, 0.05, 0.07)
+LCD = (0.56, 0.57, 0.59)
+FOAM = (0.80, 0.78, 0.66)
 SCREEN = (0.14, 0.22, 0.42)
 BATTERY = (0.72, 0.72, 0.75)
 CUP = (0.80, 0.84, 0.88)
@@ -472,9 +486,9 @@ def reset_icon():
 
 
 def board_proxies():
-    """Datasheet envelopes of the connectors, switches, sensors and LED, for the checks only: J3's has the tail
-    opening and SW2's the plunger the paperclip presses. The KiCad models of these parts are what is shown and
-    exported."""
+    """Datasheet envelopes of the connectors, switches, sensors and LED, for the checks only: J3's and J5's have the
+    mouth the ribbon goes into and SW2's the plunger the paperclip presses. The KiCad models of these parts are what
+    is shown and exported."""
     zb = -P['PcbT']
     (sx0, sx1), (sy0, sy1), (sz0, sz1) = P['SwBody']
     az0, az1 = P['ActZ']
@@ -495,51 +509,75 @@ def board_proxies():
     parts['U5 ToF'] = box(tx - tw / 2, tx + tw / 2, ty - tl / 2, ty + tl / 2, 0, th)
     (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
     parts['D2 charge LED'] = box(lx - ld, lx, ly - ll / 2, ly + ll / 2, zb - lh, zb)
-    parts['J3 screen connector'] = j3_proxy(zb)
+    parts['J3 display connector'] = fpc_conn_proxy(P['J3XY'], P['Ribbons'][0][2])
+    parts['J5 touch connector'] = fpc_conn_proxy(P['J5XY'], P['Ribbons'][1][2])
     return parts
 
 
-def j3_proxy(zb):
-    """J3 from TE's drawing: actuator and housing, the tail opening, the pins out of the back and the hold-down tabs."""
-    y0 = P['J3Front']
-    (aw, ad), (hw, hd), h = P['J3Body']
-    ow, oh, od = P['J3Open']
-    n, pitch, pw, pl = P['J3Pins']
-    ty0, ty1, th = P['J3Tabs']
-    y1 = y0 + ad + hd
-    zc = zb - P['FpcBackZ']                    # the tail's centre, as in glass()
-    body = box(-aw / 2, aw / 2, y0, y0 + ad, zb - h, zb).fuse(box(-hw / 2, hw / 2, y0 + ad, y1, zb - h, zb))
-    body = body.cut(box(-ow / 2, ow / 2, y0 - 0.01, y0 + od, zc - oh / 2, zc + oh / 2))
-    pins = [box(x - pw / 2, x + pw / 2, y1 - 0.01, y1 + pl, zb - 0.15, zb)
-            for x in [pitch * (i - (n - 1) / 2) for i in range(n)]]
-    tabs = [box(s * hw / 2, s * (hw / 2 + 0.45), ty0, ty1, zb - th, zb) for s in (-1, 1)]
-    return body.fuse(pins + tabs).removeSplitter()
+def fpc_conn_proxy(xy, ways):
+    """An FH34SRJ on the board front, from Hirose's drawing: the body less the mouth the ribbon tip goes into (the
+    tip is 0.5 x (ways + 1) wide and 0.3 thick)."""
+    (cx, cy), (over, depth, h, reach) = xy, P['FpcConn']
+    half, tip = (0.5 * (ways - 1) + over) / 2, 0.5 * (ways + 1) / 2 + 0.1
+    y0 = cy - depth / 2
+    return box(cx - half, cx + half, y0, y0 + depth, 0.0, h).cut(box(cx - tip, cx + tip, y0 - 0.01, y0 + reach + 0.05,
+                                                                   0.2, 0.65))
 
 
-def glass():
-    w, L, t = P['GlassW'], P['GlassL'], P['GlassT']
-    y0 = P['GlassY0']
-    z0 = P['GlassFoam']
-    g = box(-w / 2, w / 2, y0, y0 + L, z0, z0 + t)
-    aw, al = P['ActiveW'], P['ActiveL']
-    ay0 = y0 + P['ActiveBottom']
-    active = box(-aw / 2, aw / 2, ay0, ay0 + al, z0 + t - 0.05, z0 + t + 0.001)
-    # FPC: from under the glass bottom edge down through the board slot to the connector on the back
-    fw, t = P['FpcW'], 0.12
-    sx0, sy0, sx1, sy1 = P['FpcSlot']
-    yv = (sy0 + sy1) / 2                       # runs down the middle of the slot
+def load_panel():
+    """DS1's model as the board shows it, ribbons folded as fitted: its bodies in device coordinates. The model's
+    origin is the centre of the active area on the board's front face."""
+    import Import
+    doc = App.newDocument('panel')
+    Import.insert(PANEL_STEP, doc.Name)
+    solids = [s.copy() for o in doc.Objects if hasattr(o, 'Shape') and not o.InList for s in o.Shape.Solids]
+    App.closeDocument(doc.Name)
+    px, py = P['PanelXY']
+    for s in solids:
+        s.translate(V(px, py, 0.0))
+    return solids
 
-    def quarter(yc, zc, r, up):
-        ring = Part.makeCylinder(r + t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)).cut(
-            Part.makeCylinder(r - t / 2, fw, V(-fw / 2, yc, zc), V(1, 0, 0)))
-        return ring.common(box(-fw / 2, fw / 2, yc - r - 1, yc, zc if up else zc - r - 1, zc + r + 1 if up else zc))
-    zf, rf = z0 + 0.6 + t / 2, 0.8             # front run, as it leaves the panel
-    zb, rb = -P['PcbT'] - P['FpcBackZ'], P['FpcBackZ']   # back run, into J3
-    strip = box(-fw / 2, fw / 2, yv + rf, y0 + 2.0, zf - t / 2, zf + t / 2)
-    down = box(-fw / 2, fw / 2, yv - t / 2, yv + t / 2, zb + rb, zf - rf)
-    back = box(-fw / 2, fw / 2, yv + rb, P['FpcBack'], zb - t / 2, zb + t / 2)
-    fpc = strip.fuse([quarter(yv + rf, zf - rf, rf, True), down, quarter(yv + rb, zb + rb, rb, False), back])
-    return g.cut(active), active, fpc.removeSplitter()
+
+def panel():
+    """The screen, from DS1's model: the glass stack (lens, sensor film and LCD), the active area, the ribbons (with
+    their stiffeners and the touch controller), and the same bodies by name."""
+    solids = load_panel()
+    lw, ll, _, _ = P['Lcd']
+    sizes = {'active': (P['ActiveW'], P['ActiveL']), 'lens': (P['GlassW'], P['GlassL']), 'lcd': (lw, ll)}
+    named = {}
+    for s in solids:
+        b = s.BoundBox
+        hit = [k for k, (w, l) in sizes.items() if abs(b.XLength - w) < 0.02 and abs(b.YLength - l) < 0.02]
+        if hit:
+            named[hit[0]] = s
+        elif b.XLength > 30:
+            named['film'] = s
+    if sorted(named) != ['active', 'film', 'lcd', 'lens']:
+        raise ValueError('panel model: only %s found by size' % sorted(named))
+    used = [id(v) for v in named.values()]
+    named['ribbons'] = Part.makeCompound([s for s in solids if id(s) not in used])
+    named['bodies'] = solids
+    g = Part.makeCompound([named['lens'], named['film'], named['lcd']])
+    return g, named['active'], named['ribbons'], named
+
+
+def foam_pads():
+    """The foam pads under the LCD, at their pressed height."""
+    return Part.makeCompound([box(x0, x1, y0, y1, 0.0, P['GlassFoam']) for x0, y0, x1, y1 in P['FoamPads']])
+
+
+def without_panel(shown, bodies):
+    """The board's parts less DS1's model (the case takes the panel from the model itself), and how many of the
+    model's bodies the board export has in the same place. KiCad stands its models on the copper and mask, 0.085
+    above the bare board the export's front face is taken from, so a body counts when it is within 0.2."""
+    keep, found = [], 0
+    for s in shown.Solids:
+        if any(abs(s.Volume - b.Volume) < 1e-3 and s.CenterOfMass.distanceToPoint(b.CenterOfMass) < 0.2
+               for b in bodies):
+            found += 1
+        else:
+            keep.append(s)
+    return Part.makeCompound(keep), found
 
 
 def battery():
@@ -1417,7 +1455,7 @@ def btn_checks(front, g, pcb, models, proxies, tcover, ttape, bsticker, fpc):
     no_ribs = paddle.cut(ribs)
     over = btn_pressed(no_ribs, 1.5)
     # everything the paddle must clear, other than its own switch's plunger
-    others = [('glass', g), ('ToF window', tcover), ('ToF adhesive ring', ttape), ('FPC', fpc)]
+    others = [('panel', g), ('ToF window', tcover), ('ToF adhesive ring', ttape), ('ribbons', fpc)]
     plunger = cyl(pd + 0.05, xc, ys, 1.49, bh + 1)
     parts = pcb.fuse([models] + list(proxies.values())).cut(plunger)
     for label, shp in others + [('board and parts (less the plunger)', parts)]:
@@ -1470,10 +1508,12 @@ def main():
     os.makedirs(BUILD, exist_ok=True)
     pcb, shown = load_board()
     proxies = board_proxies()
+    g, active, fpc, screen = panel()
+    foam = foam_pads()
+    shown, on_board = without_panel(shown, screen['bodies'])
     # the checks use the envelopes in place of the KiCad models of the same parts
     models = Part.makeCompound([s for s in shown.Solids
                                 if not any(p.BoundBox.isInside(s.BoundBox.Center) for p in proxies.values())])
-    g, active, fpc = glass()
     bat = battery()
     front = front_shell()
     rear = rear_cover()
@@ -1490,6 +1530,28 @@ def main():
         check(label, s)
     print('CHECK case %.1f x %.1f x %.1f mm' % (2 * P['CaseX'], P['CaseY1'] - P['CaseY0'], P['TopZ'] - P['RearZ']))
     pcb_all = pcb.fuse([models] + list(proxies.values()))
+    lens, lcd = screen['lens'].BoundBox, screen['lcd'].BoundBox
+    ab = active.BoundBox
+    print('CHECK panel (DS1\'s model, %d of its %d bodies in the board export at the same place): lens %.2f x %.2f x '
+          '%.2f, LCD %.2f x %.2f x %.2f, %.2f overall; lens bottom edge at Y %.2f, LCD back %.2f above the board, lens '
+          'top %.2f under the bezel plate; active area Y %.2f to %.2f (bezel opening %.2f to %.2f)' % (
+              on_board, len(screen['bodies']), lens.XLength, lens.YLength, lens.ZLength, lcd.XLength, lcd.YLength,
+              lcd.ZLength, lens.ZMax - lcd.ZMin, lens.YMin, lcd.ZMin, P['TopZ'] - P['PlateT'] - lens.ZMax, ab.YMin,
+              ab.YMax, active_y()[0] - P['WindowMargin'], active_y()[1] + P['WindowMargin']))
+    drift = max(abs(lens.XLength - P['GlassW']), abs(lens.YLength - P['GlassL']), abs(lens.ZMax - lcd.ZMin - P['GlassT']),
+                abs(lens.YMin - P['GlassY0']), abs(lcd.ZMin - P['GlassFoam']), abs(lcd.ZLength - P['Lcd'][2]),
+                abs(lcd.YMin - lens.YMin - P['Lcd'][3]), abs(ab.YMin - active_y()[0]), abs(ab.YMax - active_y()[1]),
+                abs(P['BtnHinge'] - P['GlassY0']))
+    print('CHECK panel model against the parameters: largest difference %.3f mm' % drift)
+    print('CHECK panel vs board and parts: overlap %.3f mm3, the LCD back %.2f over them' % (
+        overlap(g, pcb_all), g.distToShape(pcb_all)[0]))
+    pads = P['FoamPads']
+    print('CHECK foam pads: %d, %.1f cm2 (%.0f%% of the LCD back), at least %.2f inside its outline; overlap ribbons '
+          '%.3f, board and parts %.3f, front shell %.3f mm3; %.2f to the ribbons, %.2f to the parts on the front' % (
+              len(pads), foam.Volume / P['GlassFoam'] / 100, foam.Volume / P['GlassFoam'] / (lcd.XLength * lcd.YLength)
+              * 100, min(min(x0 - lcd.XMin, lcd.XMax - x1, y0 - lcd.YMin, lcd.YMax - y1) for x0, y0, x1, y1 in pads),
+              overlap(foam, fpc), overlap(foam, pcb_all), overlap(foam, front), foam.distToShape(fpc)[0],
+              foam.distToShape(pcb_all.common(box(-FAR, FAR, -FAR, FAR, 0.01, FAR)))[0]))
     for label, s in [('front shell', front), ('rear cover', rear), ('switch cover', slider)]:
         print('CHECK %s vs board and parts: overlap %.3f mm3' % (label, overlap(s, pcb_all)))
         print('CHECK %s vs glass: overlap %.3f mm3, vs battery %.3f' % (label, overlap(s, g), overlap(s, bat)))
@@ -1501,7 +1563,7 @@ def main():
     print('CHECK ToF field (%.0f deg half-angle) vs front shell %.3f, glass %.3f mm3' % (
         P['TofCone'], overlap(cones, front), overlap(cones, g)))
     print('CHECK ToF cover: %.1f x %.1f x %.1f, %.2f above the sensor, overlap front shell %.3f, board and parts %.3f, '
-          'FPC %.3f mm3; %.2f to the FPC' % (tcover.BoundBox.XLength, tcover.BoundBox.YLength, tcover.BoundBox.ZLength,
+          'ribbons %.3f mm3; %.2f to the ribbons' % (tcover.BoundBox.XLength, tcover.BoundBox.YLength, tcover.BoundBox.ZLength,
                                             tcover.BoundBox.ZMin - P['TofBody'][2], overlap(tcover, front),
                                             overlap(tcover, pcb_all), overlap(tcover, fpc), tcover.distToShape(fpc)[0]))
     tx, ty = P['TofXY']
@@ -1529,7 +1591,8 @@ def main():
               stape.BoundBox.XLength, stape.BoundBox.YLength, zp - zg, P['GlassW'] / 2 - inset - P['ActiveW'] / 2 - m,
               ay0 - m - gy0, gy1 - ay1 - m, overlap(stape, front), overlap(stape, g),
               overlap(stape, active.translated(V(0, 0, 0.1)))))
-    print('CHECK front shell vs FPC: overlap %.3f mm3, %.2f apart' % (overlap(front, fpc), front.distToShape(fpc)[0]))
+    print('CHECK front shell vs ribbons: overlap %.3f mm3, %.2f apart' % (overlap(front, fpc),
+                                                                          front.distToShape(fpc)[0]))
     icon = reset_icon()
     print('CHECK BOOT icon: a %.1f deep recess in the rear face, %.3f mm3 of the rear cover left in it' % (
         P['IconDepth'], overlap(icon, rear)))
@@ -1563,11 +1626,21 @@ def main():
     print('CHECK sound hole: from outside up to the buzzer it meets %.3f mm3 of the case, battery %.3f, board parts %.3f; '
           '%.2f to the battery' % (overlap(bz, Part.makeCompound([front, rear])), overlap(bz, bat), overlap(bz, pcb_all),
                                    bz.distToShape(bat)[0]))
-    sx0, sy0, sx1, sy1 = P['FpcSlot']
-    slot = box(sx0, sx1, sy0, sy1, -P['PcbT'], 0.0)
-    print('CHECK FPC: %.3f mm3 in the board outside the slot, %.2f mm from the slot walls, %.3f mm3 into parts' % (
-        overlap(fpc, pcb), fpc.common(slot).distToShape(pcb)[0] if overlap(fpc, slot) > 0 else -1,
-        overlap(fpc, models.fuse(list(proxies.values())))))
+    conns = [proxies['J3 display connector'], proxies['J5 touch connector']]
+    rest = pcb.fuse([models] + [v for k, v in proxies.items() if k[:2] not in ('J3', 'J5')])
+    reach = P['FpcConn'][3]
+    tips = []
+    for b in [c.BoundBox for c in conns]:
+        ends = [r.BoundBox.YMax for r in fpc.Solids
+                if b.XMin < r.BoundBox.Center.x < b.XMax and b.YMin < r.BoundBox.YMax < b.YMax]
+        tips.append(max(ends) - b.YMin if ends else -1.0)
+    print('CHECK ribbons: %.3f mm3 in the board and its other parts, %.2f off them; %.3f mm3 in the connector bodies, '
+          'tips %.2f into J3 and %.2f into J5 (%.2f to the stop); %.3f mm3 in the panel; folds out to Y %.2f, %.2f '
+          'below the lens edge and %.2f from the lower bosses' % (
+              overlap(fpc, rest), fpc.distToShape(rest)[0], overlap(fpc, Part.makeCompound(conns)), tips[0], tips[1],
+              reach, overlap(fpc, g), fpc.BoundBox.YMin, P['GlassY0'] - fpc.BoundBox.YMin,
+              fpc.distToShape(Part.makeCompound([cyl(P['BossD'], hx, hy, 0, P['TopZ'] - P['PlateT'])
+                                                 for hx, hy in P['Holes'] if hy < 10]))[0]))
     hx, hy, plunger, _ = pin_geom()
     clip = cyl(1.0, hx, hy, P['RearZ'] - 5, plunger + 0.3)
     others = pcb.fuse([models] + [v for k, v in proxies.items() if not k.startswith('SW2')])
@@ -1602,9 +1675,12 @@ def main():
 
     add('Board', 'Pcb', 'PCB (KiCad export)', pcb, PCB)
     add('Board', 'Components', 'Components (KiCad models)', shown, METAL)
-    add('Screen', 'Glass', 'Touch panel glass', g, GLASS)
+    add('Screen', 'Lens', 'Cover lens (ER-TPC020-3)', screen['lens'], GLASS)
+    add('Screen', 'TouchFilm', 'Touch sensor film (ER-TPC020-3)', screen['film'], (0.23, 0.24, 0.27))
+    add('Screen', 'Lcd', 'LCD module (ER-TFT020-3)', screen['lcd'], LCD)
     add('Screen', 'Active', 'Active area', active, SCREEN)
-    add('Screen', 'Fpc', 'Screen FPC', fpc, (0.85, 0.6, 0.2))
+    add('Screen', 'Ribbons', 'Display and touch ribbons, folded into J3 and J5', fpc, (0.85, 0.6, 0.2))
+    add('Screen', 'FoamPads', 'Foam pads under the LCD, 1.5 mm pressed to %.2f' % P['GlassFoam'], foam, FOAM)
     add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat, BATTERY)
     add('Case', 'FrontShell', 'Front shell - print black', front, BLACK)
     add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base, (0.09, 0.09, 0.10))
@@ -1628,7 +1704,7 @@ def main():
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
     gui_colours(os.path.join(HERE, 'DTT-v2.FCStd'), colours, Part.makeCompound([front, rear] + list(cupd.values())).BoundBox)
-    Part.makeCompound([pcb, shown, g, active, fpc, bat, front, sticker_base, bsticker, tcover, ttape, stape, rear, slider]
+    Part.makeCompound([pcb, shown, g, active, fpc, foam, bat, front, sticker_base, bsticker, tcover, ttape, stape, rear, slider]
                       + screws
                       + list(cupd.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
     sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
@@ -1640,8 +1716,10 @@ def main():
     Import.export([twin, ttap], os.path.join(PARTS, 'ToF-Window.step'))
     stape.exportStep(os.path.join(PARTS, 'Screen-Adhesive.step'))
     # render meshes
-    vis = {'pcb': (pcb, PCB), 'models': (shown, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
-           'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
+    vis = {'pcb': (pcb, PCB), 'models': (shown, METAL),
+           'glass': (Part.makeCompound([screen['lens'], screen['film']]), GLASS), 'lcd': (screen['lcd'], LCD),
+           'active': (active, SCREEN),
+           'fpc': (fpc, (0.85, 0.6, 0.2)), 'foam': (foam, FOAM), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
            'sticker_mark': (sticker_mark, BLUE), 'btn_sticker': (bsticker, (0.09, 0.09, 0.10)),
            'btn_sticker_mark': (bsticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
            'tof_tape': (ttape, (0.93, 0.72, 0.25)), 'screen_tape': (stape, (0.93, 0.72, 0.25)),

@@ -3333,6 +3333,134 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "power:PWR_FLAG"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#FLG"
+				(at 0 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Special symbol for telling ERC where power comes from"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "flag power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_0"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_1_1")
+			(embedded_fonts no)
+		)
+	)
+	(junction
+		(at 233.68 121.92)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "56223a4b-a6c9-4d74-a9f9-a9e473d4f01c")
+	)
+	(junction
+		(at 259.08 121.92)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f93c11bf-23ad-473e-baea-4e550cd6e314")
 	)
 	(no_connect
 		(at 259.08 58.42)
@@ -3486,6 +3614,16 @@
 	)
 	(wire
 		(pts
+			(xy 259.08 121.92) (xy 261.62 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "23dcd530-67a1-4d50-ab61-3d1aad410f2f")
+	)
+	(wire
+		(pts
 			(xy 35.56 48.26) (xy 30.48 48.26)
 		)
 		(stroke
@@ -3536,6 +3674,16 @@
 	)
 	(wire
 		(pts
+			(xy 256.54 121.92) (xy 259.08 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3b26567c-6138-4a88-a766-421dd7877b81")
+	)
+	(wire
+		(pts
 			(xy 40.64 76.2) (xy 35.56 76.2)
 		)
 		(stroke
@@ -3566,6 +3714,16 @@
 	)
 	(wire
 		(pts
+			(xy 236.22 121.92) (xy 233.68 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "44f121d2-cc0e-4b3d-a1bb-206ed7bec7c4")
+	)
+	(wire
+		(pts
 			(xy 162.56 58.42) (xy 167.64 58.42)
 		)
 		(stroke
@@ -3583,6 +3741,16 @@
 			(type default)
 		)
 		(uuid "513ed51a-7661-43fe-a412-20932cf42d2d")
+	)
+	(wire
+		(pts
+			(xy 233.68 121.92) (xy 231.14 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "51cc7566-44fc-44ff-b5a4-120f64169d0e")
 	)
 	(wire
 		(pts
@@ -3866,16 +4034,6 @@
 	)
 	(wire
 		(pts
-			(xy 236.22 121.92) (xy 231.14 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c0fef653-f1f8-4d56-918f-b4b438f18507")
-	)
-	(wire
-		(pts
 			(xy 38.1 154.94) (xy 33.02 154.94)
 		)
 		(stroke
@@ -3973,16 +4131,6 @@
 			(type default)
 		)
 		(uuid "d056a282-a6e9-4084-a1b1-cf39d499c3da")
-	)
-	(wire
-		(pts
-			(xy 256.54 121.92) (xy 261.62 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d5e97469-a630-4580-9f1d-5bb3f91633cb")
 	)
 	(wire
 		(pts
@@ -4097,6 +4245,7 @@
 	(global_label "USB_DP"
 		(shape passive)
 		(at 71.12 45.72 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4105,7 +4254,7 @@
 		)
 		(uuid "0010c650-d95b-4099-8674-ed9ab72f253e")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 80.3115 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4113,12 +4262,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBAT"
 		(shape passive)
 		(at 33.02 160.02 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4127,7 +4278,7 @@
 		)
 		(uuid "014a59cf-2765-4dd0-91c8-efaca1e6079a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 26.7313 160.02 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4135,12 +4286,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 68.58 154.94 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4149,7 +4302,7 @@
 		)
 		(uuid "02cd5b08-2639-47e1-8aed-66f19f8a61f9")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 75.3525 154.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4157,12 +4310,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBUS_SENSE"
 		(shape passive)
 		(at 327.66 40.64 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4171,7 +4326,7 @@
 		)
 		(uuid "03df9928-dc48-4c67-b78b-01dcfda4d865")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 313.8724 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4179,12 +4334,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 30.48 40.64 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4193,7 +4350,7 @@
 		)
 		(uuid "097e0ef8-b14a-467d-a118-2960566778be")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.7075 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4201,12 +4358,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 30.48 43.18 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4215,7 +4374,7 @@
 		)
 		(uuid "0ad128c1-5c7f-4184-bc8b-9705058d1372")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.7075 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4223,12 +4382,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 30.48 55.88 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4237,7 +4398,7 @@
 		)
 		(uuid "19d10d3d-4033-4ab6-9b8c-f480b30c3a25")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 24.7356 55.88 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4245,12 +4406,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "CHG_PROG"
 		(shape passive)
 		(at 35.56 177.8 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4259,7 +4422,7 @@
 		)
 		(uuid "2968a676-deb1-4ed6-b3d3-2f826a607e36")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.7075 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4267,12 +4430,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "+3V3"
 		(shape passive)
 		(at 231.14 96.52 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4281,7 +4446,7 @@
 		)
 		(uuid "328b8ca0-70c9-4baf-8fc2-f91b70d4cd70")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 224.1861 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4289,12 +4454,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_DP"
 		(shape passive)
 		(at 71.12 48.26 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4303,7 +4470,7 @@
 		)
 		(uuid "36aa9a5c-03e2-4909-bfe4-40772b5a8a34")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 80.3115 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4311,12 +4478,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 33.02 116.84 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4325,7 +4494,7 @@
 		)
 		(uuid "384e9e98-6e74-4c22-8c7e-d561892bbcc1")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 27.2756 116.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4333,12 +4502,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS_SENSE"
 		(shape passive)
 		(at 261.62 187.96 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4347,7 +4518,7 @@
 		)
 		(uuid "38d849e3-c74c-4cdf-91ef-88fb394a640b")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 275.4076 187.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4355,12 +4526,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "USB_CC2"
 		(shape passive)
 		(at 35.56 96.52 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4369,7 +4542,7 @@
 		)
 		(uuid "3c6ff162-5b52-44cd-98ae-4512ea93e19f")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 25.159 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4377,12 +4550,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "+3V3"
 		(shape passive)
 		(at 137.16 58.42 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4391,7 +4566,7 @@
 		)
 		(uuid "3d2a3e77-022f-4344-bb9c-7245a7abce6a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 130.2061 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4399,12 +4574,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VSYS"
 		(shape passive)
 		(at 228.6 58.42 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4413,7 +4590,7 @@
 		)
 		(uuid "4354f9b9-379a-4f5e-b933-0379853e21bd")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 222.1299 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4421,12 +4598,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 30.48 48.26 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4435,7 +4614,7 @@
 		)
 		(uuid "46073075-a5b2-4fec-a41d-e0b904a48a20")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.7075 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4443,12 +4622,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 261.62 152.4 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4457,7 +4638,7 @@
 		)
 		(uuid "4d056b2e-ccdf-493c-9254-318a17d8e82f")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 267.3644 152.4 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4465,12 +4646,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 261.62 121.92 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4479,7 +4662,7 @@
 		)
 		(uuid "4d5db321-992e-4d61-9368-7c93170647b2")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 267.3644 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4487,12 +4670,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBAT"
 		(shape passive)
 		(at 137.16 99.06 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4501,7 +4686,7 @@
 		)
 		(uuid "4fffe101-aa88-404e-a8db-5ffe3704a0a8")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 130.8713 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4509,12 +4694,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "CHG_N"
 		(shape passive)
 		(at 137.16 80.01 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4523,7 +4710,7 @@
 		)
 		(uuid "5528f551-c8be-4305-b77d-733896e0c820")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 129.1175 80.01 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4531,12 +4718,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 35.56 142.24 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4545,7 +4734,7 @@
 		)
 		(uuid "57110be7-2d6b-4689-91f6-d59081078701")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 28.7875 142.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4553,12 +4742,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_CC1"
 		(shape passive)
 		(at 35.56 76.2 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4567,7 +4758,7 @@
 		)
 		(uuid "5757bd32-d9fd-4c9d-8410-a0d9c603eed0")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 25.159 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4575,12 +4766,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_DN"
 		(shape passive)
 		(at 68.58 119.38 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4589,7 +4782,7 @@
 		)
 		(uuid "59306a93-6305-4beb-9652-afd9f7c23ada")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 77.832 119.38 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4597,12 +4790,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 261.62 96.52 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4611,7 +4806,7 @@
 		)
 		(uuid "60c5f612-63ef-4b51-920d-93e24c7759a7")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 267.3644 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4619,12 +4814,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "+3V3"
 		(shape passive)
 		(at 231.14 121.92 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4633,7 +4830,7 @@
 		)
 		(uuid "61512999-3b71-4faa-add6-6fc8cdfa0e11")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 224.1861 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4641,12 +4838,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 66.04 177.8 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4655,7 +4854,7 @@
 		)
 		(uuid "65b1748d-2707-47a1-917e-f5d9c7c6086a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 71.7844 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4663,12 +4862,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 137.16 172.72 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4677,7 +4878,7 @@
 		)
 		(uuid "67984673-6790-44b7-9686-38759ff34e68")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 130.3875 172.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4685,12 +4886,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_DN"
 		(shape passive)
 		(at 71.12 53.34 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4699,7 +4902,7 @@
 		)
 		(uuid "67ff319c-c222-4bd8-a345-f223ed63b859")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 80.372 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4707,12 +4910,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 33.02 157.48 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4721,7 +4926,7 @@
 		)
 		(uuid "6e9d1a58-1d19-468a-8710-ba000488f5fc")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 27.2756 157.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4729,12 +4934,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 167.64 99.06 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4743,7 +4950,7 @@
 		)
 		(uuid "709beb2d-3998-48ed-848c-7293d0d1786a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 173.3844 99.06 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4751,12 +4958,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 261.62 170.18 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4765,7 +4974,7 @@
 		)
 		(uuid "72dbdbae-7f6b-4def-b811-e04f93c39dc4")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 267.3644 170.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4773,12 +4982,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "CHG_N"
 		(shape passive)
 		(at 137.16 40.64 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4787,7 +4998,7 @@
 		)
 		(uuid "75f63d4c-46e9-4b85-ab5f-b5de8160b9ce")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 129.1175 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4795,12 +5006,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_CC1"
 		(shape passive)
 		(at 71.12 40.64 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4809,7 +5022,7 @@
 		)
 		(uuid "789b32db-d29e-4e10-a79c-f5b730b99b44")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 81.521 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4817,12 +5030,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "USB_DP"
 		(shape passive)
 		(at 33.02 119.38 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4831,7 +5046,7 @@
 		)
 		(uuid "79c8e2b5-9424-4ad6-9007-8d122e258243")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.8285 119.38 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4839,12 +5054,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "+3V3"
 		(shape passive)
 		(at 264.16 60.96 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4853,7 +5070,7 @@
 		)
 		(uuid "81cf5cc9-9edc-40dd-9c9a-526640115a90")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 271.1139 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4861,12 +5078,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "USB_DN"
 		(shape passive)
 		(at 33.02 114.3 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4875,7 +5094,7 @@
 		)
 		(uuid "8650ba44-30f4-44a4-a26e-676ffab1fda0")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.768 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4883,12 +5102,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 30.48 45.72 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4897,7 +5118,7 @@
 		)
 		(uuid "89062d00-76d0-43b5-8c7d-afb9a601b9fa")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 23.7075 45.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4905,12 +5126,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "CHG_LED"
 		(shape passive)
 		(at 167.64 58.42 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4919,7 +5142,7 @@
 		)
 		(uuid "8d223667-2cd1-45a4-bc26-d5eda13005ea")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 177.7991 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4927,12 +5150,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 167.64 172.72 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4941,7 +5166,7 @@
 		)
 		(uuid "8f768201-2ae3-4aca-bde3-20d9b8d2f3e5")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 173.3844 172.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4949,12 +5174,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "CHG_LED"
 		(shape passive)
 		(at 137.16 82.55 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4963,7 +5190,7 @@
 		)
 		(uuid "902e80e3-9a42-4939-ab61-47306bfe490d")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 127.0009 82.55 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4971,12 +5198,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 30.48 60.96 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4985,7 +5214,7 @@
 		)
 		(uuid "962c8a0b-9cd1-484f-b5d3-cc9d97cca2f6")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 24.7356 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4993,12 +5222,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 66.04 142.24 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5007,7 +5238,7 @@
 		)
 		(uuid "a10113e9-4346-4579-963f-b8f181667671")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 71.7844 142.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5015,12 +5246,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VSYS"
 		(shape passive)
 		(at 231.14 40.64 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5029,7 +5262,7 @@
 		)
 		(uuid "a1a6d2d0-2e7a-4356-b033-d0cda6cf1f27")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 224.6699 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5037,12 +5270,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 358.14 40.64 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5051,7 +5286,7 @@
 		)
 		(uuid "a422f6ad-8b7a-4013-b4d0-e3bd8d654bf3")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 363.8844 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5059,12 +5294,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 137.16 153.67 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5073,7 +5310,7 @@
 		)
 		(uuid "a4be4b7c-33d1-41ac-9d5c-6424ccb97431")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 130.3875 153.67 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5081,12 +5318,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBAT_SENSE"
 		(shape passive)
 		(at 261.62 134.62 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5095,7 +5334,7 @@
 		)
 		(uuid "a693bd13-95e0-4927-b476-f805085fe43d")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 274.9238 134.62 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5103,12 +5342,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "+3V3"
 		(shape passive)
 		(at 167.64 40.64 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5117,7 +5358,7 @@
 		)
 		(uuid "a774ee81-b324-4f0b-b9f3-91c85218d9ef")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 174.5939 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5125,12 +5366,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBAT"
 		(shape passive)
 		(at 231.14 134.62 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5139,7 +5382,7 @@
 		)
 		(uuid "aae2dc55-eeb0-466c-add0-1b48b7910dbb")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 224.8513 134.62 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5147,12 +5390,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 66.04 96.52 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5161,7 +5406,7 @@
 		)
 		(uuid "ae86e5e8-da90-47fb-91c7-b3a7b1410fec")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 71.7844 96.52 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5169,12 +5414,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 261.62 40.64 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5183,7 +5430,7 @@
 		)
 		(uuid "b104e943-50b2-47f3-aedd-c6bb0bc81e00")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 268.3925 40.64 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5191,12 +5438,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 137.16 115.57 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5205,7 +5454,7 @@
 		)
 		(uuid "b46ed7df-f9a0-4c7b-972b-afc5b1d8deee")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 131.4156 115.57 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5213,12 +5462,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VSYS"
 		(shape passive)
 		(at 228.6 63.5 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5227,7 +5478,7 @@
 		)
 		(uuid "b959312b-d665-4f12-88e2-ab47b3b240e7")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 222.1299 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5235,12 +5486,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 228.6 60.96 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5249,7 +5502,7 @@
 		)
 		(uuid "b96979d8-faa5-4a65-8b1a-e6efe84f308a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 222.8556 60.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5257,12 +5510,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "CHG_PROG"
 		(shape passive)
 		(at 68.58 157.48 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5271,7 +5526,7 @@
 		)
 		(uuid "ba125b10-589b-465b-be0f-81b4932ae931")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 80.4325 157.48 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5279,12 +5534,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBAT_SENSE"
 		(shape passive)
 		(at 231.14 152.4 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5293,7 +5550,7 @@
 		)
 		(uuid "c42d2f62-49b1-48ec-a941-98692a57d88d")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 217.8362 152.4 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5301,12 +5558,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBAT"
 		(shape passive)
 		(at 137.16 113.03 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5315,7 +5574,7 @@
 		)
 		(uuid "c7852335-799e-44f3-9ea3-b847404a587f")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 130.8713 113.03 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5323,12 +5582,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBAT_SENSE"
 		(shape passive)
 		(at 231.14 170.18 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5337,7 +5598,7 @@
 		)
 		(uuid "c907949e-6e0f-449f-95d9-b623c75fdd64")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 217.8362 170.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5345,12 +5606,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_CC2"
 		(shape passive)
 		(at 71.12 43.18 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5359,7 +5622,7 @@
 		)
 		(uuid "c914bc6f-db05-43d8-9e73-8d9bbb12de32")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 81.521 43.18 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5367,12 +5630,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 167.64 113.03 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5381,7 +5646,7 @@
 		)
 		(uuid "ca4ba139-34ce-46c4-b6f1-1a8f92c6cd42")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 173.3844 113.03 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5389,12 +5654,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 66.04 76.2 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5403,7 +5670,7 @@
 		)
 		(uuid "cb00e31e-65fe-4fee-a4fb-9fa91f4cb5b0")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 71.7844 76.2 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5411,12 +5678,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBAT_SW"
 		(shape passive)
 		(at 168.91 133.35 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5425,7 +5694,7 @@
 		)
 		(uuid "cc163491-5009-48d7-8545-789939a2d6c7")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 178.8272 133.35 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5433,12 +5702,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 68.58 116.84 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5447,7 +5718,7 @@
 		)
 		(uuid "ce2a51d3-462f-435f-94b6-f0040edb485a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 75.3525 116.84 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5455,12 +5726,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 30.48 58.42 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5469,7 +5742,7 @@
 		)
 		(uuid "d00b9288-5cb0-46b9-82fb-29623971e001")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 24.7356 58.42 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5477,12 +5750,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VSYS"
 		(shape passive)
 		(at 137.16 156.21 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5491,7 +5766,7 @@
 		)
 		(uuid "d85ca99f-a5e2-4ab5-8823-bbc7aacda24c")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 130.6899 156.21 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5499,12 +5774,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "CHG_N"
 		(shape passive)
 		(at 33.02 154.94 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5513,7 +5790,7 @@
 		)
 		(uuid "e2fd2478-8670-42be-853c-66219273f49a")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 24.9775 154.94 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5521,12 +5798,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBAT"
 		(shape passive)
 		(at 135.89 135.89 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5535,7 +5814,7 @@
 		)
 		(uuid "e7cc52b4-d064-4eef-b182-c21676168a04")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 129.6013 135.89 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5543,12 +5822,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "USB_DP"
 		(shape passive)
 		(at 68.58 114.3 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5557,7 +5838,7 @@
 		)
 		(uuid "e8b618be-3741-419f-bc24-940827ab92f7")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 77.7715 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5565,12 +5846,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 261.62 86.36 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5579,7 +5862,7 @@
 		)
 		(uuid "e9a67e6d-348b-4a1b-8807-c2874c0f0008")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 267.3644 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5587,12 +5870,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "USB_DN"
 		(shape passive)
 		(at 71.12 50.8 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5601,7 +5886,7 @@
 		)
 		(uuid "ea87ec69-ea0e-4d68-88e8-217359dea517")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 80.372 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5609,12 +5894,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "VBAT_SW"
 		(shape passive)
 		(at 167.64 153.67 0)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5623,7 +5910,7 @@
 		)
 		(uuid "eba7df41-152a-4973-b044-6ffed78e9fee")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 177.5572 153.67 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5631,12 +5918,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify left)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 30.48 53.34 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5645,7 +5934,7 @@
 		)
 		(uuid "ec3bc22b-5732-4acd-94c5-500a50d8943f")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 24.7356 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5653,12 +5942,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "GND"
 		(shape passive)
 		(at 30.48 50.8 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5667,7 +5958,7 @@
 		)
 		(uuid "ef4d60d4-1682-4745-860d-72b4f2ebf59d")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 24.7356 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5675,12 +5966,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VBUS"
 		(shape passive)
 		(at 231.14 187.96 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5689,7 +5982,7 @@
 		)
 		(uuid "f58cfba5-7c19-4f14-8eaf-4c9a7e234d08")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 224.3675 187.96 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5697,12 +5990,14 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
 	(global_label "VSYS"
 		(shape passive)
 		(at 231.14 86.36 180)
+		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5711,7 +6006,7 @@
 		)
 		(uuid "f9537634-4afb-4171-9204-f26eeeca0531")
 		(property "Intersheetrefs" ""
-			(at 0 0 0)
+			(at 224.6699 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5719,6 +6014,7 @@
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 	)
@@ -6136,6 +6432,83 @@
 		)
 	)
 	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 233.68 121.92 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "133b7187-7b40-4c9d-880a-8a1651f58204")
+		(property "Reference" "#FLG01"
+			(at 233.68 120.015 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 233.68 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 233.68 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 233.68 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Special symbol for telling ERC where power comes from"
+			(at 233.68 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "619fd5dc-316a-4d3d-8aae-ca80b131969e")
+		)
+		(instances
+			(project "dtt_v2"
+				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/4bc3c49d-7694-5ba1-ac11-cf7a4dc8155e"
+					(reference "#FLG01")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "dtt_v2:R3")
 		(at 50.8 177.8 0)
 		(unit 1)
@@ -6231,6 +6604,83 @@
 			(project "dtt_v2"
 				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/4bc3c49d-7694-5ba1-ac11-cf7a4dc8155e"
 					(reference "R3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 259.08 121.92 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "20156e59-2689-40ba-af7e-92e0354a10ac")
+		(property "Reference" "#FLG02"
+			(at 259.08 120.015 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 259.08 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 259.08 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 259.08 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Special symbol for telling ERC where power comes from"
+			(at 259.08 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f99b1f62-56d0-4089-81b7-b8908fe75755")
+		)
+		(instances
+			(project "dtt_v2"
+				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/4bc3c49d-7694-5ba1-ac11-cf7a4dc8155e"
+					(reference "#FLG02")
 					(unit 1)
 				)
 			)
