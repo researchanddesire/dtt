@@ -269,10 +269,11 @@ void drawQRCodePage(TextPage page) {
         int textY = 8;
 
         if (page.showTrainerId) {
-            // The ID, a gap and three lines of text end above the hint.
+            // The ID stands clear of the status icons (rows 0 to 7), and the
+            // three lines of text under it end above the hint.
             // qrLink::trainerIdX says why the ID needs this font.
             display.setFont(u8g2_font_helvB10_tr);
-            textY += display.getFontAscent();
+            textY = 22;
             const int idWidth = display.getStrWidth(trainerIdShort.c_str());
             display.drawStr(qrLink::trainerIdX(idWidth), textY,
                             trainerIdShort.c_str());
