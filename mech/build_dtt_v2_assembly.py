@@ -143,10 +143,11 @@ PARAMS = {
     'BtnForce': (1.6, 'TS-1088-AR02016: operating force 160 +/- 50 gf'),
     'BtnHinge': (5.0, 'design: hinge line at the glass bottom edge (GlassY0); above it the glass is bonded to the bezel '
                  'and nothing moves'),
-    'BtnPad': ((5.1, 12.5, -1.0, 1.6, 0.5), 'design: pressing pad x0, x1, y0, y1, corner radius: inside the slot 0.15 '
-               'clear of the ToF window seat (X 4.45) and 0.2 clear of the lower boss (X 13.2), centred in Y on the '
-               'ToF (Y 0.3), its free end 0.7 above the sticker edge'),
-    'BtnNeck': (2.0, 'design: neck width from the pad up to the hinge, centred on the switch; sets the spring rate'),
+    'BtnPad': ((5.1, 12.5, -1.0, 2.2, 0.5), 'design: pressing pad x0, x1, y0, y1, corner radius: 7.4 x 3.2, a thumb\'s '
+               'width; inside the slot 0.15 clear of the ToF window seat (X 4.45) and 0.2 clear of the lower boss '
+               '(X 13.2); its free end as low as the button sticker\'s bond under it allows'),
+    'BtnFillet': (0.6, 'design: round where the neck meets the pad, so the slot keeps one width round it'),
+    'BtnNeck': (1.8, 'design: neck width from the pad up to the hinge, centred on the switch; sets the spring rate'),
     'BtnSlot': (0.5, 'design: slot round each paddle, through the plate; it ends in a 0.25 round each side of the neck '
                 'at Y 4.75, under the hinge line'),
     'BtnPadZ': ((0.125, 2.4), 'design: pad top this far proud of the sticker recess floor, so the film lies on it '
@@ -159,9 +160,9 @@ PARAMS = {
                 'once the striker has moved BtnGap + BtnTravel, so a heavier press goes into the board, not the switch'),
     'BtnResin': ((2200.0, 2.0), 'assumed: shell modulus MPa and allowed repeated strain %: SLA standard resin breaks '
                  'at about 6% (a third of that), PC or PC/ABS for moulding yields at 5 to 6%'),
-    'BtnSticker': ((-18.6, -2.6, 18.6, 7.4, 1.5), 'design: recess for the button sticker round the bottom of the bezel, '
-                   'x0, y0, x1, y1, corner radius: as wide as the top sticker, 0.2 above the bottom round, 2.4 above '
-                   'the hinge line'),
+    'BtnStickerEdge': (1.6, 'design: the button sticker\'s edge is this far from the case\'s sides and bottom end and '
+                       'from the screen opening\'s edge on the face, so its four margins match; its corners are the '
+                       'case\'s R4 less this, concentric with them. The recess is StickerT gap bigger'),
     'BtnStickerT': ((0.3, 0.125, 0.125, 0.15), 'design: recess depth, PET film, adhesive, gap round the sticker '
                     '(0.25 thick, as the top sticker); thinner film than the top sticker so it flexes over the paddles'),
     'BtnStickerFree': (0.25, 'design: the adhesive is cut away over each paddle and its slot, this far past the slot, '
@@ -870,14 +871,16 @@ def btn_stop_z():
 
 
 def btn_paddle_face(z, grow=0.0):
-    """The right paddle in plan at height z: the pad and the neck up to the hinge, grown by `grow` all round."""
+    """The right paddle in plan at height z: the pad and the neck up to past the hinge, the neck blended into the pad
+    by BtnFillet, then offset by `grow` all round (a true offset, so a slot cut from it has one width throughout)."""
     x0, x1, y0, y1, r = P['BtnPad']
     (xc, _), w = P['BtnXY'], P['BtnNeck'] / 2
-    pad = rounded_rect(x0 - grow, y0 - grow, x1 + grow, y1 + grow, r + grow, z)
-    neck = Part.Face(Part.makePolygon([V(xc - w - grow, y1 - r, z), V(xc + w + grow, y1 - r, z),
-                                       V(xc + w + grow, P['BtnHinge'] + 2, z), V(xc - w - grow, P['BtnHinge'] + 2, z),
-                                       V(xc - w - grow, y1 - r, z)]))
-    return pad.fuse(neck).removeSplitter()
+    pad = rounded_rect(x0, y0, x1, y1, r, z)
+    neck = rect_face(xc - w, y1 - r, xc + w, P['BtnHinge'] + 2, z)
+    face = round_face(pad.fuse(neck).removeSplitter().Faces[0], P['BtnFillet'], 0)
+    if grow:
+        face = face.makeOffset2D(grow, join=0)
+    return Part.Face(face.OuterWire) if not isinstance(face, Part.Face) else face
 
 
 def btn_slot(z0, z1):
@@ -943,7 +946,7 @@ def btn_switch_proxy(xc):
 
 def btn_sticker_faces(z):
     """Plan faces of the button sticker at z: (outline with the ToF notch, adhesive-free zones, printed marks)."""
-    x0, y0, x1, y1, r = P['BtnSticker']
+    x0, y0, x1, y1, r = btn_recess_rect()
     gap = P['BtnStickerT'][3]
     outline = rounded_rect(x0 + gap, y0 + gap, x1 - gap, y1 - gap, r - gap, z).cut(btn_island_face(z, gap))
     free = btn_paddle_face(z, P['BtnSlot'] + P['BtnStickerFree']).common(
@@ -964,12 +967,20 @@ def btn_island_face(z, grow=0.0):
     hl, hw = P['BtnStickerNotch']
     hl, hw = hl + grow, hw + grow
     pill = rounded_rect(tx - hl, ty - hw, tx + hl, ty + hw, hw - 1e-3, z)
-    tail = rect_face(tx - hl, P['BtnSticker'][1] - 5, tx + hl, ty, z)
+    tail = rect_face(tx - hl, btn_recess_rect()[1] - 5, tx + hl, ty, z)
     return pill.fuse(tail).removeSplitter()
 
 
+def btn_recess_rect():
+    """The button sticker's recess, x0, y0, x1, y1, corner radius: the sticker (BtnStickerEdge from the case's sides,
+    bottom end and the screen opening at the face) grown by the sticker gap."""
+    m, gap = P['BtnStickerEdge'], P['BtnStickerT'][3]
+    window = active_y()[0] - P['WindowMargin'] - P['WindowChamfer']
+    return (-P['CaseX'] + m - gap, P['CaseY0'] + m - gap, P['CaseX'] - m + gap, window - m + gap, P['CaseR'] - m + gap)
+
+
 def btn_recess(zt, depth):
-    x0, y0, x1, y1, r = P['BtnSticker']
+    x0, y0, x1, y1, r = btn_recess_rect()
     rec = rrect_prism(x0, y0, x1, y1, r, zt - depth, zt + 1)
     return rec.cut(btn_island_face(zt - depth - 1).extrude(V(0, 0, depth + 3)))
 
@@ -1001,7 +1012,7 @@ def svg_path(face, ox, oy):
 def button_sticker_svg(path):
     """Artwork for the button sticker, in mm, as seen from the front: the cut line filled black, the button marks in
     the product blue, and the adhesive-free zones (kiss cut in the adhesive only, not printed)."""
-    x0, y0, x1, y1, _ = P['BtnSticker']
+    x0, y0, x1, y1, _ = btn_recess_rect()
     gap = P['BtnStickerT'][3]
     ox, oy = x0 + gap, y1 - gap
     w, h = x1 - x0 - 2 * gap, y1 - y0 - 2 * gap
@@ -1436,6 +1447,10 @@ def btn_checks(front, g, pcb, models, proxies, tcover, ttape, bsticker, fpc):
           'the free zones at least %.2f wide; %.3f mm3 in the shell, top %.2f under the bezel face' % (
               outline.BoundBox.XLength, outline.BoundBox.YLength, slot_area, uncovered,
               bond.distToShape(free_edges)[0], overlap(bsticker, front), P['TopZ'] - bsticker.BoundBox.ZMax))
+    ob = outline.BoundBox
+    window = active_y()[0] - P['WindowMargin'] - P['WindowChamfer']
+    print('CHECK button sticker margins: %.2f to the left side, %.2f to the right, %.2f to the bottom end, %.2f to the '
+          'screen opening' % (ob.XMin + P['CaseX'], P['CaseX'] - ob.XMax, ob.YMin - P['CaseY0'], window - ob.YMax))
     tall = Part.makeCompound(tof_cones(height=6.0))
     print('CHECK button sticker vs ToF field (%.0f deg, as the bezel): %.3f mm3, %.2f apart; notch %.2f outside the '
           'opening at the face' % (P['TofCone'], overlap(tall, bsticker), tall.distToShape(bsticker)[0],

@@ -54,15 +54,18 @@ same model is printed now and can be injection moulded later.
 - Two buttons sit either side of the ToF, level with it: SW3 on the left and
   SW4 on the right (seen from the front), tact switches on the board front.
   Each is pressed through a paddle cut free in the bezel plate by a 0.5 mm
-  slot: a 7.4 x 2.6 mm pad on a 2 mm wide, 0.8 mm thick neck that is hinged
-  at the glass edge (Y 5), since the glass is bonded to the bezel above it. A
+  slot of one width, rounded at every corner: a 7.4 x 3.2 mm pad on a 1.8 mm
+  wide, 0.8 mm thick neck, filleted into the pad and hinged at the glass edge
+  (Y 5), since the glass is bonded to the bezel above it. A
   striker under the pad sits 0.1 mm over the switch's plunger. After that
   gap and the switch's 0.2 mm travel, two ribs beside the switch land on the
   board, so a hard press goes into the board, not the switch. The neck bends
-  1.7% at most (5.5 N/mm at the striker). A press clicks at about 3.2 N on
-  the striker and 3.6 N at the pad centre.
-- A second sticker, 36.9 x 9.7 mm, sits in a 0.3 mm recess round the bottom
-  of the bezel and closes the button slots against spit. It is 0.125 mm PET
+  1.8% at most (5.2 N/mm at the striker). A press clicks at about 3.2 N on
+  the striker and 3.8 N at the pad centre.
+- A second sticker, 38.8 x 12.8 mm, covers the bezel below the screen and
+  closes the button slots against spit. It sits in a 0.3 mm recess, its edge
+  1.6 mm from the case's sides, its bottom end and the screen opening, with
+  its corners concentric with the case's. It is 0.125 mm PET
   on 0.125 mm adhesive. The adhesive is cut away over each paddle and its slot
   (0.25 past it), so the film lies free on the pad and follows it. The
   adhesive round each free zone, at least 0.6 mm wide, seals the slots. A

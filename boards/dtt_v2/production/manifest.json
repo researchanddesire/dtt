@@ -81,7 +81,7 @@
     "TP3"
   ],
   "source_sha256": {
-    "boards/dtt_v2/dtt_v2.kicad_pcb": "fe7f6de797b525df9250c50587719fbb9c061f6e4506db6e6d9e293f5ccfab1d",
+    "boards/dtt_v2/dtt_v2.kicad_pcb": "2c68fc2cb463245d2a6d4141201286cef955324f8dfef7c306dd8cc52ed4e207",
     "boards/dtt_v2/dtt_v2.kicad_pro": "08207f656a8d610b5d7c47ebff96ade9788f1b9fdbabf490329bf38ea83a13bb",
     "boards/dtt_v2/dtt_v2.kicad_sch": "21322fa870eaaa2591aa210ca2047d68064e605bb4cf592323422c13afa23741",
     "boards/dtt_v2/dtt_v2.kicad_sym": "1c78e80f5a19b0025cdf4c8795e64ad8a7031a542d73dedbe4ccbf71512c502d",
@@ -118,21 +118,21 @@
     "boards/dtt_v2/ui.kicad_sch": "47c239b858815dd1fc6d7c649a22c207dbe9cff07e219163813cc3ad2c1382c9"
   },
   "output_sha256": {
-    "DTT-v2-gerber.zip": "e4707914ce8b7c7e6c879ce466cdc3b6be0f1d08587b562413441affca5e54f4",
-    "gerbers/dtt_v2-B_Cu.gbl": "918fbd6d03f9c3d5553f2193ac9ef8e6bffed2a4c02a0fc61bfa5036abc81329",
-    "gerbers/dtt_v2-B_Mask.gbs": "282e564ee2f8817a7bf4ae3096061d5159a44cab9f71e0994f1a34bfb070138d",
-    "gerbers/dtt_v2-B_Paste.gbp": "399c06d24a990b499ea2bdf4f06cbc0d611630daeab2a9e658f09923ce2cddbc",
-    "gerbers/dtt_v2-B_Silkscreen.gbo": "c017d405d2e236d4f0a2b968a647878dc09c346eccfa2d2adfc1dabdf9ab43f5",
-    "gerbers/dtt_v2-Edge_Cuts.gm1": "e37a46a3e0892c36aab64598a6230164e9365fcf85a30c607049e7f4a27ce7d9",
-    "gerbers/dtt_v2-F_Cu.gtl": "87dbca2e5503268e58f13660f486bd1c490522b62ce512ddf05bc4b727902de5",
-    "gerbers/dtt_v2-F_Mask.gts": "d35599123d420b61b64b794940b62c175b782e255abf3624a13b270a5fc52b7b",
-    "gerbers/dtt_v2-F_Paste.gtp": "2e1105d259c95fbbd1f0b8ff050c6adde81f163790bb26dbb346733e67a46edf",
-    "gerbers/dtt_v2-F_Silkscreen.gto": "c44009064eff882c87dfdac7378d437065d069d42ee803db721b70a4868ae757",
-    "gerbers/dtt_v2-job.gbrjob": "599dff7a9a611d26955a7cb4b83c06b783c434ab6d4221c5cb1384df76a5561b",
-    "gerbers/dtt_v2.drl": "58b969c67341876c30041919d43714dfd232ae3809819d6599656097c227a271",
+    "DTT-v2-gerber.zip": "c83bd8bd84e7b6459ffbcd3b9d7c1c95415298165a68784b6e45ff63f13c71a1",
+    "gerbers/dtt_v2-B_Cu.gbl": "cc42360a5eb89a9d5d0b442b2c034495485c07ca3d9b98fbbc8f5fdec99be310",
+    "gerbers/dtt_v2-B_Mask.gbs": "62af0ab997b9b584f9b9e0fc5847f87ac72d8e1aa602bbf1e686df0eb03ae41f",
+    "gerbers/dtt_v2-B_Paste.gbp": "0a4c85c531ee26912e23f2c787422c97540e30db7ec49901dd990ac39c3bfdcb",
+    "gerbers/dtt_v2-B_Silkscreen.gbo": "d19287e9e1e0e38a41ec0c7326915f41573e9fbcec7e3ec0dee3411920338b1b",
+    "gerbers/dtt_v2-Edge_Cuts.gm1": "edf55bb764ca4153e6962f4d3673d3ad289b2a6514595fe9652d55837516867d",
+    "gerbers/dtt_v2-F_Cu.gtl": "d8e977efa803f145380823c11ab7b3022c978bbaa9dcebd4dac0f14dcd711d1b",
+    "gerbers/dtt_v2-F_Mask.gts": "62fd740f388fe98426fdee02cfa8601c9c773eaa23894c5b2d811dd0cdf7a1de",
+    "gerbers/dtt_v2-F_Paste.gtp": "36c6564f910a54c54ddd5dbcfe673c934daa6e4ff4b76199d8cdfabb930ab839",
+    "gerbers/dtt_v2-F_Silkscreen.gto": "fff5749ee27c2d49bb6ef66eacfbc750b4242a7d5acfc11bc78bbcc963cf7c02",
+    "gerbers/dtt_v2-job.gbrjob": "dbb87bbc4cdbe8cc325757925c64404f9652be838f5467f38a6369ad852f51da",
+    "gerbers/dtt_v2.drl": "67b8ec8cdfba2796ed14f03fbc5c942af8d4610b2ef4a4158776cd4dcc25ac33",
     "jlcpcb-bom.csv": "661ad4bb11f51cf20ba64314bd44b12cd6ca20257e4ed817eefd6e52053c630c",
     "jlcpcb-cpl.csv": "1f22f3733dc84bd3c10ecdf89dd50fda93f22eeac895456f5e2be02a74b94056",
     "pcb-bom.csv": "69b6730aedef0e2f468ef53d7bb6c2b0a7ddbf931e13adc788265d7949747dc4",
-    "schematic.pdf": "d988cf0baea188ba7b9106e149be678a80ea3f3fc5c6158e5888a66b539878ec"
+    "schematic.pdf": "c29adaf290e53a81c2acc37e5f9790744940a5b242af471ee0aa5a21a8efbfe9"
   }
 }
