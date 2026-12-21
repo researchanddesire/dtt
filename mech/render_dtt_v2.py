@@ -15,7 +15,7 @@ IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
 CASE = ['front', 'sticker', 'sticker_mark', 'btn_sticker', 'btn_sticker_mark', 'tof_window', 'tof_tape', 'screen_tape', 'rear', 'slider']
-INSIDE = ['pcb', 'models', 'glass', 'active', 'fpc', 'battery', 'screws']
+INSIDE = ['pcb', 'models', 'glass', 'lcd', 'active', 'fpc', 'foam', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 # the ToF window and its adhesive in light colours for the close-ups (dark glass in the others)
 GREY = [0.55, 0.56, 0.58]          # the black shell in grey where black hides its shape
@@ -50,7 +50,7 @@ def main():
         scene('DTT-v2-Side-PH6.png', CASE + INSIDE, rear34_l),
         scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
-              offsets={'front': (0, 0, 26), 'sticker': (0, 0, 32), 'sticker_mark': (0, 0, 32), 'btn_sticker': (0, 0, 32), 'btn_sticker_mark': (0, 0, 32), 'tof_window': (0, 0, 20), 'tof_tape': (0, 0, 22), 'screen_tape': (0, 0, 19.5), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
+              offsets={'front': (0, 0, 26), 'sticker': (0, 0, 32), 'sticker_mark': (0, 0, 32), 'btn_sticker': (0, 0, 32), 'btn_sticker_mark': (0, 0, 32), 'tof_window': (0, 0, 20), 'tof_tape': (0, 0, 22), 'screen_tape': (0, 0, 19.5), 'glass': (0, 0, 13), 'lcd': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13), 'foam': (0, 0, 6),
                        'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (7, 0, 0)}),
         scene('DTT-v2-Switch-Side.png', CASE + INSIDE,
               {'dir': [-1.0, -0.3, -0.4], 'up': UP_Y, 'center': [21, 16, -4], 'zoom': 3.2}, (1000, 800)),
@@ -65,12 +65,15 @@ def main():
         scene('Exploded-ToF-Window.png', ['front', 'tof_tape', 'tof_window'],
               {'dir': [0.8, 0.12, 1.0], 'up': UP_Y, 'center': [0, 0.3, -0.5], 'zoom': 3.6}, (1000, 800),
               offsets={'tof_tape': (0, 0, -3.0), 'tof_window': (0, 0, -6.0)}, colors=SEAL),
-        scene('Part-Screen-Tape.png', ['screen_tape', 'glass', 'active'], front34, (900, 1000), colors=SEAL),
+        scene('Part-Screen-Tape.png', ['screen_tape', 'glass', 'lcd', 'active'], front34, (900, 1000), colors=SEAL),
         scene('Part-ToF-Window.png', ['tof_tape', 'tof_window'],
               {'dir': [-0.5, -0.6, -1.0], 'up': UP_Y, 'zoom': 1.0}, (900, 650), colors=SEAL),
         scene('Section-FPC.png', CASE + INSIDE,
-              {'dir': [-1.0, -0.05, -0.12], 'up': UP_Y, 'center': [0, 4.0, -0.5], 'zoom': 4.0}, (1000, 900),
-              prefix='secx_'),
+              {'dir': [-1.0, 0.0, 0.0], 'up': [0, 0, 1], 'center': [0, 24.0, 1.0], 'zoom': 1.7}, (1600, 600),
+              prefix='secx_', colors={'front': GREY}),
+        scene('Detail-Ribbons.png', ['pcb', 'models', 'fpc', 'foam', 'lcd', 'glass', 'active'],
+              {'dir': [-0.35, 0.75, -1.0], 'up': UP_Y, 'center': [0, 24, 1.0], 'zoom': 1.5}, (1200, 900),
+              alphas={'glass': 0.25, 'lcd': 0.25, 'active': 0.25}),
         scene('Section-ToF-Window.png', CASE + INSIDE,
               {'dir': [-1.0, -0.1, -0.15], 'up': UP_Y, 'center': [0, 1.0, 1.0], 'zoom': 8.0}, (1000, 800),
               prefix='secx_', colors=SEAL),

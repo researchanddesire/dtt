@@ -1,0 +1,312 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad_footprint_editor")
+	(generator_version "10.99")
+	(footprint "SW_SPDT_JS102011SAQN"
+		(layer "F.Cu")
+		(descr "C&K JS102011SAQN SPDT right-angle SMD slide switch, gull-wing leads; land from C&K JS series datasheet (SamacSys model)")
+		(tags "Switch")
+		(property "Reference" "S**"
+			(at 0 -0.625 0)
+			(layer "F.SilkS")
+			(uuid "e70076f0-235e-4bdc-8eb4-6b3261462930")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.254)
+				)
+			)
+		)
+		(property "Value" "JS102011SAQN"
+			(at 0 -0.625 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "29054a14-9798-4786-85f9-eec239711079")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.254)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "22a92bed-ae51-40ee-9c7e-8191f88093d4")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b837a377-af6b-4a4c-8643-a01fab812dd5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -4.5 -2.325)
+			(end -3.4 -2.325)
+			(stroke
+				(width 0.2)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5a4f034a-abae-4fe6-bc4f-89b65250c742")
+		)
+		(fp_line
+			(start -4.5 0.475)
+			(end -4.5 -2.325)
+			(stroke
+				(width 0.2)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "841a6951-2acb-47e1-b701-50bdddda5c5e")
+		)
+		(fp_line
+			(start -3.4 -4.525)
+			(end -3.4 -2.6)
+			(stroke
+				(width 0.2)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "b048a8e8-2481-4df9-bc81-441216d7760c")
+		)
+		(fp_line
+			(start 3.4 -2.325)
+			(end 4.5 -2.325)
+			(stroke
+				(width 0.2)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e752c00d-8aeb-406f-9a0f-4653e987d00b")
+		)
+		(fp_line
+			(start 4.5 -2.325)
+			(end 4.5 0.475)
+			(stroke
+				(width 0.2)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e5258707-a4b1-4326-95f3-af47d5b0af9d")
+		)
+		(fp_line
+			(start -4.75 -2.575)
+			(end -4.75 3.525)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "09e49427-4cf3-4bf2-b604-aa139a08007b")
+		)
+		(fp_line
+			(start -4.75 3.525)
+			(end 4.75 3.525)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "f004c6c8-d192-41ce-8e89-c216a7b7dd3d")
+		)
+		(fp_line
+			(start -3.35 -4.775)
+			(end -3.35 -2.575)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "9fa9f931-1bbd-49bd-804a-1b3261926c61")
+		)
+		(fp_line
+			(start -3.35 -2.575)
+			(end -4.75 -2.575)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a9d64877-b52b-4b92-8d9d-efc8e286e132")
+		)
+		(fp_line
+			(start 3.35 -4.775)
+			(end -3.35 -4.775)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "ca0715e3-29ad-4c0c-a0aa-38633e5f8be0")
+		)
+		(fp_line
+			(start 3.35 -2.575)
+			(end 3.35 -4.775)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "8d858736-e981-4b6c-b413-0124b11aad1c")
+		)
+		(fp_line
+			(start 4.75 -2.575)
+			(end 3.35 -2.575)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "880b2e2d-8ef6-4364-992a-b2a59d69b6ae")
+		)
+		(fp_line
+			(start 4.75 3.525)
+			(end 4.75 -2.575)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "e932fb00-00f5-4b66-b4f5-1b73a3f77449")
+		)
+		(fp_line
+			(start -4.5 -2.325)
+			(end 4.5 -2.325)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "e2b99252-18f9-4875-8df4-ced77ab245e8")
+		)
+		(fp_line
+			(start -4.5 1.275)
+			(end -4.5 -2.325)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "eddef6b6-1755-4724-9a7a-a6e2c6ad9088")
+		)
+		(fp_line
+			(start -2 3.275)
+			(end -2 1.275)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "ca0c26d9-b0b2-46d9-af8f-fb563c23a63f")
+		)
+		(fp_line
+			(start -0.5 1.275)
+			(end -0.5 3.275)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "713993b4-e499-4103-92f3-e4aa07c94ea7")
+		)
+		(fp_line
+			(start -0.5 3.275)
+			(end -2 3.275)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "d1ef9b31-a5b1-474d-aa6a-fc1c0e30e1b0")
+		)
+		(fp_line
+			(start 4.5 -2.325)
+			(end 4.5 1.275)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "89fcc0b5-82fd-4c0d-96da-c24f94b8a5f0")
+		)
+		(fp_line
+			(start 4.5 1.275)
+			(end -4.5 1.275)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "6ffea754-fe6e-4da8-a93d-4a9554e2a492")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -0.625 0)
+			(layer "F.Fab")
+			(uuid "dfc2d24c-4fbb-410c-8696-126971977a22")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.254)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at -3.4 -0.525)
+			(size 0.9 0.9)
+			(drill 0.9)
+			(layers "*.Cu" "*.Mask")
+			(uuid "a3be5aa9-7ffc-4ee7-b045-a1e85fd3fa08")
+		)
+		(pad "" np_thru_hole circle
+			(at 3.4 -0.525)
+			(size 0.9 0.9)
+			(drill 0.9)
+			(layers "*.Cu" "*.Mask")
+			(uuid "8fee1ecc-330f-4a15-b7f4-541f1cc2590a")
+		)
+		(pad "1" smd rect
+			(at -2.5 -3.275)
+			(size 1.2 2.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "3d02b388-616a-4273-b7ef-e531d142e81c")
+		)
+		(pad "2" smd rect
+			(at 0 -3.275)
+			(size 1.2 2.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "e1016775-4c63-460b-a7ce-6654cc224c06")
+		)
+		(pad "3" smd rect
+			(at 2.5 -3.275)
+			(size 1.2 2.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "1ef32df7-b518-4af6-a010-b531ce3117e3")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/dtt_v2.3dshapes/SW_SPDT_JS102011SAQN.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+)

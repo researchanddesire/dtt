@@ -4,23 +4,23 @@ ESP32-S3 board for the DTT v2: 2.0 in touch screen, VL53L4CD time-of-flight
 sensor, LSM6DSO + LIS2MDL 9DOF IMU, side PH6 accessory port, a charge LED, a
 piezo buzzer and two front buttons beside the ToF.
 No headphone jack. 38 x 66 mm with four 3.2 mm holes for the
-case's #4 screws. Every part has an MPN
-and, except the screen connector J3 (TE 2-1734839-1), an LCSC number. The
+case's #4 screws. Every part the fab places has an MPN and an LCSC number;
+the screen, DS1, is bought separately and fitted by hand. The
 [case](../../mech/) is built around it.
 
-The screen FPC goes through a 14 x 1.2 mm slot just below the glass to J3 on
-the back, which leaves the bottom edge free for the ToF, centred. J3's mouth
-is 2.85 mm from the slot, so the tail's stiffener lies flat before the cable
-bends.
+The screen's two ribbons fold round the LCD's bottom edge and run under it
+into J3 (display) and J5 (touch) on the front of the board.
+That leaves the bottom edge free for the ToF, centred, with a button on each
+side.
 
 Status: routed, production files ready, not yet fabbed. KiCad 10 ERC is clean
-and DRC (with the fab's limits in `dtt_v2.kicad_dru`) shows only SW1's own
-locating holes 0.115 mm from its pads (the footprint as JS102011JAQN's
-drawing gives it, accepted) and U4's relaxed antenna keepout.
+and DRC (with the fab's limits in `dtt_v2.kicad_dru`) shows only U4's relaxed
+antenna keepout.
 
-3D models: KiCad's library has none for J1-J4, D2, SW1, SW2 or U5, so
+3D models: KiCad's library has none for J1-J5, DS1, D2, SW1, SW2 or U5, so
 `dtt_v2.3dshapes/` holds simple dimensioned SolidCraft models for them (sources
-in `src/`), the HRO TYPE-C-31-M-12 STEP from KiCad's openair-max demo for J1,
+in `src/`; DS1's is the panel as fitted, with both ribbons folded into their
+connectors), the HRO TYPE-C-31-M-12 STEP from KiCad's openair-max demo for J1,
 and KiCad's LGA-12, LGA-14 and TS-1088 models for U7, U6, SW3 and SW4
 (`dtt_v2.pretty/SW_SPST_TS-1088-xR020` is KiCad's footprint for them). Footprints reference them
 through `${KIPRJMOD}`.
@@ -34,10 +34,12 @@ through `${KIPRJMOD}`.
 `production/` has what JLCPCB needs: `DTT-v2-gerber.zip`, `jlcpcb-bom.csv` and
 `jlcpcb-cpl.csv` (placement), plus `schematic.pdf` and the full parts list
 `pcb-bom.csv`. 2 layers, 1.6 mm, 0.3 mm smallest hole, assembled on both
-sides: U5 (the ToF) and the two front buttons SW3 and SW4 are the only parts on
-the front. LCSC doesn't stock J3, so
-add TE 2-1734839-1 through JLCPCB's global sourcing (Mouser has it). Check
-part rotations in JLCPCB's placement preview. Regenerate with KiCad 10:
+sides. The front carries U5 (the ToF), the front buttons SW3 and SW4, and,
+under the LCD, the ribbon connectors J3 and J5 with C16. The screen DS1 is in
+`pcb-bom.csv` as fitted by hand and in neither JLCPCB file. Check part
+rotations in JLCPCB's placement preview: J3 and J5 have their mouths toward
+the bottom edge and pin 1 at the right, seen from the front. Regenerate with
+KiCad 10:
 
 ```
 python3 export_production.py
@@ -54,9 +56,10 @@ the only part past the outline (about 1.2 mm past the right edge): it sits in
 the 2 mm gap or hangs off the panel's side, which carries no rail. SW3 and SW4
 sit 0.5 mm inside the bottom edge, so put that edge's mouse bites at its
 corners (outside X +/-12.5 from the board centre, under the screw holes),
-away from them and from U5. LCSC has SW1 (JS102011JAQN) and J2
-(S2B-PH-SM4-TB(LF)(SN)) at zero stock; both come through global sourcing like
-J3 (the distributor holds thousands of each).
+away from them and from U5. SW1 is the gull-wing JS102011SAQN (C221660, in
+the fab's stock), which replaced the out-of-stock J-lead JS102011JAQN with its
+body and actuator in the same place. LCSC has J2 (S2B-PH-SM4-TB(LF)(SN)) at
+zero stock; it comes through global sourcing.
 
 ## PH6 accessory port
 
@@ -99,7 +102,7 @@ so either button can wake the chip from deep sleep (ext1, any low; RTC
 peripherals stay off as the pull-ups are external). There is no RC filter:
 firmware debounces, as for BOOT. There is no ESD part: nothing conductive is
 exposed, since each switch is behind a 0.8 mm plastic paddle under a sealed
-PET sticker. GPIO3 and GPIO42 stay free.
+PET sticker. GPIO7, GPIO15 and GPIO42 stay free.
 
 ## I2C addresses
 
@@ -108,36 +111,91 @@ I2C, DRDY on GPIO48).
 
 ## Screen
 
-Bare 2.0 in 240x320 IPS panel with CST816D touch, the one inside Waveshare's
-"2inch Capacitive Touch LCD" module. 21-pin 0.5 mm FPC, pin order from that
-module's schematic:
+DS1 is EastRising's ER-TFT020-3 with the ER-TPC020-3 capacitive touch panel
+bonded on (buydisplay.com): a 2.0 in 240 x 320 IPS panel, ST7789 over 4-wire
+SPI, and a CST816D touch controller on a ribbon of its own. Sizes and pins are
+from its [datasheet](https://www.buydisplay.com/download/manual/ER-TFT020-3_Datasheet.pdf),
+drawing 3.2. The cover lens is 35.0 x 49.0 mm and the panel 3.62 mm thick.
 
-| Pin | Signal | | Pin | Signal |
-| --- | --- | --- | --- | --- |
-| 1 | GND | | 12 | RS (DC) |
-| 2 | LEDK | | 13 | CS |
-| 3 | LEDA | | 14 | GND |
-| 4 | GND | | 15 | TP_VDD (3.3 V) |
-| 5, 6 | VCC (3.3 V) | | 16 | TP_RESET |
-| 7 | GND | | 17 | TP_INT |
-| 8 | RESET | | 18 | TP_SDA |
-| 9 | SCL (SPI clock) | | 19 | TP_SCL |
-| 10 | TE | | 20, 21 | GND |
-| 11 | SDA (MOSI) | | | |
+Both ribbons are 0.5 mm pitch with a 0.3 mm stiffened tip. Their connectors
+are Hirose FH34SRJ (1.0 mm high, back-flip lock), which touch the ribbon on
+both faces, so the contact side does not matter. Pin 1 of each ribbon meets
+pin 1 of its connector.
+
+Display ribbon, 7.5 mm wide, 36.75 +/- 0.5 mm from the LCD's edge, into J3
+(FH34SRJ-14S-0.5SH(50), C324724):
+
+| Pin | Ribbon | Board | | Pin | Ribbon | Board |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | NC | open | | 8 | SDA | `LCD_MOSI`, GPIO11 |
+| 2 | GND | GND | | 9 | SCK | `LCD_SCK`, GPIO12 |
+| 3 | LED- | `LCD_LEDK`: R12, Q2 | | 10 | VDD | +3V3 |
+| 4 | LED+ | +3V3 | | 11 | IOVDD | +3V3 |
+| 5 | GND | GND | | 12 | CS | `LCD_CS`, GPIO13 |
+| 6 | RESET | `LCD_RST`, GPIO3 | | 13 | GND | GND |
+| 7 | RS (DC) | `LCD_DC`, GPIO10 | | 14 | NC | open |
+
+Touch ribbon, 3.5 mm wide, 31.0 +/- 0.5 mm from the lens edge, into J5
+(FH34SRJ-6S-0.5SH(50), C224194):
+
+| Pin | Ribbon | Board |
+| --- | --- | --- |
+| 1 | VCI | +3V3 |
+| 2 | GND | GND |
+| 3 | RST | `TP_RST`, GPIO40 |
+| 4 | SCL | `I2C_SCL`, GPIO9 |
+| 5 | SDA | `I2C_SDA`, GPIO8 |
+| 6 | INT | `TP_INT`, GPIO14 |
+
+The SPI clock and data are on SPI2's direct pins (GPIO12, GPIO11); CS, DC and
+reset are plain GPIO outputs. GPIO3 (reset) is a strapping pin, but the chip
+reads it only if the `STRAP_JTAG_SEL` eFuse is burned, so leave that eFuse
+alone. GPIO14 is an RTC GPIO, so a touch can wake the chip from deep sleep.
+The panel has no tearing-effect output. C16 (1 uF) decouples VDD and IOVDD at
+J3.
+
+The backlight is three LEDs in parallel, rated 60 mA at 2.9 to 3.1 V. LED+ is
+on +3V3 at J3. LED- returns through R12 (10 R) and Q2 to ground, and GPIO21
+(`LCD_BL`) switches Q2 for PWM dimming. That drives the LEDs at about 30 to
+40 mA.
+
+J3 is on the board's centre line, 41.1 mm above its bottom edge; J5 is
+9.73 mm left of centre, seen from the front, and 34.2 mm above the bottom
+edge. Both mouths face the bottom edge. Those places leave each ribbon about
+2 mm longer than the tightest fold round the panel needs, so a fold can start
+0.5 mm clear of the panel and keep an inside radius of 1.0 mm or more. The
+ribbons' +/- 0.5 mm and the placement of the panel and connectors use up to
+0.85 mm of that. The LCD's back is 1.5 mm above the board: 0.3 mm over the
+connectors under the thickest panel the datasheet allows.
+
+The datasheet gives neither the ribbons' thickness nor a bend radius. The
+folds assume 0.15 mm for the display ribbon (one copper layer) and 0.21 mm
+for the touch ribbon (two), the standard builds for ribbons with these tips,
+and a 1.0 mm inside radius, the strictest limit found in display makers'
+specifications (Kyocera 1.0 mm, Sharp 0.7 mm). The [case](../../mech/) build
+checks both folds.
 
 ## Open items
 
 - Firmware support for the front buttons (GPIO1, GPIO2, active low).
 
-- Check on a panel sample: LEDA/LEDK order, FPC contact side (J3 is
-  top-contact for now), glass outline (36 x 52 mm assumed).
-- Backlight is 3.3 V through 10 R, so not full brightness.
+- Check on a panel sample, and ask EastRising: the ribbons' thickness where
+  they fold (0.15 and 0.21 mm assumed), the smallest bend radius (1.0 mm
+  assumed), the height of the touch controller on its ribbon with its
+  stiffener (1.16 mm assumed, 1.3 mm free under the thickest panel), and
+  which side of each ribbon pin 1 is on.
+- The display ribbon has 3.0 mm of bare contacts where Hirose's own ribbon has
+  1.5 mm. J3 takes 2.9 mm of it, but if any shows, insulate the LCD's metal
+  back over J3.
+- J3's and J5's footprints are SamacSys's: pads as Hirose's recommended
+  pattern, and a courtyard that keeps parts out from behind the lock.
+- Backlight: 10 R gives about 30 to 40 mA of the 60 mA rating. 4.7 R would
+  come near it, but with 0.3 V of headroom the current then follows the LEDs'
+  forward voltage.
 - Battery: 702035 (400 mAh). R3 is 3.3k, so the TP4054 charges at about 300 mA (0.76C).
-- SW1 reuses the rev 4 footprint with its tight locating holes.
-- The FPC slot assumes a tail 11 to 13 mm wide that reaches J3, with a
-  stiffener of 5.5 mm or less so it lies flat between the slot and J3. Check
-  on the sample.
 - D2's polarity: the KPA-3010SURCK uses the KPA-3010 footprint drawn for the
   KPA-3010EC. Check the cathode on the first boards.
-- Sourcing for 1000: PKMCS0909E4000-R1 (LS1) and TE 2-1734839-1 (J3) are last
-  time buy; buy the run's quantity up front or pick replacements.
+- Sourcing for 1000: PKMCS0909E4000-R1 (LS1) is last time buy; buy the run's
+  quantity up front or pick a replacement. The screen comes from EastRising
+  (buydisplay.com, part ER-TFT020-3 with the capacitive touch panel option):
+  in stock at $7.43 each, $6.97 from 100, quoted from 500.

@@ -1,0 +1,301 @@
+(kicad_footprint_lib
+	(version 20261031)
+	(generator "kicad_footprint_editor")
+	(generator_version "10.99")
+	(footprint "Display_EastRising_ER-TFT020-3_ER-TPC020-3"
+		(layer "F.Cu")
+		(descr "EastRising ER-TFT020-3 2.0 in 240x320 IPS display with ER-TPC020-3 capacitive touch panel (ST7789, CST816D), outline only: cover lens 35.0 x 49.0, LCD module 34.6 x 47.8, active area 30.6 x 40.8 (the origin is its centre), 3.62 thick. The 14-pin and 6-pin 0.5 mm ribbons fold round the bottom edge and run under the LCD to their connectors. https://www.buydisplay.com/download/manual/ER-TFT020-3_Datasheet.pdf")
+		(tags "display LCD TFT IPS capacitive touch EastRising ER-TFT020-3 ER-TPC020-3")
+		(property "Reference" "REF**"
+			(at 0 -23.6 0)
+			(layer "F.Fab")
+			(uuid "187ed933-53de-427c-ae4e-de8a06b77a40")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "Display_EastRising_ER-TFT020-3_ER-TPC020-3"
+			(at 0 27.8 0)
+			(layer "F.Fab")
+			(uuid "f50ada18-43d7-4e79-b51e-5059ddf70ca3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "05884d36-dc02-41f3-8a23-17bf4348bb4d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "19edb3ed-cc82-414b-b4c8-a735a0f84d0a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr exclude_from_pos_files allow_missing_courtyard)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start -11.49 0.225)
+			(end -7.97 0.225)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "31b6b6cc-a439-4611-b670-6d73c282f9fb")
+		)
+		(fp_line
+			(start -11.49 25.6)
+			(end -11.49 0.225)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "9f5ea816-cd90-495a-a3a6-6ea6b20cb470")
+		)
+		(fp_line
+			(start -7.97 0.225)
+			(end -7.97 25.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "19475ee6-9aad-41c0-a41b-b260d092b7f2")
+		)
+		(fp_line
+			(start -7.97 25.6)
+			(end -11.49 25.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "2067c234-70a4-404c-bff9-be00ebdbb758")
+		)
+		(fp_line
+			(start -3.77 -6.675)
+			(end 3.77 -6.675)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "1b6c2591-5211-463f-9a89-9b20586beef9")
+		)
+		(fp_line
+			(start -3.77 25.6)
+			(end -3.77 -6.675)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "a4d08633-730a-425e-b397-9f65f9f58f06")
+		)
+		(fp_line
+			(start 3.77 -6.675)
+			(end 3.77 25.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "6bbd3176-b558-468b-ac8e-29a7cc173d4a")
+		)
+		(fp_line
+			(start 3.77 25.6)
+			(end -3.77 25.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "Cmts.User")
+			(uuid "7a1c38a6-e427-4ccf-9595-42bfcfb19425")
+		)
+		(fp_line
+			(start -17.5 -22.4)
+			(end 17.5 -22.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "eab247ba-707c-4785-a9e4-7c00084d55bd")
+		)
+		(fp_line
+			(start -17.5 26.6)
+			(end -17.5 -22.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "e6cfbf83-c7b0-4cfd-a917-bc94f0f7b501")
+		)
+		(fp_line
+			(start -17.3 -22.2)
+			(end 17.3 -22.2)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "b13c4cec-a5c0-49ea-b2c9-5f05305dfaa3")
+		)
+		(fp_line
+			(start -17.3 25.6)
+			(end -17.3 -22.2)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "d7baae1a-8022-4f48-accb-d8102d5efda7")
+		)
+		(fp_line
+			(start -15.3 -20.4)
+			(end 15.3 -20.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "af7957e5-200e-4133-a7e0-cdbbca7c9048")
+		)
+		(fp_line
+			(start -15.3 20.4)
+			(end -15.3 -20.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "0847ea51-d3b4-407a-aa0e-6a5bc7dd784f")
+		)
+		(fp_line
+			(start 15.3 -20.4)
+			(end 15.3 20.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8979f5dc-aed6-4462-8e4f-324725653deb")
+		)
+		(fp_line
+			(start 15.3 20.4)
+			(end -15.3 20.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "bc8f621d-2dd7-4a8e-884c-762e330085d5")
+		)
+		(fp_line
+			(start 17.3 -22.2)
+			(end 17.3 25.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "34b064fb-a8f1-4e0c-9458-5b3454378141")
+		)
+		(fp_line
+			(start 17.3 25.6)
+			(end -17.3 25.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "8d55cf29-e9a7-4ea4-a646-b52340efdbc4")
+		)
+		(fp_line
+			(start 17.5 -22.4)
+			(end 17.5 26.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "bcd6fbc2-fc6e-4f14-b235-912de73ec118")
+		)
+		(fp_line
+			(start 17.5 26.6)
+			(end -17.5 26.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "a3e0f73a-53d4-4ffd-becc-defa1cf6acae")
+		)
+		(fp_text user "touch"
+			(at -9.73 22.6 0)
+			(layer "Cmts.User")
+			(uuid "cd75f6f7-e2e6-450d-a44a-e614e004e63c")
+			(effects
+				(font
+					(size 0.6 0.6)
+					(thickness 0.09)
+				)
+			)
+		)
+		(fp_text user "display ribbon, 14 x 0.5"
+			(at 0 22.6 0)
+			(layer "Cmts.User")
+			(uuid "ee14ea5a-9986-46a4-bc33-213e33fbf449")
+			(effects
+				(font
+					(size 0.6 0.6)
+					(thickness 0.09)
+				)
+			)
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "55be968b-2b95-4ac6-b887-4d226a310273")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/dtt_v2.3dshapes/Display_EastRising_ER-TFT020-3_ER-TPC020-3.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+)

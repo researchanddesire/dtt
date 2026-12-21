@@ -4,7 +4,7 @@ The whole DTT v2 in one model: the [rev 5 board](../boards/dtt_v2/)
 with its parts, the 2.0 in touch panel, a 702035 LiPo, a two-part case with a
 blue switch cover, and two suction cups that click into the rear cover. The
 same model is printed now and can be injection moulded later.
-42 x 70 x 17.5 mm (the rev 4 case is 50 x 95 x 22).
+42 x 70 x 19.8 mm (the rev 4 case is 50 x 95 x 22).
 
 ![Hero](images/DTT-v2-Hero.png)
 
@@ -20,9 +20,13 @@ same model is printed now and can be injection moulded later.
 | --- | --- | --- |
 | ![BOOT](images/Detail-Boot-Pin.png) | ![BOOT section](images/Section-Boot-Pin.png) | ![LED](images/Detail-Charge-LED.png) |
 
-| Sticker | ToF window | Through the ToF window | Screen ribbon through the board |
-| --- | --- | --- | --- |
-| ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![ToF section](images/Section-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
+| Sticker | ToF window | Through the ToF window |
+| --- | --- | --- |
+| ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![ToF section](images/Section-ToF-Window.png) |
+
+| Screen ribbons, section along the centre | Ribbons, foam pads and connectors, panel shown clear |
+| --- | --- |
+| ![Ribbons section](images/Section-FPC.png) | ![Ribbons](images/Detail-Ribbons.png) |
 
 | Front buttons | Through a button | Across both buttons |
 | --- | --- | --- |
@@ -42,10 +46,15 @@ same model is printed now and can be injection moulded later.
 
 ## How it goes together
 
-- The glass sits on a 0.5 mm foam gasket and is bonded to the bezel by a
-  0.1 mm die-cut adhesive frame, so spit can't seep in round it. Three thin
-  ribs on each long wall of the front shell locate the glass, and the board
-  rests on their tips. Four #4 x 1/2 in Torx flat-head screws, the rev 4
+- The screen is EastRising's ER-TFT020-3 with the ER-TPC020-3 touch panel:
+  a 35.0 x 49.0 mm cover lens over the LCD, 3.62 mm thick in all. The lens is
+  bonded to the bezel by a 0.1 mm die-cut adhesive frame, so spit can't seep
+  in round it. Three soft foam pads, stuck to both, fill the 1.5 mm between
+  the LCD's back and the board: they hold the panel on the board and take the
+  touch force into it. That gap leaves 0.3 mm over J3 and J5 under the
+  thickest panel the datasheet allows (3.62 + 0.2 mm). Three thin ribs on
+  each long wall of the front shell locate the lens, and the board rests on
+  their tips. Four #4 x 1/2 in Torx flat-head screws, the rev 4
   DTT's 0408LTFB, go through the rear cover and the board into the front
   shell. Their heads sit 3.3 mm deep in counterbores.
 - A 36.9 x 7.7 mm PET sticker with the R+D mark sits in a 0.3 mm recess
@@ -55,13 +64,14 @@ same model is printed now and can be injection moulded later.
   SW4 on the right (seen from the front), tact switches on the board front.
   Each is pressed through a paddle cut free in the bezel plate by a 0.5 mm
   slot of one width, rounded at every corner: a 7.4 x 3.2 mm pad on a 1.8 mm
-  wide, 0.8 mm thick neck, filleted into the pad and hinged at the glass edge
-  (Y 5), since the glass is bonded to the bezel above it. A
-  striker under the pad sits 0.1 mm over the switch's plunger. After that
+  wide, 0.8 mm thick neck, filleted into the pad and hinged at the lens edge
+  (Y 6.8), since the lens is bonded to the bezel above it. The pad is a
+  3.75 mm deep block that reaches down to the switch. A
+  striker under it sits 0.1 mm over the switch's plunger. After that
   gap and the switch's 0.2 mm travel, two ribs beside the switch land on the
   board, so a hard press goes into the board, not the switch. The neck bends
-  1.8% at most (5.2 N/mm at the striker). A press clicks at about 3.2 N on
-  the striker and 3.8 N at the pad centre.
+  0.9% at most (1.9 N/mm at the striker). A press clicks at about 2.2 N on
+  the striker and 2.5 N at the pad centre.
 - A second sticker, 38.8 x 12.8 mm, covers the bezel below the screen and
   closes the button slots against spit. It sits in a 0.3 mm recess, its edge
   1.6 mm from the case's sides, its bottom end and the screen opening, with
@@ -69,8 +79,8 @@ same model is printed now and can be injection moulded later.
   on 0.125 mm adhesive. The adhesive is cut away over each paddle and its slot
   (0.25 past it), so the film lies free on the pad and follows it. The
   adhesive round each free zone, at least 0.6 mm wide, seals the slots. A
-  notch in the sticker leaves a raised island round the ToF opening, 0.49
-  outside the opening and 1.5 mm outside the sensor's field (12 deg, as the
+  notch in the sticker leaves a raised island round the ToF opening, 0.47
+  outside the opening and 1.0 mm outside the sensor's field (12 deg, as the
   bezel). Pill outlines printed on it mark the buttons.
   `parts/Button-Sticker.svg` has the artwork, cut line and adhesive-free
   zones.
@@ -79,10 +89,20 @@ same model is printed now and can be injection moulded later.
   notches in the front shell's side, and the rear cover's edge closes them.
   The seam splits the PH6 opening. The switch cover rides on the switch's
   lever, so it goes in with the board.
-- The screen's FPC goes down through a slot in the board just below the glass
-  to its connector on the back, J3 (TE 2-1734839-1). J3's mouth is 2.85 mm
-  from the slot, so the tail's stiffener lies flat before the cable bends.
-  KiCad has no 3D model for J3, so the assembly draws it from TE's drawing.
+- The screen's two ribbons fold round the LCD's bottom edge and run under
+  it, between the foam pads, into J3 (display) and J5 (touch) on the front
+  of the board: Hirose FH34SRJ connectors, 1.0 mm high, mouths toward the
+  bottom end. Each fold starts 0.5 mm from the panel and has an inside radius
+  of 1.0 mm or more (1.03 mm display, 1.29 mm touch), with about 2 mm of
+  ribbon to spare beyond the tightest fold the panel allows, against 0.85 mm
+  of tolerance. Nothing holds a ribbon in its fold, so it takes its own
+  radius. The datasheet gives neither the ribbons' thickness nor a bend
+  radius: the folds assume 0.15 mm (display, one copper layer) and 0.21 mm
+  (touch, two), the standard builds for ribbons with these tips, and 1.0 mm
+  is the strictest limit found in display makers' specifications (Kyocera's;
+  Sharp asks 0.7 mm). The folds stand 1.6 mm below the lens edge at most,
+  2.3 mm from the paddles and 2.7 mm from the lower bosses. The panel in the
+  model is DS1's 3D model from the board, with the ribbons folded as fitted.
 - A red LED at the board edge, just above USB-C, shines through a 1 mm slit
   in the side while the battery charges.
 - BOOT is only for recovering from a bad firmware: push a paperclip into the
@@ -92,8 +112,9 @@ same model is printed now and can be injection moulded later.
   cover, between the two keyholes. Its leads leave the lower end and rise
   over the lower keyhole's roof to J2.
 - The ToF looks out through a pill-shaped opening centred at the bottom of the
-  bezel. Its walls open outward, so the bezel stays clear of the sensor's 18°
-  field out to about 26° off axis. Behind it a 0.5 mm IR-clear PMMA window,
+  bezel. Its walls open outward at 10°, so the bezel stays clear of the
+  sensor's 18° field out to about 17° off axis; the sensor's face is 5.3 mm
+  behind the bezel face. Behind it a 0.5 mm IR-clear PMMA window,
   bonded into a seat under the bezel with a 0.1 mm adhesive ring, keeps spit
   off the sensor. It is 0.3 mm above the sensor, inside ST's 0.6 mm limit for
   a window with no gasket (AN5231). The ring's opening is 0.2 mm wider all
@@ -154,8 +175,8 @@ the room between the switch body and the wall. Each part's `.fab.json` in
 | Qty | Part |
 | --- | --- |
 | 1 | [DTT v2 board](../boards/dtt_v2/), assembled from its `production/` files |
-| 1 | 2.0 in 240 x 320 IPS panel with CST816D touch and a 21-pin 0.5 mm FPC, the one in Waveshare's 2inch Capacitive Touch LCD |
-| 1 | Foam gasket under the panel, 0.5 mm double-sided foam tape |
+| 1 | Screen: EastRising ER-TFT020-3 with the ER-TPC020-3 capacitive touch panel bonded on (buydisplay.com). 2.0 in 240 x 320 IPS, ST7789 and CST816D; lens 35.0 x 49.0 mm, 3.62 mm thick; ribbons of 14 and 6 ways at 0.5 mm. [Datasheet](https://www.buydisplay.com/download/manual/ER-TFT020-3_Datasheet.pdf), drawing 3.2. DS1 on the board |
+| 3 | Foam pads under the LCD: 2.0 mm soft foam with adhesive on both faces, 7 x 42, 25.8 x 7 and 2.8 x 21 mm (`FoamPads` in the build script) |
 | 4 | #4 x 1/2 in Torx flat head self-tapping screw, 0408LTFB (as rev 4) |
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug with + on pin 1 (as rev 4) |
 | 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
@@ -173,29 +194,45 @@ Peel the window's liner and press it into its seat before the board goes in.
 2. Peel the ToF window's liner and press it into its seat under the bezel.
 3. Stick the screen adhesive frame round the bezel opening and peel its
    second liner.
-4. Press the panel face down onto the frame, between the ribs, FPC at the
-   ToF end. Put the foam gasket on its back.
-5. Slide the switch cover onto the switch's lever, grip outward.
-6. Pass the FPC through the board's slot and lay the board on the rib tips,
-   the switch cover's grip going into its window. Latch the FPC into J3 on
-   the back.
-7. Lay the battery on the rear cover's ribs, plug it into J2, close the rear
-   cover and drive the four screws.
-8. Stick the sticker in its recess. Stick the button sticker in its recess
-   round the ToF, then press it down round each button, not on the buttons,
-   so the adhesive seals the slots. Click the cups in: the lower one slides
-   left, the upper one right, seen from the back.
+4. Stick the three foam pads on the front of the board: down the right side,
+   across the top and down the left of the LCD's area, clear of J3, J5 and
+   C16. Leave the liners on their upper faces.
+5. Lay the board front up. Stand the panel on its ribbon edge across the
+   board, just above the buttons, its back toward the connectors like an open
+   lid. Slide the display ribbon into J3 and the touch ribbon into J5, each
+   flat on the board and fully home, and press each lock down at its middle.
+6. Lower the panel onto the foam, plug in USB and check the picture and the
+   touch. A ribbon can still be re-seated now.
+7. Lift the panel's top edge, peel the foam's liners and lower it again: the
+   lens centred on the board, 1.5 mm inside each long edge, its bottom edge
+   8.8 mm above the board's. Press it onto the foam. The ribbons fold round
+   its bottom edge by themselves. Do not crease them or tape them down, and
+   never lift the panel by them.
+8. Slide the switch cover onto the switch's lever, grip outward.
+9. Turn the board and panel over and lower them into the front shell, panel
+   first: the ribs guide the lens onto the adhesive frame and the board lands
+   on the rib tips, the switch cover's grip going into its window. Press on
+   the board over the screen to bond the lens.
+10. Lay the battery on the rear cover's ribs, plug it into J2, close the rear
+    cover and drive the four screws.
+11. Stick the sticker in its recess. Stick the button sticker in its recess
+    round the ToF, then press it down round each button, not on the buttons,
+    so the adhesive seals the slots. Click the cups in: the lower one slides
+    left, the upper one right, seen from the back.
 
 ## Source
 
 `build_dtt_v2_assembly.py` builds everything in FreeCAD from
-`parts/DTT-v2-Board.step` (the KiCad export). Every dimension and its basis is
-in `PARAMS`. It writes `DTT-v2.FCStd` (one group per subassembly, in the
+`parts/DTT-v2-Board.step` (the KiCad export) and the panel's model in the
+board's `dtt_v2.3dshapes/`. Every dimension and its basis is in `PARAMS`; the
+screen's are from its datasheet, and the build checks the panel's model
+against them, each ribbon's fold radius and spare length, and the room under
+the LCD for the thickest panel. It writes `DTT-v2.FCStd` (one group per subassembly, in the
 render colours, plus a parameter sheet), `DTT-v2.step`, `parts/` and the
 checks: no interference anywhere, each cup goes in freely and holds the
 case up, down, sideways and off the wall, and the buttons. Their checks
 cover the striker gap and the stop, the paddles pressed to and past the stop
-against the glass, the ToF window, the FPC, the board, the window seat and
+against the panel, the ToF window, the ribbons, the board, the window seat and
 the bosses, the slots under the button sticker's film, its bond width, its
 clearance to the ToF field, and the flexure's strain and press force. It
 also writes both stickers' SVGs.
@@ -210,9 +247,22 @@ python3 mech/draw_dtt_v2_parts.py
 
 ## Open items
 
-- Panel glass outline (36 x 52 mm) and the FPC's exit and length are
-  assumed until a sample arrives. The screen adhesive frame follows the glass.
-  At J3 the FPC is 11.0 mm wide, as TE's drawing asks for 21 pins.
+- Check on a panel sample what the datasheet does not give: the ribbons'
+  thickness where they fold (0.15 and 0.21 mm assumed) and the maker's
+  smallest bend radius (1.0 mm assumed); the height of the touch controller
+  on its ribbon with its stiffener (1.16 mm assumed, 1.3 mm free under the
+  thickest panel) and of the backlight's solder joint on the display ribbon
+  (0.4 mm assumed).
+- The screen adhesive frame's bands are 1.0 mm at the top and 1.2 mm at the
+  sides, all the lens's border allows. Check with the converter that the tape
+  holds at that width, and that the foam pads carry a press without lifting
+  the lens.
+- Build the first unit by the steps above and check the lens goes between
+  the ribs (0.05 mm a side) with the panel stuck on the board: the foam has to
+  shear by as much as the panel was placed off centre. A jig that sets the
+  panel on the board would make step 7 repeatable.
+- Each button pad is a 3.75 mm deep block, thick for moulding. Core it out or
+  fit a taller switch before tooling.
 - The screws reach 2.5 mm into the front shell bosses. Check they hold.
 - The 3/4 in cup's head and neck are scaled from the 1 3/4 in cup by Uline's
   nub sizes. Measure a sample before the keyholes are final.
@@ -220,7 +270,8 @@ python3 mech/draw_dtt_v2_parts.py
 - A clockwise twist (seen from the front) is held only by the clicks for the
   first 13°, since both cups then slide toward their entries.
 - Check on the first print that the buzzer is loud enough through the back
-  hole, and the ToF's crosstalk with its window in place.
+  hole, and the ToF's crosstalk with its window in place: the sensor looks
+  out through a 4.4 mm deep opening above the window.
 - Print the front shell and feel the buttons' click. The flexure numbers
   assume a 2.2 GPa resin allowed 2% repeated strain (about a third of
   standard SLA resin's elongation at break). A tough resin is safer for the
