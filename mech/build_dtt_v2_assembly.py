@@ -833,9 +833,8 @@ def tof_cones(height=4.0):
 
 # ----------------------------------------------------------------------------- front buttons
 def mirror_x(shape):
-    m = App.Matrix()
-    m.A11 = -1
-    return shape.transformGeometry(m)
+    """The shape mirrored in the plane X = 0, with its faces kept facing outward."""
+    return shape.mirror(V(0, 0, 0), V(1, 0, 0))
 
 
 def both_sides(shape):
@@ -1431,9 +1430,10 @@ def btn_checks(front, g, pcb, models, proxies, tcover, ttape, bsticker, fpc):
     print('CHECK right paddle swept to 1.5x the stop: %.2f from the ToF window seat, %.2f from the lower bosses' % (
         min(over.distToShape(seat)[0], paddle.distToShape(seat)[0]),
         min(over.distToShape(bosses)[0], paddle.distToShape(bosses)[0])))
-    print('CHECK paddles symmetric: above the board, the front shell left and right of centre differ by %.4f mm3 '
-          'over the button region' % abs(
-        front.common(box(0, FAR, -4.5, 6, 0, FAR)).Volume - front.common(box(-FAR, 0, -4.5, 6, 0, FAR)).Volume))
+    region = box(0, FAR, -4.5, 6, 0, FAR)
+    right, left = front.common(region), front.common(mirror_x(region))
+    print('CHECK paddles symmetric: above the board, the front shell right of centre and the mirror of its left differ '
+          'by %.4f mm3 over the button region' % (right.cut(mirror_x(left)).Volume + mirror_x(left).cut(right).Volume))
     # the sticker: every slot under its adhesive-sealed film, the narrowest bond round the free zones, and the ToF
     depth = P['BtnStickerT'][0]
     outline, free, _ = btn_sticker_faces(0)
