@@ -66,11 +66,12 @@ PARAMS = {
     'Ribbons': (((7.5, 36.75, 14), (3.5, 31.0, 6)), 'datasheet: display ribbon width, length from the LCD edge and '
                 'ways; touch ribbon width, length from the lens edge and ways. 0.5 mm pitch, both +/- 0.5 long, '
                 '0.3 thick at the stiffened tips'),
-    'RibbonT': ((0.15, 0.20), 'assumed: thickness of the display and the touch ribbon where they fold. Display '
-                'ribbons of this kind measure 0.10 to 0.15 (one copper layer); one that carries a chip may have '
-                'two layers, 0.2 at most'),
-    'RibbonFold': (1.0, 'rule: smallest inside radius of a ribbon fold. The strictest figure display makers '
-                   'publish for their ribbons (Kyocera over 1.0, Sharp over 0.6 and 0.7); 6 times RibbonT or more'),
+    'RibbonT': ((0.15, 0.21), 'assumed: thickness of the display and the touch ribbon where they fold. Hirose\'s '
+                'standard builds for ribbons with these 0.3 tips are 0.135 with one copper layer and 0.21 with two '
+                '(FH34SRJ catalogue). The display ribbon has all its pads on one face; the touch ribbon carries a '
+                'chip'),
+    'RibbonFold': (1.0, 'rule: smallest inside radius of a ribbon fold: the strictest limit display makers publish '
+                   'for their ribbons (Kyocera over 1.0, Sharp over 0.7), and 6 times RibbonT or more'),
     'RibbonTol': ((0.5, 0.35), 'datasheet: ribbon length tolerance; estimate: where the panel and connector '
                   'sit along the board'),
     # J3 (display, 14 ways) and J5 (touch, 6 ways): Hirose FH34SRJ-nS-0.5SH(50) on the board front under the LCD,

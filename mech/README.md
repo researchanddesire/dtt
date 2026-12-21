@@ -97,9 +97,9 @@ same model is printed now and can be injection moulded later.
   ribbon to spare beyond the tightest fold the panel allows, against 0.85 mm
   of tolerance. Nothing holds a ribbon in its fold, so it takes its own
   radius. The datasheet gives neither the ribbons' thickness nor a bend
-  radius: the folds assume 0.15 mm (display) and 0.20 mm (touch), the thick
-  end for display ribbons, and 1.0 mm is the strictest radius display makers
-  publish. The folds stand 1.6 mm below the lens edge at most, 2.3 mm from the
+  radius: the folds assume 0.15 mm (display, one copper layer) and 0.21 mm
+  (touch, two), the standard builds for ribbons with these tips, and 1.0 mm
+  is the strictest radius display makers publish. The folds stand 1.6 mm below the lens edge at most, 2.3 mm from the
   paddles and 2.7 mm from the lower bosses. The panel in the model is DS1's
   3D model from the board, with the ribbons folded as fitted.
 - A red LED at the board edge, just above USB-C, shines through a 1 mm slit
@@ -247,9 +247,9 @@ python3 mech/draw_dtt_v2_parts.py
 ## Open items
 
 - Check on a panel sample what the datasheet does not give: the ribbons'
-  thickness where they fold (0.15 and 0.20 mm assumed) and the maker's
+  thickness where they fold (0.15 and 0.21 mm assumed) and the maker's
   smallest bend radius (1.0 mm assumed); the height of the touch controller
-  on its ribbon with its stiffener (1.15 mm assumed, 1.3 mm free under the
+  on its ribbon with its stiffener (1.16 mm assumed, 1.3 mm free under the
   thickest panel) and of the backlight's solder joint on the display ribbon
   (0.4 mm assumed).
 - The screen adhesive frame's bands are 1.0 mm at the top and 1.2 mm at the

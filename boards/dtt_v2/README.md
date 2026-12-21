@@ -169,9 +169,10 @@ ribbons' +/- 0.5 mm and the placement of the panel and connectors use up to
 connectors under the thickest panel the datasheet allows.
 
 The datasheet gives neither the ribbons' thickness nor a bend radius. The
-folds assume 0.15 mm for the display ribbon and 0.20 mm for the touch ribbon,
-the thick end for display ribbons, and a 1.0 mm inside radius, the strictest
-limit display makers publish for theirs. The [case](../../mech/) build checks
+folds assume 0.15 mm for the display ribbon (one copper layer) and 0.21 mm
+for the touch ribbon (two), the standard builds for ribbons with these tips,
+and a 1.0 mm inside radius, the strictest limit display makers publish for
+theirs. The [case](../../mech/) build checks
 both folds.
 
 ## Open items
@@ -179,9 +180,9 @@ both folds.
 - Firmware support for the front buttons (GPIO1, GPIO2, active low).
 
 - Check on a panel sample, and ask EastRising: the ribbons' thickness where
-  they fold (0.15 and 0.20 mm assumed), the smallest bend radius (1.0 mm
+  they fold (0.15 and 0.21 mm assumed), the smallest bend radius (1.0 mm
   assumed), the height of the touch controller on its ribbon with its
-  stiffener (1.15 mm assumed, 1.3 mm free under the thickest panel), and
+  stiffener (1.16 mm assumed, 1.3 mm free under the thickest panel), and
   which side of each ribbon pin 1 is on.
 - The display ribbon has 3.0 mm of bare contacts where Hirose's own ribbon has
   1.5 mm. J3 takes 2.9 mm of it, but if any shows, insulate the LCD's metal
