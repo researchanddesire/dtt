@@ -14,9 +14,8 @@ is 2.85 mm from the slot, so the tail's stiffener lies flat before the cable
 bends.
 
 Status: routed, production files ready, not yet fabbed. KiCad 10 ERC is clean
-and DRC (with the fab's limits in `dtt_v2.kicad_dru`) shows only SW1's own
-locating holes 0.115 mm from its pads (the footprint as JS102011JAQN's
-drawing gives it, accepted) and U4's relaxed antenna keepout.
+and DRC (with the fab's limits in `dtt_v2.kicad_dru`) shows only U4's relaxed
+antenna keepout.
 
 3D models: KiCad's library has none for J1-J4, D2, SW1, SW2 or U5, so
 `dtt_v2.3dshapes/` holds simple dimensioned SolidCraft models for them (sources
@@ -54,9 +53,10 @@ the only part past the outline (about 1.2 mm past the right edge): it sits in
 the 2 mm gap or hangs off the panel's side, which carries no rail. SW3 and SW4
 sit 0.5 mm inside the bottom edge, so put that edge's mouse bites at its
 corners (outside X +/-12.5 from the board centre, under the screw holes),
-away from them and from U5. LCSC has SW1 (JS102011JAQN) and J2
-(S2B-PH-SM4-TB(LF)(SN)) at zero stock; both come through global sourcing like
-J3 (the distributor holds thousands of each).
+away from them and from U5. SW1 is the gull-wing JS102011SAQN (C221660, in
+the fab's stock), which replaced the out-of-stock J-lead JS102011JAQN with its
+body and actuator in the same place. LCSC has J2 (S2B-PH-SM4-TB(LF)(SN)) at
+zero stock; it comes through global sourcing like J3.
 
 ## PH6 accessory port
 
@@ -133,7 +133,6 @@ module's schematic:
   top-contact for now), glass outline (36 x 52 mm assumed).
 - Backlight is 3.3 V through 10 R, so not full brightness.
 - Battery: 702035 (400 mAh). R3 is 3.3k, so the TP4054 charges at about 300 mA (0.76C).
-- SW1 reuses the rev 4 footprint with its tight locating holes.
 - The FPC slot assumes a tail 11 to 13 mm wide that reaches J3, with a
   stiffener of 5.5 mm or less so it lies flat between the slot and J3. Check
   on the sample.

@@ -6878,7 +6878,7 @@
 				)
 			)
 		)
-		(property "Value" "JS102011JAQN"
+		(property "Value" "JS102011SAQN"
 			(at 152.4 139.7 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6888,7 +6888,7 @@
 				)
 			)
 		)
-		(property "Footprint" "dtt_v2:SW_SPDT_JS102011JAQN"
+		(property "Footprint" "dtt_v2:SW_SPDT_JS102011SAQN"
 			(at 152.4 134.62 0)
 			(hide yes)
 			(show_name no)
@@ -6921,7 +6921,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C221658"
+		(property "LCSC" "C221660"
 			(at 152.4 134.62 0)
 			(hide yes)
 			(show_name no)
@@ -6932,7 +6932,7 @@
 				)
 			)
 		)
-		(property "MPN" "JS102011JAQN"
+		(property "MPN" "JS102011SAQN"
 			(at 152.4 134.62 0)
 			(hide yes)
 			(show_name no)

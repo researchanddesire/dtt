@@ -177,7 +177,7 @@ PARAMS = {
     'IconArc': ((45.0, 255.0), 'design: ring tail angle and clockwise sweep, seen from the back'),
     'IconHead': ((2.8, 1.9), 'design: arrowhead base and length'),
     # slide switch SW1 and its printed cover (blue touch point), as on the rev 4 enclosed case
-    'SwBody': (((14.9, 18.5), (9.5, 18.5), (-5.1, -1.6)), 'board: JS102011JAQN, X / Y / Z ranges'),
+    'SwBody': (((14.9, 18.5), (9.5, 18.5), (-5.1, -1.6)), 'board: JS102011SAQN, X / Y / Z ranges'),
     'ActY': (15.55, 'board: actuator centre as drawn on the fab layer; the other detent is 3.1 lower'),
     'ActTravel': (3.1, 'board'), 'ActW': (1.5, 'board'), 'ActZ': ((-4.1, -2.6), 'estimate'), 'ActTipX': (20.7, 'board'),
     'GripL': (5.0, 'design'), 'GripZ': ((-4.8, -2.3), 'design: window height'), 'GripProud': (0.4, 'design'),
