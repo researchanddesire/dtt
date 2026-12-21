@@ -5,6 +5,7 @@
 
 // The native environment builds no application sources; this header is pure.
 #include "../../src/pages/qrLink.h"
+#include "helvB10HexWidths.h"
 
 void setUp() {}
 void tearDown() {}
@@ -74,6 +75,54 @@ void test_the_wifi_setup_text_fits() {
     TEST_ASSERT_TRUE(qrLink::fits(wifi.size()));
 }
 
+// Measured with u8g2_GetStrWidth itself (U8g2 2.36.12).
+void test_widths_match_the_trainer_id_font() {
+    TEST_ASSERT_EQUAL(46, helvB10::strWidth("111111"));
+    TEST_ASSERT_EQUAL(47, helvB10::strWidth("000000"));
+    TEST_ASSERT_EQUAL(51, helvB10::strWidth("7226AB"));
+    TEST_ASSERT_EQUAL(53, helvB10::strWidth("AC4F19"));
+    TEST_ASSERT_EQUAL(60, helvB10::strWidth("DBDA3B"));
+    TEST_ASSERT_EQUAL(66, helvB10::strWidth("CDCDCD"));
+}
+
+// rad-app#3515: "DBDA3B" was 80 pixels wide in the font used before (helvB14)
+// and covered columns 53 to 57 of the code, which then could not be read.
+// Every ID starts and ends with some digit; the four between only add their
+// advance, so four of each digit stand for every mix of them.
+void test_every_trainer_id_stays_clear_of_the_code() {
+    int widest = 0;
+    for (const char first : std::string(helvB10::HEX_DIGITS)) {
+        for (const char middle : std::string(helvB10::HEX_DIGITS)) {
+            for (const char last : std::string(helvB10::HEX_DIGITS)) {
+                const std::string id = first + std::string(4, middle) + last;
+                TEST_ASSERT_EQUAL(qrLink::SHORT_ID_LENGTH, id.size());
+                const int width = helvB10::strWidth(id);
+                const int x = qrLink::trainerIdX(width);
+                TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(
+                    qrLink::CODE_WIDTH + qrLink::TEXT_GAP, x, id.c_str());
+                TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(qrLink::DISPLAY_WIDTH,
+                                                  x + width, id.c_str());
+                if (width > widest) widest = width;
+            }
+        }
+    }
+    TEST_ASSERT_EQUAL(66, widest);
+}
+
+void test_the_trainer_id_is_centred_beside_the_code() {
+    TEST_ASSERT_EQUAL(58, qrLink::CODE_WIDTH);
+    TEST_ASSERT_EQUAL(63, qrLink::trainerIdX(60));
+    TEST_ASSERT_EQUAL(60, qrLink::trainerIdX(66));
+}
+
+// Whatever is stored as the ID, the code keeps its gap.
+void test_a_wide_trainer_id_never_reaches_the_code() {
+    for (int width = 0; width <= 300; ++width) {
+        TEST_ASSERT_GREATER_OR_EQUAL(qrLink::CODE_WIDTH + qrLink::TEXT_GAP,
+                                     qrLink::trainerIdX(width));
+    }
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_a_version_3_code_holds_53_bytes);
@@ -83,5 +132,9 @@ int main() {
     RUN_TEST(test_the_staging_pairing_link_fits);
     RUN_TEST(test_the_link_this_replaces_did_not_fit);
     RUN_TEST(test_the_wifi_setup_text_fits);
+    RUN_TEST(test_widths_match_the_trainer_id_font);
+    RUN_TEST(test_every_trainer_id_stays_clear_of_the_code);
+    RUN_TEST(test_the_trainer_id_is_centred_beside_the_code);
+    RUN_TEST(test_a_wide_trainer_id_never_reaches_the_code);
     return UNITY_END();
 }
