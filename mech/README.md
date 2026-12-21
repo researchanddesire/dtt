@@ -99,9 +99,10 @@ same model is printed now and can be injection moulded later.
   radius. The datasheet gives neither the ribbons' thickness nor a bend
   radius: the folds assume 0.15 mm (display, one copper layer) and 0.21 mm
   (touch, two), the standard builds for ribbons with these tips, and 1.0 mm
-  is the strictest radius display makers publish. The folds stand 1.6 mm below the lens edge at most, 2.3 mm from the
-  paddles and 2.7 mm from the lower bosses. The panel in the model is DS1's
-  3D model from the board, with the ribbons folded as fitted.
+  is the strictest limit found in display makers' specifications (Kyocera's;
+  Sharp asks 0.7 mm). The folds stand 1.6 mm below the lens edge at most,
+  2.3 mm from the paddles and 2.7 mm from the lower bosses. The panel in the
+  model is DS1's 3D model from the board, with the ribbons folded as fitted.
 - A red LED at the board edge, just above USB-C, shines through a 1 mm slit
   in the side while the battery charges.
 - BOOT is only for recovering from a bad firmware: push a paperclip into the

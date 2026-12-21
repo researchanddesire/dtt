@@ -171,9 +171,9 @@ connectors under the thickest panel the datasheet allows.
 The datasheet gives neither the ribbons' thickness nor a bend radius. The
 folds assume 0.15 mm for the display ribbon (one copper layer) and 0.21 mm
 for the touch ribbon (two), the standard builds for ribbons with these tips,
-and a 1.0 mm inside radius, the strictest limit display makers publish for
-theirs. The [case](../../mech/) build checks
-both folds.
+and a 1.0 mm inside radius, the strictest limit found in display makers'
+specifications (Kyocera 1.0 mm, Sharp 0.7 mm). The [case](../../mech/) build
+checks both folds.
 
 ## Open items
 
