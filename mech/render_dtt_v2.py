@@ -14,10 +14,11 @@ BUILD = os.path.join(HERE, 'build')
 IMAGES = os.path.join(HERE, 'images')
 COL = json.load(open(os.path.join(BUILD, 'colours.json')))
 
-CASE = ['front', 'sticker', 'sticker_mark', 'tof_window', 'tof_tape', 'screen_tape', 'rear', 'slider']
+CASE = ['front', 'sticker', 'sticker_mark', 'btn_sticker', 'btn_sticker_mark', 'tof_window', 'tof_tape', 'screen_tape', 'rear', 'slider']
 INSIDE = ['pcb', 'models', 'glass', 'active', 'fpc', 'battery', 'screws']
 UP_Y = [0, 1, 0]
 # the ToF window and its adhesive in light colours for the close-ups (dark glass in the others)
+GREY = [0.55, 0.56, 0.58]          # the black shell in grey where black hides its shape
 SEAL = {'tof_window': [0.45, 0.82, 0.95], 'tof_tape': [0.92, 0.30, 0.62], 'screen_tape': [0.92, 0.30, 0.62]}
 
 
@@ -49,7 +50,7 @@ def main():
         scene('DTT-v2-Side-PH6.png', CASE + INSIDE, rear34_l),
         scene('DTT-v2-Side-Cups.png', CASE + ['glass', 'active', 'cups'], {'dir': [-1.0, -0.35, -0.45], 'up': UP_Y}),
         scene('DTT-v2-Exploded.png', CASE + INSIDE, {'dir': [-1.0, -0.45, -0.75], 'up': UP_Y}, (1400, 1200),
-              offsets={'front': (0, 0, 26), 'sticker': (0, 0, 32), 'sticker_mark': (0, 0, 32), 'tof_window': (0, 0, 20), 'tof_tape': (0, 0, 22), 'screen_tape': (0, 0, 19.5), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
+              offsets={'front': (0, 0, 26), 'sticker': (0, 0, 32), 'sticker_mark': (0, 0, 32), 'btn_sticker': (0, 0, 32), 'btn_sticker_mark': (0, 0, 32), 'tof_window': (0, 0, 20), 'tof_tape': (0, 0, 22), 'screen_tape': (0, 0, 19.5), 'glass': (0, 0, 13), 'active': (0, 0, 13), 'fpc': (0, 0, 13),
                        'battery': (0, 0, -10), 'rear': (0, 0, -26), 'screws': (0, 0, -40), 'slider': (7, 0, 0)}),
         scene('DTT-v2-Switch-Side.png', CASE + INSIDE,
               {'dir': [-1.0, -0.3, -0.4], 'up': UP_Y, 'center': [21, 16, -4], 'zoom': 3.2}, (1000, 800)),
@@ -75,6 +76,17 @@ def main():
               prefix='secx_', colors=SEAL),
         scene('Detail-Sticker.png', CASE + ['glass', 'active'],
               {'dir': [0.25, 0.4, -1.0], 'up': UP_Y, 'center': [-11, 59.5, 3.5], 'zoom': 2.6}, (1000, 800)),
+        scene('Detail-Buttons.png', CASE + ['glass', 'active'],
+              {'dir': [-0.15, 0.35, -1.0], 'up': UP_Y, 'center': [0, 1.5, 3.5], 'zoom': 2.2}, (1200, 700)),
+        scene('Detail-Buttons-Inside.png', ['front'],
+              {'dir': [0.15, 0.2, 1.0], 'up': UP_Y, 'center': [0, 1.0, 2.5], 'zoom': 3.0}, (1200, 700),
+              colors={'front': GREY}),
+        scene('Section-Button.png', CASE + INSIDE,
+              {'dir': [-1.0, 0.0, 0.0], 'up': [0, 0, 1], 'center': [8.8, 1.8, 1.2], 'zoom': 4.2}, (1400, 700),
+              prefix='secb_', colors={'front': GREY}),
+        scene('Section-Button-Across.png', CASE + INSIDE,
+              {'dir': [0.0, 1.0, 0.0], 'up': [0, 0, 1], 'center': [0, 0, 1.2], 'zoom': 2.0}, (1400, 600),
+              prefix='secq_', colors={'front': GREY}),
         scene('Detail-Charge-LED.png', CASE + INSIDE,
               {'dir': [-1.0, -0.15, -0.2], 'up': UP_Y, 'center': [21, 36.25, -2], 'zoom': 4.0}, (1000, 800)),
         scene('Detail-Boot-Pin.png', CASE + INSIDE,
