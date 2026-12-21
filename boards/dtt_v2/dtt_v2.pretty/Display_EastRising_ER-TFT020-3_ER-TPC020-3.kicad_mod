@@ -4,12 +4,12 @@
 	(generator_version "10.99")
 	(footprint "Display_EastRising_ER-TFT020-3_ER-TPC020-3"
 		(layer "F.Cu")
-		(descr "EastRising ER-TFT020-3 2.0 in 240x320 IPS display with ER-TPC020-3 capacitive touch panel (ST7789, CST816D), outline only: cover lens 35.0 x 49.0, LCD module 34.6 x 47.8, active area 30.6 x 40.8 (the origin is its centre), 3.62 thick. The 14-pin and 6-pin 0.5 mm ribbons fold round the bottom edge and run up the back of the LCD. https://www.buydisplay.com/download/manual/ER-TFT020-3_Datasheet.pdf")
+		(descr "EastRising ER-TFT020-3 2.0 in 240x320 IPS display with ER-TPC020-3 capacitive touch panel (ST7789, CST816D), outline only: cover lens 35.0 x 49.0, LCD module 34.6 x 47.8, active area 30.6 x 40.8 (the origin is its centre), 3.62 thick. The 14-pin and 6-pin 0.5 mm ribbons fold round the bottom edge and run under the LCD to their connectors. https://www.buydisplay.com/download/manual/ER-TFT020-3_Datasheet.pdf")
 		(tags "display LCD TFT IPS capacitive touch EastRising ER-TFT020-3 ER-TPC020-3")
 		(property "Reference" "REF**"
 			(at 0 -23.6 0)
 			(layer "F.Fab")
-			(uuid "a0b87e0d-115f-4160-81f2-ce85eaf36232")
+			(uuid "187ed933-53de-427c-ae4e-de8a06b77a40")
 			(effects
 				(font
 					(size 1 1)
@@ -20,7 +20,7 @@
 		(property "Value" "Display_EastRising_ER-TFT020-3_ER-TPC020-3"
 			(at 0 27.8 0)
 			(layer "F.Fab")
-			(uuid "95b83a07-8658-42b8-a9e2-621f4e0d04f4")
+			(uuid "f50ada18-43d7-4e79-b51e-5059ddf70ca3")
 			(effects
 				(font
 					(size 1 1)
@@ -32,7 +32,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e469818b-aaed-44c0-868a-63e5367b3dff")
+			(uuid "05884d36-dc02-41f3-8a23-17bf4348bb4d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -43,7 +43,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "3286c176-c38c-4f6a-b564-4346caa0553a")
+			(uuid "19edb3ed-cc82-414b-b4c8-a735a0f84d0a")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -53,34 +53,34 @@
 		(attr exclude_from_pos_files allow_missing_courtyard)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start -11.49 -1.175)
-			(end -7.97 -1.175)
+			(start -11.49 0.225)
+			(end -7.97 0.225)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "ece0690b-4166-4772-904a-897323fa0a1d")
+			(uuid "31b6b6cc-a439-4611-b670-6d73c282f9fb")
 		)
 		(fp_line
 			(start -11.49 25.6)
-			(end -11.49 -1.175)
+			(end -11.49 0.225)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "70d9ad63-64c5-4c87-aa38-02a628e08525")
+			(uuid "9f5ea816-cd90-495a-a3a6-6ea6b20cb470")
 		)
 		(fp_line
-			(start -7.97 -1.175)
+			(start -7.97 0.225)
 			(end -7.97 25.6)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "8387ea5d-c673-425b-8cc0-bf1620551b00")
+			(uuid "19475ee6-9aad-41c0-a41b-b260d092b7f2")
 		)
 		(fp_line
 			(start -7.97 25.6)
@@ -90,37 +90,37 @@
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "3430e31a-a004-402d-8e31-c82e964b7393")
+			(uuid "2067c234-70a4-404c-bff9-be00ebdbb758")
 		)
 		(fp_line
-			(start -3.77 -8.175)
-			(end 3.77 -8.175)
+			(start -3.77 -6.675)
+			(end 3.77 -6.675)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "87cbdc9f-71d4-4a6e-900e-0b176be30afa")
+			(uuid "1b6c2591-5211-463f-9a89-9b20586beef9")
 		)
 		(fp_line
 			(start -3.77 25.6)
-			(end -3.77 -8.175)
+			(end -3.77 -6.675)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "4f19a711-e146-4131-a240-893d52559344")
+			(uuid "a4d08633-730a-425e-b397-9f65f9f58f06")
 		)
 		(fp_line
-			(start 3.77 -8.175)
+			(start 3.77 -6.675)
 			(end 3.77 25.6)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "c927b226-3b78-4da2-83b2-535255caaaab")
+			(uuid "6bbd3176-b558-468b-ac8e-29a7cc173d4a")
 		)
 		(fp_line
 			(start 3.77 25.6)
@@ -130,7 +130,7 @@
 				(type solid)
 			)
 			(layer "Cmts.User")
-			(uuid "33ad9601-b342-423e-8706-2ae420dcdc15")
+			(uuid "7a1c38a6-e427-4ccf-9595-42bfcfb19425")
 		)
 		(fp_line
 			(start -17.5 -22.4)
@@ -140,7 +140,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "366e4e00-6ff3-4b58-b673-e9ec8bc9cd47")
+			(uuid "eab247ba-707c-4785-a9e4-7c00084d55bd")
 		)
 		(fp_line
 			(start -17.5 26.6)
@@ -150,7 +150,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "765473fd-6221-41e1-8cb8-c47008a10055")
+			(uuid "e6cfbf83-c7b0-4cfd-a917-bc94f0f7b501")
 		)
 		(fp_line
 			(start -17.3 -22.2)
@@ -160,7 +160,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "349207a7-1619-4581-915e-b244b6d3f47b")
+			(uuid "b13c4cec-a5c0-49ea-b2c9-5f05305dfaa3")
 		)
 		(fp_line
 			(start -17.3 25.6)
@@ -170,7 +170,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "ec022c65-c769-4c21-8d8b-7f95b86fc2a9")
+			(uuid "d7baae1a-8022-4f48-accb-d8102d5efda7")
 		)
 		(fp_line
 			(start -15.3 -20.4)
@@ -180,7 +180,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "64bf16ba-df58-4c8d-abea-052fc4ea56e1")
+			(uuid "af7957e5-200e-4133-a7e0-cdbbca7c9048")
 		)
 		(fp_line
 			(start -15.3 20.4)
@@ -190,7 +190,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "b2edc4ce-7222-4468-a0b5-703267f8ce92")
+			(uuid "0847ea51-d3b4-407a-aa0e-6a5bc7dd784f")
 		)
 		(fp_line
 			(start 15.3 -20.4)
@@ -200,7 +200,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "0378a44a-a15f-4330-8d63-eceef3506b1a")
+			(uuid "8979f5dc-aed6-4462-8e4f-324725653deb")
 		)
 		(fp_line
 			(start 15.3 20.4)
@@ -210,7 +210,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "ba4245cd-694c-4c3c-adb4-3e5d8399f45e")
+			(uuid "bc8f621d-2dd7-4a8e-884c-762e330085d5")
 		)
 		(fp_line
 			(start 17.3 -22.2)
@@ -220,7 +220,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "318aba42-7c78-44d7-ad62-7185d784b4f6")
+			(uuid "34b064fb-a8f1-4e0c-9458-5b3454378141")
 		)
 		(fp_line
 			(start 17.3 25.6)
@@ -230,7 +230,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "4dfc8266-2a87-45ad-abef-15f8c3ede8b4")
+			(uuid "8d55cf29-e9a7-4ea4-a646-b52340efdbc4")
 		)
 		(fp_line
 			(start 17.5 -22.4)
@@ -240,7 +240,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "c9fe07df-75da-4ec6-b448-f0f27f6000a8")
+			(uuid "bcd6fbc2-fc6e-4f14-b235-912de73ec118")
 		)
 		(fp_line
 			(start 17.5 26.6)
@@ -250,12 +250,12 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "d0b93964-9abe-478f-bc10-8f2cd8f6bcab")
+			(uuid "a3e0f73a-53d4-4ffd-becc-defa1cf6acae")
 		)
 		(fp_text user "touch"
 			(at -9.73 22.6 0)
 			(layer "Cmts.User")
-			(uuid "508d04b6-b913-4bf0-a873-de27c415b5cb")
+			(uuid "cd75f6f7-e2e6-450d-a44a-e614e004e63c")
 			(effects
 				(font
 					(size 0.6 0.6)
@@ -266,7 +266,7 @@
 		(fp_text user "display ribbon, 14 x 0.5"
 			(at 0 22.6 0)
 			(layer "Cmts.User")
-			(uuid "596367eb-a314-491f-841b-791e24cbc7f0")
+			(uuid "ee14ea5a-9986-46a4-bc33-213e33fbf449")
 			(effects
 				(font
 					(size 0.6 0.6)
@@ -277,7 +277,7 @@
 		(fp_text user "${REFERENCE}"
 			(at 0 0 0)
 			(layer "F.Fab")
-			(uuid "3a425b37-9c60-4c28-8428-5ed97ba96fdc")
+			(uuid "55be968b-2b95-4ac6-b887-4d226a310273")
 			(effects
 				(font
 					(size 1 1)

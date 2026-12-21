@@ -44,16 +44,21 @@ PARAMS = {
     # screen: EastRising ER-TFT020-3 (2.0 in 240x320 IPS, ST7789) with the ER-TPC020-3 capacitive touch panel
     # (CST816D). Sizes from ER-TFT020-3_Datasheet.pdf, drawing 3.2 (https://www.buydisplay.com/download/manual/).
     # The panel itself is DS1's 3D model on the board, ribbons folded as fitted, loaded by panel().
+    # Not in the datasheet and assumed, on the thick side: the ribbons' thickness, the touch controller on its
+    # ribbon (0.75 tall over a 0.20 stiffener) and the backlight's solder joint on the display ribbon (0.40).
     'GlassW': (35.0, 'datasheet: cover lens 35.00 +/- 0.05'), 'GlassL': (49.0, 'datasheet: cover lens 49.00 +/- 0.05'),
     'GlassT': (3.62, 'datasheet: 3.62 +/- 0.2 overall: LCD 2.05, bond 0.17, touch sensor 0.30, cover lens 1.10'),
     'Lcd': ((34.6, 47.8, 2.05, 1.0), 'datasheet: LCD module width, length and thickness, and its bottom edge above '
             'the lens bottom edge; it is 0.2 inside the lens at the sides and the top'),
     'GlassY0': (6.8, 'design: lens bottom edge, which puts the active area where the bezel opening is'),
-    'GlassFoam': (1.25, 'design: board to the LCD back, filled by soft foam pads beside the ribbons; clears J3 and J5 '
-                  '(1.0 high) and lets the ribbons run under the LCD into them'),
+    'GlassFoam': (1.5, 'design: board to the LCD back, held by foam pads beside the ribbons. It clears J3 and J5 '
+                  '(1.0 high) and the touch controller by 0.3 or more under the thickest panel (GlassTol), and '
+                  'gives each ribbon room to fold at RibbonFold or more'),
+    'GlassTol': (0.2, 'datasheet: tolerance on the panel\'s overall thickness'),
     'FoamPads': (((9.8, 10.0, 16.8, 52.0), (-16.8, 46.5, 9.0, 53.5), (-16.8, 24.0, -14.0, 45.0)),
                  'design: soft foam pads between the board and the LCD back, x0, y0, x1, y1: beside the ribbons, J3, '
-                 'J5 and C16. 1.5 mm foam, pressed to GlassFoam; they take the touch force into the board'),
+                 'J5 and C16. 2.0 mm soft foam with adhesive on both faces, pressed to GlassFoam: they hold the panel on '
+                 'the board, so the ribbons never carry it, and take the touch force into the board'),
     'ActiveW': (30.6, 'datasheet: 240 x 0.1275 mm'), 'ActiveL': (40.8, 'datasheet: 320 x 0.1275 mm'),
     'ActiveBottom': (6.2, 'datasheet: active area to the lens edge at the ribbon end (2.0 at the top, 2.2 at the '
                      'sides)'),
@@ -61,9 +66,17 @@ PARAMS = {
     'Ribbons': (((7.5, 36.75, 14), (3.5, 31.0, 6)), 'datasheet: display ribbon width, length from the LCD edge and '
                 'ways; touch ribbon width, length from the lens edge and ways. 0.5 mm pitch, both +/- 0.5 long, '
                 '0.3 thick at the stiffened tips'),
+    'RibbonT': ((0.15, 0.20), 'assumed: thickness of the display and the touch ribbon where they fold. Display '
+                'ribbons of this kind measure 0.10 to 0.15 (one copper layer); one that carries a chip may have '
+                'two layers, 0.2 at most'),
+    'RibbonFold': (1.0, 'rule: smallest inside radius of a ribbon fold. The strictest figure display makers '
+                   'publish for their ribbons (Kyocera over 1.0, Sharp over 0.6 and 0.7); 6 times RibbonT or more'),
+    'RibbonTol': ((0.5, 0.35), 'datasheet: ribbon length tolerance; estimate: where the panel and connector '
+                  'sit along the board'),
     # J3 (display, 14 ways) and J5 (touch, 6 ways): Hirose FH34SRJ-nS-0.5SH(50) on the board front under the LCD,
-    # mouths toward the bottom end. Each ribbon folds round the LCD's bottom edge and runs up its back into one.
-    'J3XY': ((0.0, 40.6), 'board: J3 body centre'), 'J5XY': ((-9.73, 33.6), 'board: J5 body centre'),
+    # mouths toward the bottom end. Each ribbon folds round the LCD's bottom edge and runs under it into one. They
+    # sit where each ribbon has length to spare for a fold of RibbonFold that starts 0.5 from the panel.
+    'J3XY': ((0.0, 39.1), 'board: J3 body centre'), 'J5XY': ((-9.73, 32.2), 'board: J5 body centre'),
     'FpcConn': ((2.5, 3.8, 1.0, 2.875), 'Hirose FH34SRJ drawing: body length over 0.5 x (ways - 1), depth, height; '
                 'how far the ribbon goes in from the mouth (estimated from the contact position)'),
     # ToF
@@ -98,7 +111,7 @@ PARAMS = {
     'CaseY0': (-4.0, 'design: bottom end face, 0.25 past the board plus the wall'),
     'CaseY1': (66.0, 'design: top end face, 0.25 past the board plus the wall'),
     'CaseR': (4.0, 'design: plan corners, board R3 + 1'),
-    'TopZ': (6.07, 'design: bezel top: GlassFoam, the panel (GlassT), 0.1 for the adhesive frame and PlateT'),
+    'TopZ': (6.32, 'design: bezel top: GlassFoam, the panel (GlassT), 0.1 for the adhesive frame and PlateT'),
     'PlateT': (1.1, 'design: bezel plate; leaves 0.8 under the sticker recess and over the ToF window seat, the SLA '
                'minimum wall'),
     'TopFillet': (1.2, 'design: same round as the rev 4 enclosed case'),
@@ -162,7 +175,7 @@ PARAMS = {
     'BtnSlot': (0.5, 'design: slot round each paddle, through the plate; it ends in a 0.25 round each side of the neck '
                 'at Y 6.55, under the hinge line'),
     'BtnPadZ': ((0.125, 2.4), 'design: pad top this far proud of the sticker recess floor, so the film lies on it '
-                'where its adhesive is cut away; pad underside, 0.4 over the switch (the pad is a 3.5 thick block '
+                'where its adhesive is cut away; pad underside, 0.4 over the switch (the pad is a 3.75 thick block '
                 'under this panel\'s taller bezel, stiff against the neck)'),
     'BtnGap': (0.1, 'design: preload gap from the striker to the plunger at rest'),
     'BtnStriker': (1.2, 'design: striker nub dia, centred on the plunger (1.8)'),
@@ -1528,7 +1541,7 @@ def main():
 
     for label, s in [('front shell', front), ('rear cover', rear), ('switch cover', slider)]:
         check(label, s)
-    print('CHECK case %.1f x %.1f x %.1f mm' % (2 * P['CaseX'], P['CaseY1'] - P['CaseY0'], P['TopZ'] - P['RearZ']))
+    print('CHECK case %.1f x %.1f x %.2f mm' % (2 * P['CaseX'], P['CaseY1'] - P['CaseY0'], P['TopZ'] - P['RearZ']))
     pcb_all = pcb.fuse([models] + list(proxies.values()))
     lens, lcd = screen['lens'].BoundBox, screen['lcd'].BoundBox
     ab = active.BoundBox
@@ -1559,7 +1572,7 @@ def main():
                                                                          bat.distToShape(pcb_all)[0]))
     print('CHECK front shell vs rear cover: overlap %.3f mm3' % overlap(front, rear))
     print('CHECK roofs to the board parts above them: %.2f mm' % Part.makeCompound(chambers()).distToShape(pcb_all)[0])
-    cones = Part.makeCompound(tof_cones())
+    cones = Part.makeCompound(tof_cones(height=P['TopZ'] - P['TofBody'][2] + 0.5))    # to past the bezel face
     print('CHECK ToF field (%.0f deg half-angle) vs front shell %.3f, glass %.3f mm3' % (
         P['TofCone'], overlap(cones, front), overlap(cones, g)))
     print('CHECK ToF cover: %.1f x %.1f x %.1f, %.2f above the sensor, overlap front shell %.3f, board and parts %.3f, '
@@ -1635,12 +1648,40 @@ def main():
                 if b.XMin < r.BoundBox.Center.x < b.XMax and b.YMin < r.BoundBox.YMax < b.YMax]
         tips.append(max(ends) - b.YMin if ends else -1.0)
     print('CHECK ribbons: %.3f mm3 in the board and its other parts, %.2f off them; %.3f mm3 in the connector bodies, '
-          'tips %.2f into J3 and %.2f into J5 (%.2f to the stop); %.3f mm3 in the panel; folds out to Y %.2f, %.2f '
+          'tips %.3f into J3 and %.3f into J5 (%.3f to the stop); %.3f mm3 in the panel; folds out to Y %.2f, %.2f '
           'below the lens edge and %.2f from the lower bosses' % (
               overlap(fpc, rest), fpc.distToShape(rest)[0], overlap(fpc, Part.makeCompound(conns)), tips[0], tips[1],
               reach, overlap(fpc, g), fpc.BoundBox.YMin, P['GlassY0'] - fpc.BoundBox.YMin,
               fpc.distToShape(Part.makeCompound([cyl(P['BossD'], hx, hy, 0, P['TopZ'] - P['PlateT'])
                                                  for hx, hy in P['Holes'] if hy < 10]))[0]))
+    # the folds, measured on the model: each ribbon's part beyond the panel is a straight lead-in, a half circle and
+    # the start of its run back under the LCD
+    long_ones = sorted([b for b in screen['bodies'] if b.BoundBox.YLength > 20 and b.BoundBox.XLength < 20],
+                       key=lambda b: -b.BoundBox.XLength)
+    folds = []
+    for ribbon, edge, t in zip(long_ones, (lcd.YMin, screen['film'].BoundBox.YMin), P['RibbonT']):
+        out = ribbon.common(box(-FAR, FAR, -FAR, edge, -FAR, FAR)).BoundBox
+        r = (out.ZLength - t) / 2
+        lead = edge - (out.YMin + r + t / 2)
+        tight = (out.ZMax - lcd.ZMin + 0.05) / 2
+        folds.append((r - t / 2, (r - t / 2) / t, t, lead, 2 * lead + math.pi * (r - tight)))
+    print('CHECK ribbon folds (DS1\'s model): display %.2f inside radius, %.1f x its assumed %.2f thickness, starting '
+          '%.2f from the LCD\'s edge; touch %.2f, %.1f x %.2f, starting %.2f from the sensor film\'s edge (rule: %.1f '
+          'or more). Length to spare before a fold is as tight as the panel allows: %.2f and %.2f, against %.2f of '
+          'tolerance' % (folds[0][:4] + folds[1][:4] + (P['RibbonFold'], folds[0][4], folds[1][4], sum(P['RibbonTol']))))
+    if len(long_ones) != 2 or min(f[0] for f in folds) < P['RibbonFold'] or min(f[4] for f in folds) < sum(P['RibbonTol']):
+        raise ValueError('ribbon folds: tighter than RibbonFold, or less length to spare than RibbonTol')
+    # what stands between the board and the LCD's back: the connectors, and the stacks on the ribbons (the touch
+    # controller with its stiffener, the backlight's solder joint), each measured through the ribbon it sits on
+    zmid = (lcd.ZMin + lcd.ZMax) / 2
+    stacks = [fpc.common(box(b.XMin + 0.01, b.XMax - 0.01, b.YMin + 0.01, b.YMax - 0.01, -FAR, zmid)).BoundBox.ZLength
+              for b in [s.BoundBox for s in fpc.Solids] if b.YLength < 20 and b.YMin > lcd.YMin]
+    conn_h, stack, worst = max(c.BoundBox.ZMax for c in conns), max(stacks), lcd.ZMin - P['GlassTol']
+    print('CHECK under the LCD: %.2f from the board to its back, %.2f under the thickest panel (+%.1f); J3 and J5 stand '
+          '%.2f and the tallest stack on the ribbons %.2f (the touch controller, sizes assumed), which leaves %.2f and '
+          '%.2f at the worst' % (lcd.ZMin, worst, P['GlassTol'], conn_h, stack, worst - conn_h, worst - stack))
+    if min(worst - conn_h, worst - stack) < 0.1:
+        raise ValueError('under the LCD: less than 0.1 left under the thickest panel')
     hx, hy, plunger, _ = pin_geom()
     clip = cyl(1.0, hx, hy, P['RearZ'] - 5, plunger + 0.3)
     others = pcb.fuse([models] + [v for k, v in proxies.items() if not k.startswith('SW2')])
@@ -1680,7 +1721,7 @@ def main():
     add('Screen', 'Lcd', 'LCD module (ER-TFT020-3)', screen['lcd'], LCD)
     add('Screen', 'Active', 'Active area', active, SCREEN)
     add('Screen', 'Ribbons', 'Display and touch ribbons, folded into J3 and J5', fpc, (0.85, 0.6, 0.2))
-    add('Screen', 'FoamPads', 'Foam pads under the LCD, 1.5 mm pressed to %.2f' % P['GlassFoam'], foam, FOAM)
+    add('Screen', 'FoamPads', 'Foam pads under the LCD, 2.0 mm pressed to %.2f' % P['GlassFoam'], foam, FOAM)
     add('Battery', 'Battery', 'LiPo %dx%dx%d' % (P['BatT'], P['BatW'], P['BatL']), bat, BATTERY)
     add('Case', 'FrontShell', 'Front shell - print black', front, BLACK)
     add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base, (0.09, 0.09, 0.10))

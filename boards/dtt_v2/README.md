@@ -8,8 +8,8 @@ case's #4 screws. Every part the fab places has an MPN and an LCSC number;
 the screen, DS1, is bought separately and fitted by hand. The
 [case](../../mech/) is built around it.
 
-The screen's two ribbons fold round the LCD's bottom edge and run up its back
-into J3 (display) and J5 (touch) on the front of the board, under the LCD.
+The screen's two ribbons fold round the LCD's bottom edge and run under it
+into J3 (display) and J5 (touch) on the front of the board.
 That leaves the bottom edge free for the ToF, centred, with a button on each
 side.
 
@@ -159,19 +159,30 @@ on +3V3 at J3. LED- returns through R12 (10 R) and Q2 to ground, and GPIO21
 (`LCD_BL`) switches Q2 for PWM dimming. That drives the LEDs at about 30 to
 40 mA.
 
-J3 is on the board's centre line, 42.6 mm above its bottom edge; J5 is
-9.73 mm left of centre, seen from the front, and 35.6 mm above the bottom
-edge. Both mouths face the bottom edge. Those places give each ribbon 0.5 mm of
-slack in its fold.
+J3 is on the board's centre line, 41.1 mm above its bottom edge; J5 is
+9.73 mm left of centre, seen from the front, and 34.2 mm above the bottom
+edge. Both mouths face the bottom edge. Those places leave each ribbon about
+2 mm longer than the tightest fold round the panel needs, so a fold can start
+0.5 mm clear of the panel and keep an inside radius of 1.0 mm or more. The
+ribbons' +/- 0.5 mm and the placement of the panel and connectors use up to
+0.85 mm of that. The LCD's back is 1.5 mm above the board: 0.3 mm over the
+connectors under the thickest panel the datasheet allows.
+
+The datasheet gives neither the ribbons' thickness nor a bend radius. The
+folds assume 0.15 mm for the display ribbon and 0.20 mm for the touch ribbon,
+the thick end for display ribbons, and a 1.0 mm inside radius, the strictest
+limit display makers publish for theirs. The [case](../../mech/) build checks
+both folds.
 
 ## Open items
 
 - Firmware support for the front buttons (GPIO1, GPIO2, active low).
 
-- Check on a panel sample: both ribbons reach their connectors with the fold
-  as modelled (each is +/- 0.5 mm long against 0.5 mm of slack), and the touch
-  controller on its ribbon is no taller than the 1.2 mm between the LCD and
-  the board (0.9 mm assumed).
+- Check on a panel sample, and ask EastRising: the ribbons' thickness where
+  they fold (0.15 and 0.20 mm assumed), the smallest bend radius (1.0 mm
+  assumed), the height of the touch controller on its ribbon with its
+  stiffener (1.15 mm assumed, 1.3 mm free under the thickest panel), and
+  which side of each ribbon pin 1 is on.
 - The display ribbon has 3.0 mm of bare contacts where Hirose's own ribbon has
   1.5 mm. J3 takes 2.9 mm of it, but if any shows, insulate the LCD's metal
   back over J3.
