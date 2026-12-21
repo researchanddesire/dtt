@@ -79,8 +79,8 @@
     "TP3"
   ],
   "source_sha256": {
-    "boards/dtt_v2/dtt_v2.kicad_pcb": "13a226efab583ccbdd554878508aef9a59775154e21fa0cfc8092bd29d3b8de5",
-    "boards/dtt_v2/dtt_v2.kicad_pro": "7c7b8e99b32e67c5fff4060c92a2c31a58ca08af732d6ed4a2acde4d2a8bd52d",
+    "boards/dtt_v2/dtt_v2.kicad_pcb": "2a682b6cf4e8ff9849d1e382db0f2309dd622b5c8bc7818b9aaa0f1b717e0f80",
+    "boards/dtt_v2/dtt_v2.kicad_pro": "08207f656a8d610b5d7c47ebff96ade9788f1b9fdbabf490329bf38ea83a13bb",
     "boards/dtt_v2/dtt_v2.kicad_sch": "21322fa870eaaa2591aa210ca2047d68064e605bb4cf592323422c13afa23741",
     "boards/dtt_v2/dtt_v2.kicad_sym": "1c78e80f5a19b0025cdf4c8795e64ad8a7031a542d73dedbe4ccbf71512c502d",
     "boards/dtt_v2/dtt_v2.pretty/Buzzer_Murata_PKMCS0909E.kicad_mod": "8ee7f044c805a9ed66205745bcfc32aac033994ca1ad86dc7390208a888c35c7",
@@ -108,28 +108,28 @@
     "boards/dtt_v2/dtt_v2.pretty/USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod": "543a37cea4fe6b110cb6888f39a27f6318a531c6d33fa3e95609af5491fbc1d7",
     "boards/dtt_v2/export_production.py": "b92efb79a9539963aa8337b7d701d4f386b862afc1455872c3ed0b038ede6da1",
     "boards/dtt_v2/fp-lib-table": "76f5039b273bf895da03098daefe46a17fe60193876f8236827d3c45afbeefe4",
-    "boards/dtt_v2/mcu.kicad_sch": "b2ae0a38c7b0013508b9c8652423b65c5e32ca142b73ad96c19b125df294f453",
+    "boards/dtt_v2/mcu.kicad_sch": "51e77a0a25b7931ce094626d41c759a3947653b6fae317c704a63bfab7b0dddd",
     "boards/dtt_v2/port.kicad_sch": "bc0946612eae9aa86e096c8dba735bc940781547fd928d061739bc320ffc8d2b",
     "boards/dtt_v2/power.kicad_sch": "cceedd0ba22c9c65bf1204e047a1c8bee705d154720315225ad54af28687f648",
     "boards/dtt_v2/sym-lib-table": "bdd8502632b6ddb6bfc816fd096c7bd81a3070b44ca3e15f1fe2495c24531468",
     "boards/dtt_v2/ui.kicad_sch": "47c239b858815dd1fc6d7c649a22c207dbe9cff07e219163813cc3ad2c1382c9"
   },
   "output_sha256": {
-    "DTT-v2-gerber.zip": "538b2f3cef3546a34343921f2b0f2fe626bebbc22d7965bf3606f3e53cc2e00e",
-    "gerbers/dtt_v2-B_Cu.gbl": "9f8a2f087ae3f766438db5564e4f2023c46ae0c319fab51cf8b3f83283d50afb",
-    "gerbers/dtt_v2-B_Mask.gbs": "a61fb5c5bc4be6ddd027df218654d05a442c7a18bdb2315f1165dc0987cc4799",
-    "gerbers/dtt_v2-B_Paste.gbp": "38287235b7fc812078b2fa678015fc569109c8414218d29891b0d840d55d8177",
-    "gerbers/dtt_v2-B_Silkscreen.gbo": "6865d138a06150c91c035f2d2524748e5c2119717662e2715d3283073167c486",
-    "gerbers/dtt_v2-Edge_Cuts.gm1": "d05c95e3261e10bb09562f6ec4f284947171b1e85e4ef425c960f2bddd0f7963",
-    "gerbers/dtt_v2-F_Cu.gtl": "4d13ab8684e899feaa40306b0e1ef71bfdd45fca6daf23c840e39ad3edb88a25",
-    "gerbers/dtt_v2-F_Mask.gts": "a1e4a8dea78db331ae5a1f4b55859d9f1c4184efd89dcb202ef27e90ad0180e1",
-    "gerbers/dtt_v2-F_Paste.gtp": "04afc70b825d7aa8d0e1e855a12cdd059749e333b2d6b101a75d74853d5efcb6",
-    "gerbers/dtt_v2-F_Silkscreen.gto": "78796cea813b5f513951f725693941df38238006d8aa63e32ea0ffed64998f81",
-    "gerbers/dtt_v2-job.gbrjob": "89a5abbb0d8d9140caa68fab5e17181f9f3126c6938e04cac21dc8d8f55d55f1",
-    "gerbers/dtt_v2.drl": "a02c92c349c2e60d9864699682a48d063004e212d997dff61dad035a50fc9a57",
+    "DTT-v2-gerber.zip": "33f320f08701c5878d1e1c65a8a7c0e7f55a6beff08cacf9e774ececdbe9e5c6",
+    "gerbers/dtt_v2-B_Cu.gbl": "509ace052f5adec3c4deee098757fada9405accaf9b3b08ba757384b67fde65b",
+    "gerbers/dtt_v2-B_Mask.gbs": "38fb38259b0fe81ce2b26706435c221c29ad2579600853a301c0991701cddc17",
+    "gerbers/dtt_v2-B_Paste.gbp": "b6d4b107ff697eb381a4368c7913ef791df7cf63e1256a06cd7d8d3903bf5f62",
+    "gerbers/dtt_v2-B_Silkscreen.gbo": "4bcb3dd59f1e81b6a063cce351d7bfb8e7ea320c7f3e153e8cf192ea11982095",
+    "gerbers/dtt_v2-Edge_Cuts.gm1": "d5b591d7a0e11be634b29f672ece56f4352ffbc0ec13d1e45fb9264a5bbdf12b",
+    "gerbers/dtt_v2-F_Cu.gtl": "6f7e2a64b4af1258006e2e5c06aff3b13b8dbafed960ff8a90ccdef41a59d9fc",
+    "gerbers/dtt_v2-F_Mask.gts": "a0aee12b467af5eda20d0f9e657ed03f2470da6eeaf7c3682378b6f26f94a5d3",
+    "gerbers/dtt_v2-F_Paste.gtp": "550bd22885f48c45f62e94873873edcf2765ad4688a7f2f977248e78f4afbf0f",
+    "gerbers/dtt_v2-F_Silkscreen.gto": "3e5cf5a68893f53e1892e9283ab284da5022c1344c0c0e21a6e32f53233437a4",
+    "gerbers/dtt_v2-job.gbrjob": "6f5352cbdd08e2875ef2001e12004dd442000659ebf5ed03b3a64a252c0d4bcf",
+    "gerbers/dtt_v2.drl": "776fe9e8b1903f97e9a70c4019aa7eb460f323b744b3963f88fb79dbc74f510b",
     "jlcpcb-bom.csv": "3d47572a38baf0955b99fe9167cbe06d45421b07a54bc79ffe0d87e195b414d7",
     "jlcpcb-cpl.csv": "fb4246653bdca84490029eb2d32cfe78d6f2b082e9f7db412246aa11ba02c957",
     "pcb-bom.csv": "810e7c1fb4281e9353d4acffe6fbfb23ad11bc68bb85476d51d70c2857d5f66a",
-    "schematic.pdf": "89f833af634de4671a437dc3ec505ebeccab1b431eceafdfcded780e9c30b2c9"
+    "schematic.pdf": "35d2f483b220ffdd67ef6e7fe39f59d62c6847eb8216e4eeb9fd321c2c5a315c"
   }
 }
