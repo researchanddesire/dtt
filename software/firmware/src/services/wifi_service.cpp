@@ -60,15 +60,9 @@ void initWifi() {
             }
 
             // else, wait up to 10 seconds for wifi to connect.
-            int numChecks = 0;
-            while (numChecks < 10) {
-                // is Wifi connected?
-                if (WiFi.status() != WL_CONNECTED) {
-                    numChecks++;
-                    vTaskDelay(1000 / portTICK_PERIOD_MS);
-                    continue;
-                }
-                break;
+            for (int checks = 0;
+                 checks < 100 && WiFi.status() != WL_CONNECTED; ++checks) {
+                vTaskDelay(pdMS_TO_TICKS(100));
             }
 
             healthCheckWifi();

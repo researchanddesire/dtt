@@ -11,6 +11,7 @@
 #include "pages/failedPage.h"
 #include "pages/segmentDetails.h"
 #include "services/blePairing.h"
+#include "services/button.h"
 #include "services/display.h"
 #include "services/wifi_service.h"
 #include "state/events.hpp"
@@ -51,11 +52,15 @@ static constexpr long RESULT_TIMEOUT_MS = 30000;
 static constexpr long DETAIL_TIMEOUT_HANDS_FREE_MS = 5000;
 static constexpr long RESULT_TIMEOUT_HANDS_FREE_MS = 7000;
 
+// The checks run from boot, behind the welcome screen, and send
+// `preflight_done` themselves when they end. When they have ended already there
+// is nothing to wait for, and no page to show.
 constexpr auto preflightCheck = []() {
     if (dashboardState.preflightPending) {
+        drawTextPage(preflightPage);
         return;
     }
-    process_preflight_done();
+    process_preflight_done(false);
 };
 
 constexpr auto startTask = [](auto task, const char *taskName,
@@ -91,18 +96,13 @@ constexpr auto startTask = [](auto task, const char *taskName,
     };
 };
 
+// Puts away what belongs to the page that is being left. The picture stays:
+// the page that follows draws all of its own, so the screen goes from one to
+// the other without a dark moment in between.
 #ifdef PROVISION
 constexpr auto clear = []() {
     timeout = 0;
     showButton = false;
-
-    if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-        clearPage(true, true);
-        refreshPage(true, true);
-        clearTimeout();
-        refreshTimeout();
-        xSemaphoreGive(displayMutex);
-    }
 };
 #else
 constexpr auto clear = []() {
@@ -114,14 +114,6 @@ constexpr auto clear = []() {
         TrainingGuard guard(trainingMutex);
         trainingLifecycle.stop();
         currentSegment.reset();
-    }
-
-    if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-        clearPage(true, true);
-        refreshPage(true, true);
-        clearTimeout();
-        refreshTimeout();
-        xSemaphoreGive(displayMutex);
     }
 };
 #endif  // PROVISION
@@ -169,6 +161,8 @@ constexpr auto espRestart = []() { esp_restart(); };
 #if DTT_RAD_BLE_REQUIRES_PAIRING && !defined(PROVISION)
 constexpr auto openBluetoothPairing = []() { blePairingBegin(); };
 constexpr auto closeBluetoothPairing = []() { blePairingEnd(); };
+// The welcome screen is left for good: a press no longer waits for a second.
+constexpr auto stopDoublePress = []() { endDoublePress(); };
 constexpr auto forgetBluetoothDevices = []() { blePairingForgetAll(); };
 #endif
 
@@ -252,6 +246,9 @@ constexpr auto drawProvisionUpdateError = []() {
 #ifndef PROVISION
 
 constexpr auto next = []() { process_done(false); };
+// The state monitor sends the `done` that leaves play.preflight, so the next
+// task starts after the one that led here has ended and freed its stack.
+constexpr auto runPlayPreflight = []() { wakeStateMonitor(); };
 constexpr auto startTrainingRun = []() {
     startTrainingTasks(RUNTIME_TASK_STACK_MULTIPLIER * configMINIMAL_STACK_SIZE,
                        SENSOR_TASK_STACK_MULTIPLIER * configMINIMAL_STACK_SIZE);

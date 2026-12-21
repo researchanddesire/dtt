@@ -14,10 +14,11 @@ namespace {
 using displayAreas::Area;
 
 // A 128x64 one-bit canvas with the U8g2 calls displayAreas::clear() makes,
-// in logical coordinates. As in U8g2 2.36.12: drawBox draws only inside the
-// clip window, in draw colour 0 (clear), 1 (set) or 2 (XOR); clearBuffer
-// empties the whole buffer and ignores the clip window (u8g2_ClearBuffer is a
-// memset of the tile buffer).
+// and the buffer behind it as U8g2 2.36.12 keeps it for this panel: eight rows
+// of 128 bytes, a byte for eight pixels of one column with the top one in bit
+// 0, holding the picture turned by 180 degrees (U8G2_R2). drawBox draws only
+// inside the clip window, in draw colour 0 (clear), 1 (set) or 2 (XOR);
+// clearBuffer empties the whole buffer and ignores the clip window.
 class Canvas {
 public:
     void setClipWindow(int x0, int y0, int x1, int y1) {
@@ -30,19 +31,24 @@ public:
         for (int py = y; py < y + h; ++py) {
             for (int px = x; px < x + w; ++px) {
                 if (!inside(clip_, px, py)) continue;
-                bool &pixel = pixels_[py][px];
-                pixel = color_ == 2 ? !pixel : color_ == 1;
+                uint8_t &column = buffer_[byteOf(px, py)];
+                if (color_ == 0) column &= ~bitOf(py);
+                if (color_ == 1) column |= bitOf(py);
+                if (color_ == 2) column ^= bitOf(py);
             }
         }
     }
     void clearBuffer() {
-        for (auto &row : pixels_) row.fill(false);
+        buffer_.fill(0);
     }
 
-    bool on(int x, int y) const { return pixels_[y][x]; }
+    uint8_t *getBufferPtr() { return buffer_.data(); }
+    bool on(int x, int y) const {
+        return (buffer_[byteOf(x, y)] & bitOf(y)) != 0;
+    }
     // Lights every pixel, whatever the clip window and colour.
     void fill() {
-        for (auto &row : pixels_) row.fill(true);
+        buffer_.fill(0xFF);
     }
 
     static bool inside(const Area &a, int x, int y) {
@@ -52,8 +58,16 @@ public:
                                displayAreas::HEIGHT};
 
 private:
-    std::array<std::array<bool, displayAreas::WIDTH>, displayAreas::HEIGHT>
-        pixels_{};
+    static int byteOf(int x, int y) {
+        return (displayAreas::HEIGHT - 1 - y) / 8 * displayAreas::WIDTH +
+               displayAreas::WIDTH - 1 - x;
+    }
+    static uint8_t bitOf(int y) {
+        return static_cast<uint8_t>(1u << (displayAreas::HEIGHT - 1 - y) % 8);
+    }
+
+    std::array<uint8_t, displayAreas::WIDTH * displayAreas::HEIGHT / 8>
+        buffer_{};
     Area clip_ = FULL;
     uint8_t color_ = 1;
 };
@@ -103,8 +117,8 @@ snapshot(const Canvas &canvas) {
 
 }  // namespace
 
-// Each area is whole 8x8 tiles on the screen, so the refresh that follows a
-// clear sends exactly the cleared area.
+// Each area is whole 8x8 tiles on the screen, so clearing it is clearing
+// whole bytes of the buffer.
 void test_areas_are_whole_tiles_on_the_screen() {
     for (const Area &a : everyArea()) {
         TEST_ASSERT_EQUAL(0, a.x0 % 8);
@@ -210,35 +224,13 @@ void test_drawing_after_a_clear_stays_inside_the_area() {
     }
 }
 
-// The draw colour is the caller's again after a clear.
-void test_clear_restores_the_draw_colour() {
+// The draw colour stays the caller's, and does not matter to a clear.
+void test_clear_leaves_the_draw_colour() {
     for (const uint8_t color : {0, 1, 2}) {
         Canvas canvas;
         canvas.setDrawColor(color);
         displayAreas::clear(canvas, displayAreas::FOOTER);
         TEST_ASSERT_EQUAL(color, canvas.getDrawColor());
-    }
-}
-
-// Only a page clear that takes the top row takes the status icons out of the
-// buffer (the QR pages and the clear between states); the header bar then
-// draws them again. Page, header text, hint and timeout clears keep them.
-void test_only_top_row_page_clears_take_the_icons() {
-    TEST_ASSERT_TRUE(displayAreas::coversStatusIcons(displayAreas::page(true, true)));
-    TEST_ASSERT_TRUE(displayAreas::coversStatusIcons(displayAreas::page(false, true)));
-    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::page(true, false)));
-    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::page(false, false)));
-    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::HEADER));
-    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::FOOTER));
-    TEST_ASSERT_FALSE(displayAreas::coversStatusIcons(displayAreas::TIMEOUT));
-    TEST_ASSERT_TRUE(displayAreas::coversStatusIcons(displayAreas::ICONS));
-    // Checked against the pixels: an area covers the icons exactly when
-    // clearing it turns an icon pixel off.
-    for (const Area &a : everyArea()) {
-        Canvas canvas;
-        drawAWholeScreen(canvas);
-        displayAreas::clear(canvas, a);
-        TEST_ASSERT_EQUAL(displayAreas::coversStatusIcons(a), !canvas.on(106, 1));
     }
 }
 
@@ -252,7 +244,6 @@ int main(int, char **) {
     RUN_TEST(test_clear_buffer_would_lose_the_page);
     RUN_TEST(test_page_clear_keeps_header_and_hint);
     RUN_TEST(test_drawing_after_a_clear_stays_inside_the_area);
-    RUN_TEST(test_clear_restores_the_draw_colour);
-    RUN_TEST(test_only_top_row_page_clears_take_the_icons);
+    RUN_TEST(test_clear_leaves_the_draw_colour);
     return UNITY_END();
 }

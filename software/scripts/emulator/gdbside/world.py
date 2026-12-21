@@ -399,8 +399,11 @@ def install(out_dir, script, end_tick, stub_specs, wall_s=0, sink=None):
     # The two calls that put a drawn page on the panel end here: the world has
     # the page, and sending it byte by byte over I2C would only reach the stub
     # below (about 65 debugger stops per page).
-    returning("u8g2_SendBuffer", W.on_send_buffer)
     returning("u8g2_UpdateDisplayArea", W.on_update_area)
+    try:
+        returning("u8g2_SendBuffer", W.on_send_buffer)
+    except gdb.error:
+        pass  # firmware that sends only changed tiles has no whole-screen send
     missing = []
     try:
         Hook(addr_of("printf") + 3, W.on_printf)

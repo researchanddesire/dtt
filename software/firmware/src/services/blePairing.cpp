@@ -56,7 +56,7 @@ void drawCode(uint32_t code) {
     display.setFont(u8g2_font_helvB14_tr);
     const int codeWidth = display.getStrWidth(text);
     display.drawStr((128 - codeWidth) / 2, 46, text);
-    refreshPage();
+    flushDisplay();
     xSemaphoreGive(displayMutex);
 }
 
