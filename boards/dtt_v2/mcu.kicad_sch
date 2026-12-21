@@ -11,6 +11,312 @@
 		(comment 1 "CERN-OHL-S v2")
 	)
 	(lib_symbols
+		(symbol "Device:R_Small"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.016 1.016)
+					)
+				)
+			)
+			(property "Value" "R_Small"
+				(at 1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Resistor, small symbol"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "R resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_Small_0_1"
+				(rectangle
+					(start -0.762 1.778)
+					(end 0.762 -1.778)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_Small_1_1"
+				(pin passive line
+					(at 0 2.54 270)
+					(length 0.762)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -2.54 90)
+					(length 0.762)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Switch:SW_Push"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "SW"
+				(at 1.27 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "SW_Push"
+				(at 0 -1.524 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Push button switch, generic, two pins"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "switch normally-open pushbutton push-button"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SW_Push_0_1"
+				(circle
+					(center -2.032 0)
+					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 1.27) (xy 0 3.048)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 2.032 0)
+					(radius 0.508)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.54 1.27) (xy -2.54 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "SW_Push_1_1")
+			(embedded_fonts no)
+		)
 		(symbol "dtt_v2:C7"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -1780,9 +2086,17 @@
 			(embedded_fonts no)
 		)
 	)
-	(no_connect
-		(at 63.5 81.28)
-		(uuid "161c7840-1a91-45b8-a0e0-029cca32bcfb")
+	(junction
+		(at 165.1 114.3)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "0ea2460e-8a82-4fca-be2a-4a81e4508736")
+	)
+	(junction
+		(at 165.1 137.16)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4f2d9bf3-33ab-40b9-b4da-1b8e77b82af5")
 	)
 	(no_connect
 		(at 38.1 76.2)
@@ -1795,10 +2109,6 @@
 	(no_connect
 		(at 63.5 50.8)
 		(uuid "452feb0a-5480-46c5-8b4a-0b6a52e6ed07")
-	)
-	(no_connect
-		(at 63.5 83.82)
-		(uuid "638e4005-d8e0-4ca1-a251-4e27bacbf6a4")
 	)
 	(no_connect
 		(at 63.5 58.42)
@@ -1908,6 +2218,16 @@
 	)
 	(wire
 		(pts
+			(xy 144.78 137.16) (xy 149.86 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "309c0907-be7e-48c4-8e28-64a6807e2c12")
+	)
+	(wire
+		(pts
 			(xy 137.16 40.64) (xy 132.08 40.64)
 		)
 		(stroke
@@ -1958,6 +2278,16 @@
 	)
 	(wire
 		(pts
+			(xy 63.5 83.82) (xy 86.36 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "44e50fd4-6b0c-4aba-b198-e74c1e2c290d")
+	)
+	(wire
+		(pts
 			(xy 38.1 88.9) (xy 33.02 88.9)
 		)
 		(stroke
@@ -1998,6 +2328,16 @@
 	)
 	(wire
 		(pts
+			(xy 165.1 110.49) (xy 165.1 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "584aba7a-a8c6-4b0f-8213-97960d8587bb")
+	)
+	(wire
+		(pts
 			(xy 38.1 50.8) (xy 33.02 50.8)
 		)
 		(stroke
@@ -2015,6 +2355,26 @@
 			(type default)
 		)
 		(uuid "6a120d17-dd9a-467b-b4c4-de453c2b5952")
+	)
+	(wire
+		(pts
+			(xy 144.78 114.3) (xy 149.86 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "701fadfa-a650-492f-a438-6042ef81dbbd")
+	)
+	(wire
+		(pts
+			(xy 160.02 114.3) (xy 177.8 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "70b39629-b0d1-42e2-b0f4-77ffe9142972")
 	)
 	(wire
 		(pts
@@ -2075,6 +2435,26 @@
 			(type default)
 		)
 		(uuid "86c3ee15-f937-432f-a4bb-b155fc9eeb8c")
+	)
+	(wire
+		(pts
+			(xy 165.1 128.27) (xy 165.1 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "880a41d4-78ae-427b-afd1-bab8b47f7896")
+	)
+	(wire
+		(pts
+			(xy 165.1 125.73) (xy 160.02 125.73)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8844e233-9c56-4545-8027-e9490715b3de")
 	)
 	(wire
 		(pts
@@ -2158,6 +2538,16 @@
 	)
 	(wire
 		(pts
+			(xy 165.1 133.35) (xy 165.1 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a9115761-3698-40b1-829b-fd139f6eb7e7")
+	)
+	(wire
+		(pts
 			(xy 137.16 73.66) (xy 132.08 73.66)
 		)
 		(stroke
@@ -2188,6 +2578,16 @@
 	)
 	(wire
 		(pts
+			(xy 63.5 81.28) (xy 86.36 81.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c2da5a0b-1a0d-4ad3-a5f1-0da8f551d7b6")
+	)
+	(wire
+		(pts
 			(xy 63.5 45.72) (xy 68.58 45.72)
 		)
 		(stroke
@@ -2195,6 +2595,16 @@
 			(type default)
 		)
 		(uuid "c7160896-93d7-4752-b154-99cda5cda5b1")
+	)
+	(wire
+		(pts
+			(xy 165.1 105.41) (xy 165.1 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ce258b45-538b-4286-97d0-1d0e8ba1a75a")
 	)
 	(wire
 		(pts
@@ -2228,6 +2638,16 @@
 	)
 	(wire
 		(pts
+			(xy 160.02 137.16) (xy 177.8 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d588b2de-9808-4106-88ff-ce77a3fbcbff")
+	)
+	(wire
+		(pts
 			(xy 60.96 180.34) (xy 66.04 180.34)
 		)
 		(stroke
@@ -2235,6 +2655,16 @@
 			(type default)
 		)
 		(uuid "deb3f089-5e16-47e3-939b-d510c40f0c63")
+	)
+	(wire
+		(pts
+			(xy 165.1 102.87) (xy 160.02 102.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e2753d8c-4d92-4212-9836-0531380f8f2e")
 	)
 	(wire
 		(pts
@@ -2285,6 +2715,46 @@
 			(type default)
 		)
 		(uuid "ff881dc3-dbbd-4ac0-b4a3-27dbfb9a1466")
+	)
+	(label "BTN_L"
+		(at 86.36 83.82 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "442ea513-58a8-482d-8ace-ccdb0e64fdf6")
+	)
+	(label "BTN_R"
+		(at 86.36 81.28 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6315d26f-9814-4def-83ce-c32946a2aa3b")
+	)
+	(label "BTN_L"
+		(at 177.8 114.3 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "67dcba57-d099-41a2-85f0-ff7f1204d935")
+	)
+	(label "BTN_R"
+		(at 177.8 137.16 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7e64b921-2a2b-48ab-8178-ec70c4663f6f")
 	)
 	(global_label "I2C_SDA"
 		(shape passive)
@@ -2786,6 +3256,27 @@
 			)
 		)
 	)
+	(global_label "+3V3"
+		(shape passive)
+		(at 160.02 102.87 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "81d557b6-1d2f-44b9-a625-cd07cd3caaf3")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
 	(global_label "UART_RX"
 		(shape passive)
 		(at 68.58 76.2 0)
@@ -3048,6 +3539,27 @@
 			)
 		)
 	)
+	(global_label "GND"
+		(shape passive)
+		(at 144.78 137.16 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b5c4062a-a9ab-4e81-80ce-75d20dd1d3ab")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
 	(global_label "BOOT"
 		(shape passive)
 		(at 132.08 40.64 180)
@@ -3117,6 +3629,27 @@
 					(size 1.27 1.27)
 				)
 				(justify right)
+			)
+		)
+	)
+	(global_label "+3V3"
+		(shape passive)
+		(at 160.02 125.73 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "ca056515-998d-4c7a-af49-b372c49b21fd")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 	)
@@ -3381,6 +3914,27 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 144.78 114.3 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "faf94f9e-82ce-4fdf-893b-bfcca4a06067")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 	)
@@ -3728,6 +4282,269 @@
 		)
 	)
 	(symbol
+		(lib_name "Device:R_Small")
+		(lib_id "Device:R_Small")
+		(at 165.1 107.95 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4ab2d718-1d38-4ccd-af0c-34d4ed8e16b5")
+		(property "Reference" "R25"
+			(at 165.1 107.95 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 166.878 107.95 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dtt_v2:R_0402_1005Metric"
+			(at 165.1 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "Datasheet" ""
+			(at 165.1 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 165.1 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25744"
+			(at 165.1 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "MPN" "0402WGF1002TCE"
+			(at 165.1 107.95 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(pin "1"
+			(uuid "a4f3a2aa-bd52-4f1e-80b8-5c40c4690bd7")
+		)
+		(pin "2"
+			(uuid "439b6270-4a07-4129-ba45-e5a6dfdefa26")
+		)
+		(instances
+			(project "dtt_v2"
+				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/7167f5a5-6572-5b3c-bf3c-1e31bddd720c"
+					(reference "R25")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_name "Switch:SW_Push")
+		(lib_id "Switch:SW_Push")
+		(at 154.94 114.3 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "500a17ec-e2c1-4688-a75b-7dffde052060")
+		(property "Reference" "SW3"
+			(at 156.21 111.76 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "BTN_L"
+			(at 154.94 115.824 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dtt_v2:SW_SPST_TS-1088-xR020"
+			(at 154.94 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "Datasheet" ""
+			(at 154.94 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Push button switch, generic, two pins"
+			(at 154.94 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C720477"
+			(at 154.94 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "MPN" "TS-1088-AR02016"
+			(at 154.94 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(pin "1"
+			(uuid "2e16a079-8d7e-495a-aa61-4c9c1b4f1efb")
+		)
+		(pin "2"
+			(uuid "c8f375af-b928-403d-9cec-7b7974de1aa9")
+		)
+		(instances
+			(project "dtt_v2"
+				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/7167f5a5-6572-5b3c-bf3c-1e31bddd720c"
+					(reference "SW3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_name "Switch:SW_Push")
+		(lib_id "Switch:SW_Push")
+		(at 154.94 137.16 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "518b4952-7a15-4586-901e-09ad3f615e5c")
+		(property "Reference" "SW4"
+			(at 156.21 134.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "BTN_R"
+			(at 154.94 138.684 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dtt_v2:SW_SPST_TS-1088-xR020"
+			(at 154.94 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "Datasheet" ""
+			(at 154.94 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Push button switch, generic, two pins"
+			(at 154.94 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C720477"
+			(at 154.94 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "MPN" "TS-1088-AR02016"
+			(at 154.94 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(pin "1"
+			(uuid "1095e2a9-2f56-4184-960f-233bdda4766f")
+		)
+		(pin "2"
+			(uuid "11307325-8f87-44b8-a113-d7482340cdac")
+		)
+		(instances
+			(project "dtt_v2"
+				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/7167f5a5-6572-5b3c-bf3c-1e31bddd720c"
+					(reference "SW4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "dtt_v2:R11")
 		(at 50.8 180.34 0)
 		(unit 1)
@@ -3823,6 +4640,93 @@
 			(project "dtt_v2"
 				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/7167f5a5-6572-5b3c-bf3c-1e31bddd720c"
 					(reference "R11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_name "Device:R_Small")
+		(lib_id "Device:R_Small")
+		(at 165.1 130.81 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9f9563e9-4f34-4d1d-9a6b-c239f8c3a6b4")
+		(property "Reference" "R26"
+			(at 165.1 130.81 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.016 1.016)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 166.878 130.81 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "dtt_v2:R_0402_1005Metric"
+			(at 165.1 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "Datasheet" ""
+			(at 165.1 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 165.1 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25744"
+			(at 165.1 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(property "MPN" "0402WGF1002TCE"
+			(at 165.1 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace yes)
+		)
+		(pin "1"
+			(uuid "cb909dd7-9373-421b-add6-7d768938365c")
+		)
+		(pin "2"
+			(uuid "3231eb1e-c4c3-42cf-b9c5-40c7dfa573d1")
+		)
+		(instances
+			(project "dtt_v2"
+				(path "/2c45d8a9-8f72-55fc-a26b-6c4ab11909d6/7167f5a5-6572-5b3c-bf3c-1e31bddd720c"
+					(reference "R26")
 					(unit 1)
 				)
 			)

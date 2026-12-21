@@ -134,6 +134,43 @@ PARAMS = {
     'StickerT': ((0.3, 0.25, 0.15), 'design: recess depth, sticker thickness (printed PET), gap round the sticker'),
     'StickerMark': ((-16.3, 62.8, 6.0), 'design: R+D mark (parts/RD-Logo.svg, from the Lockbox) on the sticker, its '
                     'left, top and height; left edge in line with the window chamfer'),
+    # front buttons: SW3 (left, GPIO1) and SW4 (right, GPIO2) on the board front beside the ToF, each pressed by a
+    # paddle cut free in the bezel plate. Every size is for the right paddle; the left one mirrors it in X.
+    'BtnXY': ((8.8, 0.0), 'board: SW3 / SW4 plunger centres, X +/-8.8, Y 0; the switches turn the same way'),
+    'BtnBody': ((3.9, 3.0, 2.0, 1.8), 'XUNPU TS-1088-AR02016 drawing: body X x Y, board to plunger top, plunger dia'),
+    'BtnPadsX': (2.75, 'footprint: outer pad edge from the switch centre (pads 1.05 x 2.0 at +/-2.225)'),
+    'BtnTravel': (0.2, 'TS-1088 drawing: travel 0.2 +/- 0.1'),
+    'BtnForce': (1.6, 'TS-1088-AR02016: operating force 160 +/- 50 gf'),
+    'BtnHinge': (5.0, 'design: hinge line at the glass bottom edge (GlassY0); above it the glass is bonded to the bezel '
+                 'and nothing moves'),
+    'BtnPad': ((5.1, 12.5, -1.0, 2.2, 0.5), 'design: pressing pad x0, x1, y0, y1, corner radius: 7.4 x 3.2, a thumb\'s '
+               'width; inside the slot 0.15 clear of the ToF window seat (X 4.45) and 0.2 clear of the lower boss '
+               '(X 13.2); its free end as low as the button sticker\'s bond under it allows'),
+    'BtnFillet': (0.6, 'design: round where the neck meets the pad, so the slot keeps one width round it'),
+    'BtnNeck': (1.8, 'design: neck width from the pad up to the hinge, centred on the switch; sets the spring rate'),
+    'BtnSlot': (0.5, 'design: slot round each paddle, through the plate; it ends in a 0.25 round each side of the neck '
+                'at Y 4.75, under the hinge line'),
+    'BtnPadZ': ((0.125, 2.4), 'design: pad top this far proud of the sticker recess floor, so the film lies on it '
+                'where its adhesive is cut away; pad underside (pad 1.425 thick, stiff against the neck)'),
+    'BtnGap': (0.1, 'design: preload gap from the striker to the plunger at rest'),
+    'BtnStriker': (1.2, 'design: striker nub dia, centred on the plunger (1.8)'),
+    'BtnStop': ((2.85, 0.8, 0.8), 'design: hard-stop ribs beside the switch: inner face from the switch centre, width, '
+                'length in Y centred on the plunger, inside the pad\'s drafted outline. They land on bare board '
+                '(solder mask) 0.10 outside the pads and 0.35 outside the switch terminals '
+                'once the striker has moved BtnGap + BtnTravel, so a heavier press goes into the board, not the switch'),
+    'BtnResin': ((2200.0, 2.0), 'assumed: shell modulus MPa and allowed repeated strain %: SLA standard resin breaks '
+                 'at about 6% (a third of that), PC or PC/ABS for moulding yields at 5 to 6%'),
+    'BtnStickerEdge': (1.6, 'design: the button sticker\'s edge is this far from the case\'s sides and bottom end and '
+                       'from the screen opening\'s edge on the face, so its four margins match; its corners are the '
+                       'case\'s R4 less this, concentric with them. The recess is StickerT gap bigger'),
+    'BtnStickerT': ((0.3, 0.125, 0.125, 0.15), 'design: recess depth, PET film, adhesive, gap round the sticker '
+                    '(0.25 thick, as the top sticker); thinner film than the top sticker so it flexes over the paddles'),
+    'BtnStickerFree': (0.25, 'design: the adhesive is cut away over each paddle and its slot, this far past the slot, '
+                       'so the film is free over the button; the adhesive round it seals the slot'),
+    'BtnStickerNotch': ((3.6, 2.3), 'design: raised island round the ToF opening, flush with the face, half length and '
+                        'half width as a pill on the ToF, open to the bottom edge; the sticker\'s die-cut notch is '
+                        'StickerT gap round it. 0.34 outside the opening at the face'),
+    'BtnMark': ((0.4, 0.35), 'design: printed pill outline on each pad, inset from the pad edge, line width'),
     'IconDepth': (0.4, 'design: reset icon moulded into the outer face as a recess; leaves the floor under it 0.8, the '
                   'SLA minimum'),
     'IconR': (2.9, 'design: icon ring centre radius'), 'IconLine': (1.0, 'design: line width for a 0.6 nozzle'),
@@ -794,6 +831,234 @@ def tof_cones(height=4.0):
     return [Part.makeCone(r, r + height * t, height, V(tx + dx, ty, z)) for dx in (-a, a)]
 
 
+# ----------------------------------------------------------------------------- front buttons
+def mirror_x(shape):
+    """The shape mirrored in the plane X = 0, with its faces kept facing outward."""
+    return shape.mirror(V(0, 0, 0), V(1, 0, 0))
+
+
+def both_sides(shape):
+    """The right button's shape and its mirror on the left."""
+    return [shape, mirror_x(shape)]
+
+
+def rect_face(x0, y0, x1, y1, z):
+    return Part.Face(Part.makePolygon([V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z), V(x0, y0, z)]))
+
+
+def btn_levels():
+    """Z of the plate underside, the sticker recess floor and the pad top, underside, striker tip and stop rib tip."""
+    zt, plate = P['TopZ'], P['TopZ'] - P['PlateT']
+    floor = zt - P['BtnStickerT'][0]
+    proud, pad_bottom = P['BtnPadZ']
+    tip = P['BtnBody'][2] + P['BtnGap']
+    return dict(plate=plate, floor=floor, pad_top=floor + proud, pad_bottom=pad_bottom, tip=tip,
+                stop=btn_stop_z())
+
+
+def btn_root():
+    """Y of the flexure root: the slot ends in a round under the hinge line."""
+    return P['BtnHinge'] - P['BtnSlot'] / 2
+
+
+def btn_stop_z():
+    """Height of the stop ribs' tips above the board. The pad turns about the hinge, so a rib's far end (toward the
+    free end) moves more than the striker; the ribs land there when the striker has moved BtnGap + BtnTravel."""
+    (_, ys), (_, _, length) = P['BtnXY'], P['BtnStop']
+    a = btn_root() - ys
+    return (P['BtnGap'] + P['BtnTravel']) * (a + length / 2) / a
+
+
+def btn_paddle_face(z, grow=0.0):
+    """The right paddle in plan at height z: the pad and the neck up to past the hinge, the neck blended into the pad
+    by BtnFillet, then offset by `grow` all round (a true offset, so a slot cut from it has one width throughout)."""
+    x0, x1, y0, y1, r = P['BtnPad']
+    (xc, _), w = P['BtnXY'], P['BtnNeck'] / 2
+    pad = rounded_rect(x0, y0, x1, y1, r, z)
+    neck = rect_face(xc - w, y1 - r, xc + w, P['BtnHinge'] + 2, z)
+    face = round_face(pad.fuse(neck).removeSplitter().Faces[0], P['BtnFillet'], 0)
+    if grow:
+        face = face.makeOffset2D(grow, join=0)
+    return Part.Face(face.OuterWire) if not isinstance(face, Part.Face) else face
+
+
+def btn_slot(z0, z1):
+    """The right paddle's slot through the plate: the paddle grown by the slot width, less the paddle, up to the root,
+    with a round end each side of the neck."""
+    s, root = P['BtnSlot'], btn_root()
+    (xc, _), w = P['BtnXY'], P['BtnNeck'] / 2
+    ring = btn_paddle_face(z0, s).cut(btn_paddle_face(z0))
+    ring = ring.common(rect_face(-FAR, -FAR, FAR, root, z0))
+    slot = ring.extrude(V(0, 0, z1 - z0))
+    ends = [cyl(s, xc + sx * (w + s / 2), root, z0, z1) for sx in (-1, 1)]
+    return slot.fuse(ends).removeSplitter()
+
+
+def drafted_rrect(x0, y0, x1, y1, r, z_root, z_tip):
+    """Rounded-rectangle boss from z_root to z_tip, as drawn at its root, narrowing toward its tip by PostDraft."""
+    d = abs(z_tip - z_root) * math.tan(math.radians(P['PostDraft']))
+    wires = [rounded_rect(x0, y0, x1, y1, r, z_root).OuterWire,
+             rounded_rect(x0 + d, y0 + d, x1 - d, y1 - d, r - d, z_tip).OuterWire]
+    return Part.makeLoft(wires, True, True)
+
+
+def btn_paddle_adds():
+    """What the right paddle carries besides the plate: the pad raised to the film, thickened underneath, the striker
+    and the two stop ribs, each drafted like the shell's posts and ribs."""
+    lv = btn_levels()
+    x0, x1, y0, y1, r = P['BtnPad']
+    (xc, ys), (inner, rw, rl) = P['BtnXY'], P['BtnStop']
+    top = drafted_rrect(x0, y0, x1, y1, r, lv['floor'] - 0.01, lv['pad_top'])
+    under = drafted_rrect(x0, y0, x1, y1, r, lv['plate'] + 0.01, lv['pad_bottom'])
+    nub = post(xc, ys, P['BtnStriker'], lv['pad_bottom'] + 0.01, lv['tip'])
+    ribs = [flared(*sorted((xc + sx * inner, xc + sx * (inner + rw))), ys - rl / 2, ys + rl / 2, lv['stop'],
+                   lv['pad_bottom'] + 0.01, lv['stop'], P['PostDraft']) for sx in (-1, 1)]
+    return top.fuse([under, nub] + ribs).removeSplitter()
+
+
+def btn_paddle_solid():
+    """The right paddle on its own (plate, pad, striker and ribs, up to the root), for the checks."""
+    lv = btn_levels()
+    plate = btn_paddle_face(lv['plate']).extrude(V(0, 0, lv['floor'] - lv['plate']))
+    plate = plate.common(box(-FAR, FAR, -FAR, btn_root(), -FAR, FAR))
+    return plate.fuse(btn_paddle_adds()).removeSplitter()
+
+
+def btn_turn():
+    """The paddle's turn about its root when the striker has moved BtnGap + BtnTravel, deg."""
+    return math.degrees((P['BtnGap'] + P['BtnTravel']) / (btn_root() - P['BtnXY'][1]))
+
+
+def btn_pressed(shape, extra=1.0):
+    """A right-paddle shape turned down about the root as far as the stop (times `extra`)."""
+    s = shape.copy()
+    s.rotate(V(0, btn_root(), btn_levels()['plate']), V(1, 0, 0), btn_turn() * extra)
+    return s
+
+
+def btn_switch_proxy(xc):
+    """TS-1088 envelope for the checks: the body and the plunger."""
+    (_, ys), (bx, by, h, pd) = P['BtnXY'], P['BtnBody']
+    body = box(xc - bx / 2, xc + bx / 2, ys - by / 2, ys + by / 2, 0, 1.5)
+    return body.fuse(cyl(pd, xc, ys, 1.49, h))
+
+
+def btn_sticker_faces(z):
+    """Plan faces of the button sticker at z: (outline with the ToF notch, adhesive-free zones, printed marks)."""
+    x0, y0, x1, y1, r = btn_recess_rect()
+    gap = P['BtnStickerT'][3]
+    outline = rounded_rect(x0 + gap, y0 + gap, x1 - gap, y1 - gap, r - gap, z).cut(btn_island_face(z, gap))
+    free = btn_paddle_face(z, P['BtnSlot'] + P['BtnStickerFree']).common(
+        rect_face(-FAR, -FAR, FAR, P['BtnHinge'] + P['BtnStickerFree'], z))
+    free = Part.makeCompound(both_sides(free))
+    inset, lw = P['BtnMark']
+    px0, px1, py0, py1, pr = P['BtnPad']
+    ring = rounded_rect(px0 + inset, py0 + inset, px1 - inset, py1 - inset, (py1 - py0) / 2 - inset, z).cut(
+        rounded_rect(px0 + inset + lw, py0 + inset + lw, px1 - inset - lw, py1 - inset - lw,
+                     (py1 - py0) / 2 - inset - lw, z))
+    marks = Part.makeCompound(both_sides(ring))
+    return outline, free, marks
+
+
+def btn_island_face(z, grow=0.0):
+    """The raised island round the ToF opening, open to the bottom of the recess, grown by `grow`."""
+    tx, ty = P['TofXY']
+    hl, hw = P['BtnStickerNotch']
+    hl, hw = hl + grow, hw + grow
+    pill = rounded_rect(tx - hl, ty - hw, tx + hl, ty + hw, hw - 1e-3, z)
+    tail = rect_face(tx - hl, btn_recess_rect()[1] - 5, tx + hl, ty, z)
+    return pill.fuse(tail).removeSplitter()
+
+
+def btn_recess_rect():
+    """The button sticker's recess, x0, y0, x1, y1, corner radius: the sticker (BtnStickerEdge from the case's sides,
+    bottom end and the screen opening at the face) grown by the sticker gap."""
+    m, gap = P['BtnStickerEdge'], P['BtnStickerT'][3]
+    window = active_y()[0] - P['WindowMargin'] - P['WindowChamfer']
+    return (-P['CaseX'] + m - gap, P['CaseY0'] + m - gap, P['CaseX'] - m + gap, window - m + gap, P['CaseR'] - m + gap)
+
+
+def btn_recess(zt, depth):
+    x0, y0, x1, y1, r = btn_recess_rect()
+    rec = rrect_prism(x0, y0, x1, y1, r, zt - depth, zt + 1)
+    return rec.cut(btn_island_face(zt - depth - 1).extrude(V(0, 0, depth + 3)))
+
+
+def button_sticker():
+    """The button sticker in its recess: film over the whole outline, adhesive except over the paddles, and the
+    printed marks (for the model and renders)."""
+    depth, film, glue, _ = P['BtnStickerT']
+    zb = P['TopZ'] - depth
+    outline, free, marks = btn_sticker_faces(zb)
+    adhesive = outline.cut(free).extrude(V(0, 0, glue))
+    sheet = outline.copy()
+    sheet.translate(V(0, 0, glue))
+    body = adhesive.fuse(sheet.extrude(V(0, 0, film))).removeSplitter()
+    marks = marks.copy()
+    marks.translate(V(0, 0, glue + film - 0.02))
+    return body, marks.extrude(V(0, 0, 0.03))
+
+
+def svg_path(face, ox, oy):
+    """SVG path data of a face's wires (mm, y down from oy)."""
+    out = []
+    for w in face.Wires:
+        pts = w.discretize(Deflection=0.005)
+        out.append('M' + ' L'.join('%.3f,%.3f' % (p.x - ox, oy - p.y) for p in pts) + ' Z')
+    return ' '.join(out)
+
+
+def button_sticker_svg(path):
+    """Artwork for the button sticker, in mm, as seen from the front: the cut line filled black, the button marks in
+    the product blue, and the adhesive-free zones (kiss cut in the adhesive only, not printed)."""
+    x0, y0, x1, y1, _ = btn_recess_rect()
+    gap = P['BtnStickerT'][3]
+    ox, oy = x0 + gap, y1 - gap
+    w, h = x1 - x0 - 2 * gap, y1 - y0 - 2 * gap
+    outline, free, marks = btn_sticker_faces(0)
+    f = lambda v: '%.3f' % v
+    body = ['<path id="cut" d="%s" fill="#1d1d1f" stroke="#ff00ff" stroke-width="0.05"/>' % svg_path(outline, ox, oy),
+            '<path id="marks" d="%s" fill="#176bee" fill-rule="evenodd"/>' % ' '.join(
+                svg_path(m, ox, oy) for m in marks.Faces),
+            '<g id="adhesive-free" fill="none" stroke="#00b7ff" stroke-width="0.05" stroke-dasharray="0.3 0.2">',
+            ] + ['  <path d="%s"/>' % svg_path(z, ox, oy) for z in free.Faces] + ['</g>']
+    open(path, 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                          '<!-- DTT v2 button sticker, %s x %s mm, seen from the front. Magenta: cut line. Cyan dashed: '
+                          'no adhesive inside (kiss cut in the adhesive layer only), not printed. -->\n'
+                          '<svg xmlns="http://www.w3.org/2000/svg" width="%smm" height="%smm" viewBox="0 0 %s %s">\n'
+                          '%s\n</svg>\n' % (f(w), f(h), f(w), f(h), f(w), f(h), '\n'.join(body)))
+
+
+def btn_numbers():
+    """The flexure as a beam from its root to the striker: a neck BtnNeck wide and plate-thick, then the stiff pad.
+    Returns spring rate at the striker (N/mm), root strain at the stop (%), forces (N) and the film's share."""
+    lv = btn_levels()
+    e_mod, _ = P['BtnResin']
+    root, (_, ys) = btn_root(), P['BtnXY']
+    x0, x1, y0, y1, _ = P['BtnPad']
+    a = root - ys
+    t_neck, t_pad = lv['floor'] - lv['plate'], lv['pad_top'] - lv['pad_bottom']
+    i_neck, i_pad = P['BtnNeck'] * t_neck ** 3 / 12, (x1 - x0) * t_pad ** 3 / 12
+    ln = root - y1                                        # neck length, root to the pad
+    comp = ((a ** 3 - (a - ln) ** 3) / 3 / i_neck + (a - ln) ** 3 / 3 / i_pad) / e_mod
+    k = 1 / comp
+    d_stop = P['BtnGap'] + P['BtnTravel']
+    p_stop = k * d_stop
+    strain = p_stop * a * t_neck / 2 / (e_mod * i_neck) * 100
+    # the film, free over the paddle and its slots, deflects with the pad: a strip clamped at the free zone's ends
+    film = P['BtnStickerT'][1]
+    span = x1 - x0 + 2 * (P['BtnSlot'] + P['BtnStickerFree'])
+    i_film = (y1 - y0) * film ** 3 / 12
+    d_centre = d_stop * (root - (y0 + y1) / 2) / a
+    k_film = 192 * 4000.0 * i_film / span ** 3            # PET, E 4 GPa
+    film_strain = 12 * d_centre * film / span ** 2 * 100
+    lever = a / (root - (y0 + y1) / 2)                    # force at the pad centre over force at the striker
+    at_click = k * (P['BtnGap'] + P['BtnTravel']) + P['BtnForce']
+    return dict(k=k, strain=strain, preload=k * P['BtnGap'], stop_force=p_stop, click_striker=at_click,
+                click_centre=at_click * lever + k_film * d_centre, film=k_film * d_centre, film_strain=film_strain,
+                turn=btn_turn(), tip=d_stop * (root - y0) / a)
+
+
 def front_shell():
     x, y0, y1 = P['CaseX'], P['CaseY0'], P['CaseY1']
     zt, zs, w = P['TopZ'], P['SeamZ'], P['Wall']
@@ -833,6 +1098,10 @@ def front_shell():
     # recess for the printed sticker above the window
     sx0, sy0, sx1, sy1, sr = P['Sticker']
     s = s.cut(rrect_prism(sx0, sy0, sx1, sy1, sr, zt - P['StickerT'][0], zt + 1))
+    # front buttons: the button sticker's recess, each paddle's pad, striker and stop ribs, and its slot
+    s = s.cut(btn_recess(zt, P['BtnStickerT'][0]))
+    s = s.fuse(both_sides(btn_paddle_adds())).removeSplitter()
+    s = s.cut(both_sides(btn_slot(plate_bottom - 1, zt + 1)))
     # lip joint: the rear cover's lip rises inside the front shell wall, in runs along the long sides
     lt, lh, lc = P['LipT'], P['LipH'], P['LipClear']
     for sx, ly0, ly1 in lip_runs():
@@ -1123,6 +1392,79 @@ def gui_colours(path, colours, bb):
             z.writestr('GuiDocument.xml', xml)
 
 
+def btn_checks(front, g, pcb, models, proxies, tcover, ttape, bsticker, fpc):
+    """The front buttons: striker to switch, the stop, what the paddles clear at rest and pressed, the sticker over
+    the slots and clear of the ToF, and the flexure's numbers."""
+    lv = btn_levels()
+    (xc, ys), (bx, by, bh, pd) = P['BtnXY'], P['BtnBody']
+    paddle = btn_paddle_solid()
+    sw = btn_switch_proxy(xc)
+    nub_tip = paddle.common(cyl(P['BtnStriker'] + 0.01, xc, ys, -FAR, FAR)).optimalBoundingBox().ZMin
+    print('CHECK buttons: striker %.2f dia over the %.1f plunger, %.2f above it at rest (preload gap); stop ribs %.2f '
+          'above the board; switch body %.2f under the pad' % (
+              P['BtnStriker'], pd, nub_tip - bh, lv['stop'], lv['pad_bottom'] - 1.5))
+    ribs = paddle.common(box(-FAR, FAR, -FAR, FAR, -FAR, lv['pad_bottom'] - 0.02))
+    ribs = ribs.cut(cyl(P['BtnStriker'] + 0.2, xc, ys, -FAR, FAR))
+    pressed = btn_pressed(paddle)
+    p_ribs = btn_pressed(ribs)
+    centre = Part.Vertex(V(xc, ys, nub_tip))
+    centre.rotate(V(0, btn_root(), lv['plate']), V(1, 0, 0), btn_turn())
+    p_tip = centre.Point.z
+    print('CHECK buttons pressed to the stop (%.2f deg about the root at Y %.2f): striker centre %.2f down, %.2f above '
+          'the plunger\'s end of travel; stop ribs %.3f off the board, %.2f from the pads in X' % (
+              btn_turn(), btn_root(), nub_tip - p_tip, p_tip - (bh - P['BtnTravel']),
+              p_ribs.optimalBoundingBox().ZMin, P['BtnStop'][0] - P['BtnPadsX']))
+    no_ribs = paddle.cut(ribs)
+    over = btn_pressed(no_ribs, 1.5)
+    # everything the paddle must clear, other than its own switch's plunger
+    others = [('glass', g), ('ToF window', tcover), ('ToF adhesive ring', ttape), ('FPC', fpc)]
+    plunger = cyl(pd + 0.05, xc, ys, 1.49, bh + 1)
+    parts = pcb.fuse([models] + list(proxies.values())).cut(plunger)
+    for label, shp in others + [('board and parts (less the plunger)', parts)]:
+        print('CHECK right paddle vs %s: at rest %.3f mm3, %.2f apart; at the stop %.3f; ribs aside, at 1.5x the stop '
+              '%.3f mm3' % (label, overlap(paddle, shp), paddle.distToShape(shp)[0], overlap(pressed, shp),
+                            overlap(over, shp)))
+    seat = front.common(box(-FAR, P['BtnPad'][0] - P['BtnSlot'] + 0.01, -FAR, FAR, -FAR, lv['plate'] + 0.01)).common(
+        box(0, FAR, -FAR, FAR, -FAR, FAR))
+    bosses = Part.makeCompound([cyl(P['BossD'], hx, hy, 0, lv['plate']) for hx, hy in P['Holes'] if hy < 10])
+    print('CHECK right paddle swept to 1.5x the stop: %.2f from the ToF window seat, %.2f from the lower bosses' % (
+        min(over.distToShape(seat)[0], paddle.distToShape(seat)[0]),
+        min(over.distToShape(bosses)[0], paddle.distToShape(bosses)[0])))
+    region = box(0, FAR, -4.5, 6, 0, FAR)
+    right, left = front.common(region), front.common(mirror_x(region))
+    print('CHECK paddles symmetric: above the board, the front shell right of centre and the mirror of its left differ '
+          'by %.4f mm3 over the button region' % (right.cut(mirror_x(left)).Volume + mirror_x(left).cut(right).Volume))
+    # the sticker: every slot under its adhesive-sealed film, the narrowest bond round the free zones, and the ToF
+    depth = P['BtnStickerT'][0]
+    outline, free, _ = btn_sticker_faces(0)
+    film = outline.extrude(V(0, 0, 1)).translated(V(0, 0, -0.5))
+    slots = both_sides(btn_slot(-0.5, 0.5))
+    slot_area = sum(sl.Volume for sl in slots)
+    uncovered = sum(sl.cut(film).Volume for sl in slots)
+    bond = Part.makeCompound([e for e in outline.Edges])
+    free_edges = Part.makeCompound([e for f in free.Faces for e in f.Edges])
+    print('CHECK button sticker: %.1f x %.1f mm; slots %.1f mm2, %.3f mm2 of them not under the film; adhesive round '
+          'the free zones at least %.2f wide; %.3f mm3 in the shell, top %.2f under the bezel face' % (
+              outline.BoundBox.XLength, outline.BoundBox.YLength, slot_area, uncovered,
+              bond.distToShape(free_edges)[0], overlap(bsticker, front), P['TopZ'] - bsticker.BoundBox.ZMax))
+    ob = outline.BoundBox
+    window = active_y()[0] - P['WindowMargin'] - P['WindowChamfer']
+    print('CHECK button sticker margins: %.2f to the left side, %.2f to the right, %.2f to the bottom end, %.2f to the '
+          'screen opening' % (ob.XMin + P['CaseX'], P['CaseX'] - ob.XMax, ob.YMin - P['CaseY0'], window - ob.YMax))
+    tall = Part.makeCompound(tof_cones(height=6.0))
+    print('CHECK button sticker vs ToF field (%.0f deg, as the bezel): %.3f mm3, %.2f apart; notch %.2f outside the '
+          'opening at the face' % (P['TofCone'], overlap(tall, bsticker), tall.distToShape(bsticker)[0],
+                                   P['BtnStickerNotch'][1] + P['BtnStickerT'][3] - (P['TofWin'][1] / 2 + (
+                                       P['TopZ'] - tof_cover_z()[1] - P['TofCoverTape'])
+                                       * math.tan(math.radians(P['TofWinTaper'])))))
+    n = btn_numbers()
+    print('CHECK button flexure: %.2f N/mm at the striker, %.2f N preload to touch the plunger, stop at %.2f + %.2f mm '
+          '(%.2f deg, free end %.2f down); peak strain at the root %.2f%% (allowed %.1f%%); press to the click %.1f N '
+          'at the striker, %.1f N at the pad centre (film %.2f N, its strain %.2f%%)' % (
+              n['k'], n['preload'], P['BtnGap'], P['BtnTravel'], n['turn'], n['tip'], n['strain'], P['BtnResin'][1],
+              n['click_striker'], n['click_centre'], n['film'], n['film_strain']))
+
+
 def main():
     os.makedirs(PARTS, exist_ok=True)
     os.makedirs(BUILD, exist_ok=True)
@@ -1136,6 +1478,7 @@ def main():
     front = front_shell()
     rear = rear_cover()
     sticker_base, sticker_mark = sticker()
+    bsticker, bsticker_mark = button_sticker()
     tcover = tof_cover()
     ttape = tof_tape()
     stape = screen_tape()
@@ -1211,6 +1554,7 @@ def main():
           'recess %.2f above the screw pilots' % (sticker_base.BoundBox.XLength, sticker_base.BoundBox.YLength,
                                                  overlap(sticker_base, front), P['TopZ'] - sticker_base.BoundBox.ZMax,
                                                  P['TopZ'] - P['StickerT'][0] - P['PilotDepth']))
+    btn_checks(front, g, pcb, models, proxies, tcover, ttape, bsticker, fpc)
     (lx, ly), (ll, ld, lh) = P['LedXY'], P['LedBody']
     ray = box(lx, P['CaseX'] + 1, ly - 0.3, ly + 0.3, -P['PcbT'] - lh + 0.2, -P['PcbT'] - 0.2)
     print('CHECK LED slit: a 0.6 ray from the lens to the outside meets %.3f mm3 of the case' % (
@@ -1265,6 +1609,9 @@ def main():
     add('Case', 'FrontShell', 'Front shell - print black', front, BLACK)
     add('Case', 'Sticker', 'Sticker, printed PET (parts/Sticker.svg)', sticker_base, (0.09, 0.09, 0.10))
     add('Case', 'StickerMark', 'Sticker R+D mark (print, for renders)', sticker_mark, BLUE)
+    add('Case', 'ButtonSticker', 'Button sticker, printed PET on die-cut adhesive (parts/Button-Sticker.svg)', bsticker,
+        (0.09, 0.09, 0.10))
+    add('Case', 'ButtonStickerMark', 'Button sticker marks (print, for renders)', bsticker_mark, BLUE)
     twin = add('Case', 'TofWindow', 'ToF window, IR-clear PMMA 0.5', tcover, (0.10, 0.14, 0.18))
     ttap = add('Case', 'TofWindowTape', 'ToF window adhesive ring, 0.1', ttape, (0.93, 0.72, 0.25))
     add('Screen', 'ScreenTape', 'Screen adhesive frame, 0.1', stape, (0.93, 0.72, 0.25))
@@ -1281,10 +1628,11 @@ def main():
     doc.recompute()
     doc.saveAs(os.path.join(HERE, 'DTT-v2.FCStd'))
     gui_colours(os.path.join(HERE, 'DTT-v2.FCStd'), colours, Part.makeCompound([front, rear] + list(cupd.values())).BoundBox)
-    Part.makeCompound([pcb, shown, g, active, fpc, bat, front, sticker_base, tcover, ttape, stape, rear, slider]
+    Part.makeCompound([pcb, shown, g, active, fpc, bat, front, sticker_base, bsticker, tcover, ttape, stape, rear, slider]
                       + screws
                       + list(cupd.values())).exportStep(os.path.join(HERE, 'DTT-v2.step'))
     sticker_svg(os.path.join(PARTS, 'Sticker.svg'))
+    button_sticker_svg(os.path.join(PARTS, 'Button-Sticker.svg'))
     for name, s in [('Front-Shell-Black', front), ('Rear-Cover-Black', rear), ('Switch-Cover-Blue', slider)]:
         s.exportStep(os.path.join(PARTS, name + '.step'))
         mesh(s, os.path.join(PARTS, name + '.stl'), 0.02)
@@ -1294,7 +1642,8 @@ def main():
     # render meshes
     vis = {'pcb': (pcb, PCB), 'models': (shown, METAL), 'glass': (g, GLASS), 'active': (active, SCREEN),
            'fpc': (fpc, (0.85, 0.6, 0.2)), 'battery': (bat, BATTERY), 'front': (front, BLACK), 'sticker': (sticker_base, (0.09, 0.09, 0.10)),
-           'sticker_mark': (sticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
+           'sticker_mark': (sticker_mark, BLUE), 'btn_sticker': (bsticker, (0.09, 0.09, 0.10)),
+           'btn_sticker_mark': (bsticker_mark, BLUE), 'tof_window': (tcover, (0.10, 0.14, 0.18)),
            'tof_tape': (ttape, (0.93, 0.72, 0.25)), 'screen_tape': (stape, (0.93, 0.72, 0.25)),
            'rear': (rear, BLACK), 'slider': (slider, BLUE),
            'screws': (Part.makeCompound(screws), (0.55, 0.55, 0.58)),
@@ -1305,7 +1654,9 @@ def main():
     # through the lower keyhole's click
     secs = {'secx': box(-FAR, 0.0, -FAR, FAR, -FAR, FAR), 'secy': box(-FAR, FAR, P['ActY'], FAR, -FAR, FAR),
             'secp': box(-FAR, FAR, P['Sw2XY'][1], FAR, -FAR, FAR),
-            'seck': box(-FAR, FAR, P['CupClick'][0][1], FAR, -FAR, FAR)}
+            'seck': box(-FAR, FAR, P['CupClick'][0][1], FAR, -FAR, FAR),
+            'secb': box(-FAR, P['BtnXY'][0], -FAR, FAR, -FAR, FAR),
+            'secq': box(-FAR, FAR, P['BtnXY'][1], FAR, -FAR, FAR)}
     for sname, half in secs.items():
         for name, (s, col) in vis.items():
             try:

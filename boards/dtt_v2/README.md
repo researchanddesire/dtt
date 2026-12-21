@@ -1,9 +1,9 @@
 # DTT v2 PCB (rev 5)
 
 ESP32-S3 board for the DTT v2: 2.0 in touch screen, VL53L4CD time-of-flight
-sensor, LSM6DSO + LIS2MDL 9DOF IMU, side PH6 accessory port, a charge LED and
-a piezo buzzer.
-No button or headphone jack. 38 x 66 mm with four 3.2 mm holes for the
+sensor, LSM6DSO + LIS2MDL 9DOF IMU, side PH6 accessory port, a charge LED, a
+piezo buzzer and two front buttons beside the ToF.
+No headphone jack. 38 x 66 mm with four 3.2 mm holes for the
 case's #4 screws. Every part has an MPN
 and, except the screen connector J3 (TE 2-1734839-1), an LCSC number. The
 [case](../../mech/) is built around it.
@@ -21,7 +21,8 @@ drawing gives it, accepted) and U4's relaxed antenna keepout.
 3D models: KiCad's library has none for J1-J4, D2, SW1, SW2 or U5, so
 `dtt_v2.3dshapes/` holds simple dimensioned SolidCraft models for them (sources
 in `src/`), the HRO TYPE-C-31-M-12 STEP from KiCad's openair-max demo for J1,
-and KiCad's LGA-12 and LGA-14 models for U7 and U6. Footprints reference them
+and KiCad's LGA-12, LGA-14 and TS-1088 models for U7, U6, SW3 and SW4
+(`dtt_v2.pretty/SW_SPST_TS-1088-xR020` is KiCad's footprint for them). Footprints reference them
 through `${KIPRJMOD}`.
 
 | Back | Front |
@@ -33,7 +34,8 @@ through `${KIPRJMOD}`.
 `production/` has what JLCPCB needs: `DTT-v2-gerber.zip`, `jlcpcb-bom.csv` and
 `jlcpcb-cpl.csv` (placement), plus `schematic.pdf` and the full parts list
 `pcb-bom.csv`. 2 layers, 1.6 mm, 0.3 mm smallest hole, assembled on both
-sides: U5, the ToF, is the only part on the front. LCSC doesn't stock J3, so
+sides: U5 (the ToF) and the two front buttons SW3 and SW4 are the only parts on
+the front. LCSC doesn't stock J3, so
 add TE 2-1734839-1 through JLCPCB's global sourcing (Mouser has it). Check
 part rotations in JLCPCB's placement preview. Regenerate with KiCad 10:
 
@@ -49,7 +51,10 @@ economic assembly), which places both sides but takes nothing under
 2 mm routing gap with mouse-bite tabs, and 5 mm rails with fiducials and
 tooling holes across the top and bottom ends, about 78 x 80 mm. SW1's lever is
 the only part past the outline (about 1.2 mm past the right edge): it sits in
-the 2 mm gap or hangs off the panel's side, which carries no rail. LCSC has SW1 (JS102011JAQN) and J2
+the 2 mm gap or hangs off the panel's side, which carries no rail. SW3 and SW4
+sit 0.5 mm inside the bottom edge, so put that edge's mouse bites at its
+corners (outside X +/-12.5 from the board centre, under the screw holes),
+away from them and from U5. LCSC has SW1 (JS102011JAQN) and J2
 (S2B-PH-SM4-TB(LF)(SN)) at zero stock; both come through global sourcing like
 J3 (the distributor holds thousands of each).
 
@@ -82,6 +87,20 @@ sees 6.6 V peak to peak, twice what one pin gives. It plays any tone and is
 loudest near 4 kHz (65 dB at 10 cm from 3 V). It sounds through a hole in
 the back of the case.
 
+## Front buttons
+
+SW3 (left, `BTN_L`, GPIO1) and SW4 (right, `BTN_R`, GPIO2), seen from the
+front, sit either side of the ToF, 8.8 mm from it, under paddles in the case's
+bezel. Each is a XUNPU TS-1088-AR02016 (LCSC C720477, Basic): 3.9 x 3.0 x
+2.0 mm, 0.2 +/- 0.1 mm travel, 1.6 N (160 +/- 50 gf), rated for 100,000 cycles.
+They are wired like BOOT: switch to GND, 10k pull-up to +3V3 (R25, R26, on the
+back behind each switch), so a press reads low. GPIO1 and GPIO2 are RTC GPIOs,
+so either button can wake the chip from deep sleep (ext1, any low; RTC
+peripherals stay off as the pull-ups are external). There is no RC filter:
+firmware debounces, as for BOOT. There is no ESD part: nothing conductive is
+exposed, since each switch is behind a 0.8 mm plastic paddle under a sealed
+PET sticker. GPIO3 and GPIO42 stay free.
+
 ## I2C addresses
 
 Touch 0x15, ToF 0x29, IMU 0x6A, magnetometer 0x1E (LIS2MDL; CS tied high for
@@ -107,6 +126,8 @@ module's schematic:
 | 11 | SDA (MOSI) | | | |
 
 ## Open items
+
+- Firmware support for the front buttons (GPIO1, GPIO2, active low).
 
 - Check on a panel sample: LEDA/LEDK order, FPC contact side (J3 is
   top-contact for now), glass outline (36 x 52 mm assumed).

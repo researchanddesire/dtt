@@ -24,6 +24,14 @@ same model is printed now and can be injection moulded later.
 | --- | --- | --- | --- |
 | ![Sticker](images/Detail-Sticker.png) | ![ToF](images/Detail-ToF-Window.png) | ![ToF section](images/Section-ToF-Window.png) | ![FPC](images/Section-FPC.png) |
 
+| Front buttons | Through a button | Across both buttons |
+| --- | --- | --- |
+| ![Buttons](images/Detail-Buttons.png) | ![Button section](images/Section-Button.png) | ![Buttons across](images/Section-Button-Across.png) |
+
+| Paddles from inside | Button sticker (`parts/Button-Sticker.svg`) |
+| --- | --- |
+| ![Paddles](images/Detail-Buttons-Inside.png) | ![Button sticker](images/Button-Sticker.png) |
+
 | ToF window into its seat | ToF window and ring | Screen adhesive frame |
 | --- | --- | --- |
 | ![ToF parts](images/Exploded-ToF-Window.png) | ![ToF window](images/Part-ToF-Window.png) | ![Screen frame](images/Part-Screen-Tape.png) |
@@ -43,6 +51,29 @@ same model is printed now and can be injection moulded later.
 - A 36.9 x 7.7 mm PET sticker with the R+D mark sits in a 0.3 mm recess
   across the top of the bezel. `parts/Sticker.svg` has its artwork and cut
   line.
+- Two buttons sit either side of the ToF, level with it: SW3 on the left and
+  SW4 on the right (seen from the front), tact switches on the board front.
+  Each is pressed through a paddle cut free in the bezel plate by a 0.5 mm
+  slot of one width, rounded at every corner: a 7.4 x 3.2 mm pad on a 1.8 mm
+  wide, 0.8 mm thick neck, filleted into the pad and hinged at the glass edge
+  (Y 5), since the glass is bonded to the bezel above it. A
+  striker under the pad sits 0.1 mm over the switch's plunger. After that
+  gap and the switch's 0.2 mm travel, two ribs beside the switch land on the
+  board, so a hard press goes into the board, not the switch. The neck bends
+  1.8% at most (5.2 N/mm at the striker). A press clicks at about 3.2 N on
+  the striker and 3.8 N at the pad centre.
+- A second sticker, 38.8 x 12.8 mm, covers the bezel below the screen and
+  closes the button slots against spit. It sits in a 0.3 mm recess, its edge
+  1.6 mm from the case's sides, its bottom end and the screen opening, with
+  its corners concentric with the case's. It is 0.125 mm PET
+  on 0.125 mm adhesive. The adhesive is cut away over each paddle and its slot
+  (0.25 past it), so the film lies free on the pad and follows it. The
+  adhesive round each free zone, at least 0.6 mm wide, seals the slots. A
+  notch in the sticker leaves a raised island round the ToF opening, 0.49
+  outside the opening and 1.5 mm outside the sensor's field (12 deg, as the
+  bezel). Pill outlines printed on it mark the buttons.
+  `parts/Button-Sticker.svg` has the artwork, cut line and adhesive-free
+  zones.
 - The seam runs straight round the case, level with the floor of the switch
   window. The switch window, the USB-C opening and the charge LED's slit are
   notches in the front shell's side, and the rear cover's edge closes them.
@@ -85,15 +116,16 @@ same model is printed now and can be injection moulded later.
 
 - Both shells part at the seam and pull straight out; the switch cover pulls
   sideways. Nothing is undercut.
-- Draft: 1° on the walls, 0.5° on posts, ribs, lips, the ToF window seat and
-  chamber walls.
+- Draft: 1° on the walls, 0.5° on posts, ribs, lips, the ToF window seat,
+  chamber walls, and the button pads, strikers and stop ribs.
 - The switch window, USB-C, the LED slit and PH6 are notches open to the
   seam. The USB-C opening is a pill's upper half with straight sides down to
   the seam, so its round ends need no side action.
 - The BOOT arrow is a 0.6 mm recess moulded into the back.
 - Left square for the toolmaker: holes (core pins), the side notches, the
-  keyhole slots and chamber insides (shut-offs), the switch channel and the
-  recess walls.
+  keyhole slots and chamber insides (shut-offs), the button slots
+  (shut-offs), the switch channel and the recess walls. The paddles need no
+  slides.
 - Check it with `dfm_check.py` (needs trimesh, embreex and cascadio):
 
 ```
@@ -111,8 +143,8 @@ python3 dfm_check.py --pull x parts/Switch-Cover-Blue.step
 | Switch cover | `parts/Switch-Cover-Blue.stl` | blue | flange face down |
 
 The shells are printed in SLA resin. Their walls are 0.8 mm or more: the bezel
-plate is 1.1 mm, leaving 0.8 under the sticker recess and over the ToF window
-seat, the rear cover's lip and the front shell wall outside it are 0.8, and the
+plate is 1.1 mm, leaving 0.8 under the sticker recesses (the button necks)
+and over the ToF window seat, the stop ribs are 0.8 wide, the rear cover's lip and the front shell wall outside it are 0.8, and the
 BOOT arrow is 0.4 deep in the 1.2 mm floor. The switch cover's flange is 0.7,
 the room between the switch body and the wall. Each part's `.fab.json` in
 `parts/` records its size and volume; they are printed in-house, not ordered.
@@ -128,6 +160,7 @@ the room between the switch body and the wall. Each part's `.fab.json` in
 | 1 | 702035 LiPo, 7 x 20 x 35 mm, 400 mAh, PH 2.0 plug with + on pin 1 (as rev 4) |
 | 2 | Suction cup, Uline S-17646 (3/4 in, 19 mm) |
 | 1 | Bezel sticker, 0.25 mm PET, cut to `parts/Sticker.svg` |
+| 1 | Button sticker, 0.125 mm printed PET on 0.125 mm water-resistant adhesive, the adhesive kiss-cut away inside the dashed zones, cut to `parts/Button-Sticker.svg` |
 | 1 | ToF window with adhesive ring: 7 x 4 x 0.5 mm clear PMMA, over 87% transmission and under 1% haze at 940 nm, with a 0.1 mm 3M 93010LE ring on one face. `parts/ToF-Window.step`, sheet 1 of `parts/ToF-Window-and-Tapes.pdf` |
 | 1 | Screen adhesive frame, 0.1 mm 3M 93010LE, die-cut. `parts/Screen-Adhesive.step`, sheet 2 |
 
@@ -148,7 +181,9 @@ Peel the window's liner and press it into its seat before the board goes in.
    the back.
 7. Lay the battery on the rear cover's ribs, plug it into J2, close the rear
    cover and drive the four screws.
-8. Stick the sticker in its recess. Click the cups in: the lower one slides
+8. Stick the sticker in its recess. Stick the button sticker in its recess
+   round the ToF, then press it down round each button, not on the buttons,
+   so the adhesive seals the slots. Click the cups in: the lower one slides
    left, the upper one right, seen from the back.
 
 ## Source
@@ -157,8 +192,13 @@ Peel the window's liner and press it into its seat before the board goes in.
 `parts/DTT-v2-Board.step` (the KiCad export). Every dimension and its basis is
 in `PARAMS`. It writes `DTT-v2.FCStd` (one group per subassembly, in the
 render colours, plus a parameter sheet), `DTT-v2.step`, `parts/` and the
-checks: no interference anywhere, and each cup goes in freely and holds the
-case up, down, sideways and off the wall.
+checks: no interference anywhere, each cup goes in freely and holds the
+case up, down, sideways and off the wall, and the buttons. Their checks
+cover the striker gap and the stop, the paddles pressed to and past the stop
+against the glass, the ToF window, the FPC, the board, the window seat and
+the bosses, the slots under the button sticker's film, its bond width, its
+clearance to the ToF field, and the flexure's strain and press force. It
+also writes both stickers' SVGs.
 `render_dtt_v2.py` then makes the images, and `draw_dtt_v2_parts.py` the
 window and adhesive drawing (it needs Chrome or Chromium).
 
@@ -181,3 +221,10 @@ python3 mech/draw_dtt_v2_parts.py
   first 13°, since both cups then slide toward their entries.
 - Check on the first print that the buzzer is loud enough through the back
   hole, and the ToF's crosstalk with its window in place.
+- Print the front shell and feel the buttons' click. The flexure numbers
+  assume a 2.2 GPa resin allowed 2% repeated strain (about a third of
+  standard SLA resin's elongation at break). A tough resin is safer for the
+  neck. Tune `BtnNeck` (force) and `BtnGap` / `BtnStop` (preload and stop)
+  after the sample.
+- Button sticker: pick the PET and a water-resistant adhesive with the
+  converter, and check the bond holds round the slots after many presses.
