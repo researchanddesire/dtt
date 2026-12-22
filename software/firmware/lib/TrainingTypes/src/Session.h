@@ -37,7 +37,7 @@ inline const Segment defaultSegment = {
     .type = TrainingType::REPETITION,
     .params =
         {
-            .target = 5,
+            .target = DEFAULT_SEGMENT_REPS,
             .startPosition = 16,
             .endPosition = 2,
             .trainingDepthIncrease = 1,
