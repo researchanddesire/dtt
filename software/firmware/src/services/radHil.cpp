@@ -63,6 +63,8 @@ extern "C" esp_err_t esp_crt_bundle_attach(void *conf);
 #if ESP_IDF_VERSION_MAJOR >= 5
 #include <esp_mac.h>
 #endif
+#include "radPerf.h"
+#include "radPerfTasks.h"
 
 namespace {
 #if DTT_ENABLE_RAD_BLE
@@ -244,6 +246,8 @@ void observeTask(void*) {
                       unusedStack("drawButtonTask"), unusedStack("drawBatteryTask"),
                       unusedStack("ledsTask"), unusedStack("stateMonitor"),
                       unusedStack("rad-ble-v1"), static_cast<unsigned>(configMINIMAL_STACK_SIZE));
+        // Memory, frame rates and task stacks (services/radPerf.h).
+        radPerfReport(bootId, radPerfTasks, sizeof(radPerfTasks) / sizeof(radPerfTasks[0]));
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }

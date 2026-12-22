@@ -13,6 +13,7 @@
 #include "endurance.h"
 #include "freeform.h"
 #include "repetition.h"
+#include "services/radPerf.h"
 #include "services/rad_ble_events.h"
 #include "services/vibrator.h"
 #include "state/state.h"
@@ -401,6 +402,8 @@ void runDrawPlayModeTask(std::unique_ptr<TrainingWorkerContext> context) {
             drawUs = 0; drawUsMax = 0; waitUsMax = 0;
         }
 #endif
+        // Test Rig: one pass of the play loop, whether or not it drew.
+        radPerfFrame(0, "play.loop");
         pacer.wait();
     }
     // Never emit generic done on cooperative cancellation. The generation and
@@ -445,6 +448,8 @@ void runDistanceTask(uint32_t generation) {
 #ifdef VERSIONDEV
         ++sensorSamples;
 #endif
+        // Test Rig: one distance sample, counted like a frame to get its rate.
+        radPerfFrame(0, "play.sensor");
         pacer.wait();
     }
 }

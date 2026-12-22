@@ -1,5 +1,6 @@
 #include "state.h"
 #include "services/radHil.h"
+#include "services/radPerf.h"
 #include "services/hardwareHealth.h"
 
 #include "freertos/FreeRTOS.h"
@@ -40,6 +41,7 @@ void wakeStateMonitor() {
             const char* current = state.c_str();
             if (previous != current) {
                 printf("RAD_STATE %s\n", current);
+                radPerfMode(current);
                 previous = current;
             }
         });

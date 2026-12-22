@@ -3,6 +3,7 @@
 #include "displayAreas.h"
 #include "display_diff.h"
 #include "panelBus.h"
+#include "radPerf.h"
 #include "pages/footerLayout.h"
 #include "pages/textWrap.h"
 
@@ -79,6 +80,9 @@ void flushDisplay() {
     if (overlay != nullptr) overlay(iconsCleared, timeoutCleared);
     iconsCleared = timeoutCleared = false;
     display.setMaxClipWindow();
+    // Test Rig builds count and time the pictures that reach the panel.
+    RadPerfDraw picture;
+    bool sent = false;
 #ifdef VERSIONDEV
     const uint32_t started = micros();
     uint32_t tiles = 0;
@@ -98,12 +102,17 @@ void flushDisplay() {
         for (int index = 0; index < count; ++index) {
             // A bus that does not answer costs up to 50 ms a try. The rest of
             // the picture still differs from `shown`: the next flush sends it.
-            if (!sendTiles(row, spans[index].column, spans[index].count)) return;
+            if (!sendTiles(row, spans[index].column, spans[index].count)) {
+                if (!sent) picture.cancel();
+                return;
+            }
+            sent = true;
 #ifdef VERSIONDEV
             tiles += spans[index].count;
 #endif
         }
     }
+    if (!sent) picture.cancel();
 #ifdef VERSIONDEV
     if (tiles > 0) {
         displayStats.frames += 1;
