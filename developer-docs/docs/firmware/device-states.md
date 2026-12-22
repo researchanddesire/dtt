@@ -33,7 +33,7 @@ Power On → Welcome → Preflight → [Update if available]
 
 | Screen | Description |
 |--------|-------------|
-| **Preflight** | "Getting ready..." — checks connectivity and settings |
+| **Preflight** | "Getting ready..." — shown while the connectivity checks from boot are still running |
 | **Fetch Settings** | "I'm getting your settings from the dashboard." |
 | **Load Settings** | "You're offline, your grades may not be saved." (offline mode) |
 | **Bad Health Check** | Error E-DTT-1 — see the [E-DTT-1 user guide](https://docs.researchanddesire.com/dtt/errors/e-dtt-1/) |

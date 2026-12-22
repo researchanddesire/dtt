@@ -59,9 +59,11 @@ struct dtt_state_machine {
             "init.idle"_s + event<force_update> = "update"_s,
             "init.idle"_s + event<button_pressed> = "init.preflight"_s,
             "init.idle"_s + event<timeout_expired> = "init.preflight"_s,
-            "init.idle"_s + sml::on_exit<_> / (clear),
 
-#if DTT_RAD_BLE_REQUIRES_PAIRING
+#if !DTT_RAD_BLE_REQUIRES_PAIRING
+            "init.idle"_s + sml::on_exit<_> / (clear),
+#else
+            "init.idle"_s + sml::on_exit<_> / (stopDoublePress, clear),
             // Bluetooth pairing: a double press of the physical button on the
             // welcome screen opens the pairing window (rad-app#3137).
             "init.idle"_s + event<button_double_pressed>[isPhysicalButton<button_double_pressed>] = "bluetoothPairing"_s,
@@ -72,7 +74,7 @@ struct dtt_state_machine {
             "bluetoothPairing"_s + sml::on_exit<_> / (closeBluetoothPairing, clear),
 #endif
 
-            "init.preflight"_s + on_entry<_> / (drawPage(&preflightPage), preflightCheck),
+            "init.preflight"_s + on_entry<_> / preflightCheck,
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && !hasTrainerId<preflight_done>] = "provisioning"_s,
             "init.preflight"_s + event<preflight_done>[isOnline<preflight_done> && hasUpdate<preflight_done>] = "update"_s,
             // Bound to a device key this trainer lost: the error page asks the
@@ -108,7 +110,8 @@ struct dtt_state_machine {
             "update"_s + on_entry<_> / (drawPage(&updateDevicePage), updateDevice),
             "update"_s + event<fail> = "init.preflight"_s,
 
-            "play.preflight"_s + on_entry<_> / drawPage(&preflightPage),
+            // Left again within milliseconds, so it has no page of its own.
+            "play.preflight"_s + on_entry<_> / runPlayPreflight,
             "play.preflight"_s + event<done>[isOnline<done> && isPaired<done>] = "play.fetchSettings"_s,
             "play.preflight"_s + event<done>[isOnline<done> && !isPaired<done>] = "play.loadSettings"_s,
             "play.preflight"_s + event<done>[isWifiConnected<done> && !isHealthCheckPassed<done>] = "play.bad_health_check"_s,

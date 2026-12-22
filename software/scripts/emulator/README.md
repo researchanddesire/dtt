@@ -249,7 +249,7 @@ runs its actions at the given milliseconds after the milestone.
   "expect": {"ready": true, "milestones": ["state play.details.session"], "ram_largest_min_at_least": 60000},
   "steps": [
     {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
-      {"at": 3000, "press": 150, "label": "button pressed", "retry_until": "state init.preflight"}
+      {"at": 3000, "press": 150, "label": "button pressed", "retry_until": "state play.loadSettings"}
     ]},
     {"after": "state play.loadSettings", "do": [
       {"at": 300, "sensor": 16, "label": "toy at 16 cm"},
@@ -459,7 +459,7 @@ token in `GITHUB_TOKEN`.
 | --- | --- |
 | ADC (distance sensor on GPIO32, battery on GPIO34) | `adc1_get_raw` returns the reading the firmware's own formulas turn back into the modelled distance (with 2 counts of noise) and the battery voltage (3.9 V unless a scenario says otherwise) |
 | The button (GPIO35) and the 5 V probe (GPIO14) | `__digitalRead` returns the modelled level |
-| SSD1306 display on I2C | `u8g2_SendBuffer` and `u8g2_UpdateDisplayArea` hand the drawn tiles to the world and return; the display's set-up bytes go to a stub that reports success. No I2C timing: a page costs the firmware no time |
+| SSD1306 display on I2C | `u8g2_SendBuffer` and `u8g2_UpdateDisplayArea` hand the drawn tiles to the world; the I2C transfers behind them (`u8x8_byte_arduino_hw_i2c` for the set-up, `i2c_master_cmd_begin` for the pictures) go to stubs that report success. No I2C timing: a page costs the firmware no time |
 | RMT (the three LEDs) | `CFastLED::show` returns at once; the world reads the `leds` array |
 | LEDC (vibrator PWM) | QEMU accepts the writes; the world reads the power the firmware asked for |
 | Bluetooth controller | `fake_hci.py` answers HCI commands: the NimBLE host and the RAD BLE service start and advertise; no connections |
@@ -488,7 +488,7 @@ not taken (which is why clicks can be retried).
 **A restart ends the run.** The timeline cannot continue across a reboot, so a panic or restart stops
 the run with verdict `fail`.
 
-**Names come from the ELF.** A firmware change that renames `u8g2_SendBuffer`,
-`u8g2_UpdateDisplayArea`, `leds`, `vibratorInstance`, the functions in `stubs-dtt.json` and
+**Names come from the ELF.** A firmware change that renames `u8g2_UpdateDisplayArea` (or
+`u8g2_SendBuffer`, in builds that have it), `leds`, `vibratorInstance`, the functions in `stubs-dtt.json` and
 `gdbside/scenario.py`, or drops the `RAD_STATE` line of staging builds, needs the same change here;
 the run stops with the missing name in `gdb.log`, or its milestones are not reached.

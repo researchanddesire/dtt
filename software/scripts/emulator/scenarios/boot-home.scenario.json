@@ -14,7 +14,7 @@
   },
   "steps": [
     {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
-      {"at": 3000, "press": 150, "label": "button pressed: skip the welcome page", "retry_until": "state init.preflight"}
+      {"at": 3000, "press": 150, "label": "button pressed: skip the welcome page", "retry_until": "state play.loadSettings"}
     ]},
     {"after": "state play.loadSettings", "chapter": "Offline session", "timeout_ms": 30000, "do": [
       {"at": 300, "sensor": 16, "label": "toy held with its tip at 16 cm"},

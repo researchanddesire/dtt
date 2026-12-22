@@ -216,7 +216,7 @@ void drawTextPage(TextPage page) {
             drawWrappedText(page.x, iconY, page.content.c_str(), page.center);
         }
 
-        refreshPage();
+        flushDisplay();
         xSemaphoreGive(displayMutex);
     }
 }
@@ -227,7 +227,7 @@ void drawQRCodePage(TextPage page) {
     if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
         // The code takes the full height, so the page clears the header and
         // footer rows as well. The hint goes on after the clear, beside the
-        // code, or refreshPage would send a footer row without it.
+        // code, or the page would have a footer row without it.
         clearPage(true, true);
         setFooter(page.leftFooter, page.rightFooter);
 
@@ -317,7 +317,7 @@ void drawQRCodePage(TextPage page) {
             drawWrappedText(codeWidth + 2, textY, page.content.c_str(),
                             page.center);
         }
-        refreshPage(true, true);
+        flushDisplay();
         xSemaphoreGive(displayMutex);
     }
 }

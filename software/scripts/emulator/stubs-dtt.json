@@ -10,6 +10,11 @@
     "stands_in_for": "I2C to the SSD1306 panel; the panel is modelled from u8g2_SendBuffer and u8g2_UpdateDisplayArea in gdbside/world.py"
   },
   {
+    "function": "i2c_master_cmd_begin",
+    "returns": 0,
+    "stands_in_for": "I2C to the SSD1306 panel once services/panelBus.cpp sends the pictures; nothing else is on the bus"
+  },
+  {
     "function": "adc1_get_raw",
     "returns": 0,
     "stands_in_for": "ADC; replaced by the distance sensor and battery model in gdbside/world.py"

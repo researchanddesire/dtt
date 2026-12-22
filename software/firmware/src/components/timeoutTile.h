@@ -4,20 +4,15 @@
 #include <stdint.h>
 
 // The last tile of the footer row (x 120-127, rows 56-63), which the header
-// bar (components/HeaderBar.cpp) owns: the page timeout counting down as a
-// ring that empties, and the button ring of a page with a button hint.
+// bar (components/HeaderBar.cpp) draws into every page: the page timeout
+// counting down as a ring that empties, and the button ring of a page with a
+// button hint.
 //
 // The header bar draws the tile only when what it should show changes. It
-// used to decide that from `showButton` and the timeout level, and record
-// them by reading both again after it had drawn. A page that set
-// `showButton` in between (the Bluetooth pairing page, opened from the
-// welcome page) was recorded as drawn when it was not, and the `clear`
-// action, which blanks the tile on the panel itself, left the record saying
-// the ring was still there. Either way the ring stayed off for as long as the
-// page was up (researchanddesire/rad-app#3433).
-//
-// So the header bar now draws from one reading of both values, records the
-// glyph it drew, and hears from `clearTimeout` when a page blanked the tile.
+// decides that from one reading of `timeout` and `showButton`, records the
+// glyph it drew, and hears from the display when a page cleared the footer
+// row. Reading the two again for the record, or not hearing of a clear, left
+// the ring off for as long as a page was up (researchanddesire/rad-app#3433).
 //
 // No Arduino types here, so the native tests can include this header.
 namespace timeoutTile {
@@ -65,7 +60,7 @@ constexpr Glyph glyphFor(const long timeoutMs, const bool showButton) {
     }
 }
 
-// What the tile shows on the panel, as far as the header bar knows.
+// The glyph the tile holds in the picture.
 class OnScreen {
 public:
     // Whether the tile has to be drawn to show `wanted`.
@@ -73,12 +68,11 @@ public:
         return wanted != shown_;
     }
 
-    // The header bar drew `glyph` (and sent the tile).
+    // The header bar drew `glyph`.
     constexpr void drew(const Glyph glyph) { shown_ = glyph; }
 
-    // A page blanked the tile on the panel (clearTimeout): it shows nothing,
-    // so whatever the page wants there next is drawn again, even the glyph
-    // the tile showed before.
+    // A page cleared the footer row: the tile holds no glyph, so whatever is
+    // wanted there next is drawn again, even the one it held before.
     constexpr void cleared() { shown_ = Glyph::None; }
 
     constexpr Glyph shown() const { return shown_; }

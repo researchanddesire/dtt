@@ -25,6 +25,7 @@ void runWelcome() {
         left += ".DEV";
 #endif
         auto right = String(serialNumber);
+        String header = EMPTY_STRING;
 
 #ifdef AUTOPLAY_FOR_VIDEO
         left = "";
@@ -34,6 +35,7 @@ void runWelcome() {
         setLed(LED_LOGO_BLUE, 255, 1500);
 
         if (xSemaphoreTake(displayMutex, 250) == pdTRUE) {
+            setHeader(header);
             setFooter(left, right);
             clearPage();
             const int logoWidth = 53;
@@ -41,8 +43,7 @@ void runWelcome() {
             const int x = (128 - logoWidth) / 2;
             const int y = 8;
             display.drawXBMP(x, y, logoWidth, logoHeight, bitmap_RDLogo);
-            // footer content.
-            refreshPage();
+            flushDisplay();
             xSemaphoreGive(displayMutex);
         }
 #ifdef AUTOPLAY_FOR_VIDEO
@@ -64,6 +65,7 @@ void runWelcome() {
 #endif
             right = String(SKIP) + String(SLASH) + String(HOLD) +
                     String(SPACE) + String(WIFI);
+            setHeader(header);
             setFooter(left, right);
             clearPage();
             // print "Trainer ID:" and then trainerIdShort on the next line,
@@ -78,7 +80,7 @@ void runWelcome() {
             const int idWidth = display.getStrWidth(trainerIdShort.c_str());
             const int idX = (128 - idWidth) / 2;
             display.drawStr(idX, 46, trainerIdShort.c_str());
-            refreshPage();
+            flushDisplay();
             xSemaphoreGive(displayMutex);
         }
         timeout = 15000;

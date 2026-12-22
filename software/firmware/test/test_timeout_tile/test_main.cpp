@@ -13,16 +13,16 @@ namespace {
 using timeoutTile::Glyph;
 
 // A small model of the timeout tile as the firmware drives it: pages set
-// `timeout` and `showButton` and the `clear` action blanks the tile on the
-// panel (clearTimeout + refreshTimeout, which marks it cleared); the header
-// bar, with the display taken, reads both values once, draws the glyph they
-// call for when the record says so, and records that glyph.
+// `timeout` and `showButton`, and a page that clears the footer row blanks the
+// tile and leaves a mark; the header bar, with the display taken, reads both
+// values once, draws the glyph they call for when the record says so, and
+// records that glyph.
 struct Tile {
     long timeout = 0;
     bool showButton = false;
 
     timeoutTile::OnScreen onScreen;
-    bool clearedMark = false;  // services/display.cpp timeoutTileCleared
+    bool clearedMark = false;  // services/display.cpp timeoutCleared
     Glyph panel = Glyph::None;
     int draws = 0;
 
@@ -31,7 +31,7 @@ struct Tile {
         timeout = pageTimeout;
         showButton = button;
     }
-    // The state machine's `clear`, between pages.
+    // Between pages: the state machine's `clear`, and a cleared footer row.
     void clear() {
         timeout = 0;
         showButton = false;
@@ -123,7 +123,7 @@ void test_the_pairing_page_from_the_welcome_page_shows_its_ring() {
     TEST_ASSERT_TRUE(Glyph::Ghost == tile.panel);
 }
 
-// The `clear` blanks the tile behind the header bar's back. A page that
+// The clear blanks the tile behind the header bar's back. A page that
 // wants the glyph the tile showed before the clear gets it drawn again: the
 // welcome page's 5 s ghost and the pairing page's button ring are the same
 // glyph.

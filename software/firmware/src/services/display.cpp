@@ -1,13 +1,12 @@
 #include "display.h"
 #include "capturedDisplay.h"
 #include "displayAreas.h"
+#include "display_diff.h"
+#include "panelBus.h"
 #include "pages/footerLayout.h"
 #include "pages/textWrap.h"
 
 #include <esp_log.h>
-
-#include <algorithm>
-#include <atomic>
 
 #include "constants/strings.h"
 #include "footerHint.h"
@@ -17,8 +16,39 @@ U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R2, OLED_RESET, /* clock=*/22,
                                             /* data=*/21);
 SemaphoreHandle_t displayMutex = nullptr;
 
-long timeout = 0;
+std::atomic<long> timeout{0};
 bool showButton = false;
+
+namespace {
+// What the panel holds. Compared with U8g2's buffer on every flush.
+uint8_t shown[display_diff::frameBytes];
+// Rows the panel may not hold as `shown` says: a transfer failed. Bit 0 is
+// buffer row 0. All of them until the first flush.
+uint8_t unknownRows = 0xFF;
+int scrubSlot = 0;
+StatusOverlay overlay = nullptr;
+// What page clears have taken out of the buffer since the last flush, which
+// the overlay draws again.
+bool iconsCleared = false;
+bool timeoutCleared = false;
+
+bool sendTiles(const int row, const int column, const int count) {
+    display.updateDisplayArea(column, row, count, 1);
+    if (panelBus::takeFailure()) {
+        unknownRows |= 1u << row;
+        return false;
+    }
+    const int offset =
+        row * display_diff::rowBytes + column * display_diff::tileBytes;
+    memcpy(shown + offset, display.getBufferPtr() + offset,
+           count * display_diff::tileBytes);
+    return true;
+}
+}  // namespace
+
+#ifdef VERSIONDEV
+DisplayStats displayStats;
+#endif
 
 void initDisplay() {
     ESP_LOGI(TAG, "Initializing display...");
@@ -32,8 +62,10 @@ void initDisplay() {
     display.setI2CAddress(0x3C << 1);  // 0x3C is common for 128x64 OLEDs
     display.setPowerSave(0);
     display.setContrast(255);
+    // U8g2 has started the bus and set the panel up; pictures go its way.
+    panelBus::install(display.getU8x8());
     display.clearBuffer();
-    display.sendBuffer();
+    flushDisplay();
 #ifdef VERSIONDEV
     startScreenCaptureConsole();
 #endif
@@ -41,94 +73,72 @@ void initDisplay() {
     ESP_LOGI(TAG, "Display initialization complete.");
 }
 
-// The refresh helpers send the tiles the clear helpers clear.
-constexpr int ICON_TILES = displayAreas::ICON_TILES;
-constexpr int TIMEOUT_TILES = displayAreas::TIMEOUT_TILES;
-static_assert(footerLayout::TIMEOUT_TILE_X == 128 - 8 * TIMEOUT_TILES,
+void setStatusOverlay(const StatusOverlay draw) { overlay = draw; }
+
+void flushDisplay() {
+    if (overlay != nullptr) overlay(iconsCleared, timeoutCleared);
+    iconsCleared = timeoutCleared = false;
+    display.setMaxClipWindow();
+#ifdef VERSIONDEV
+    const uint32_t started = micros();
+    uint32_t tiles = 0;
+#endif
+    const uint8_t *buffer = display.getBufferPtr();
+    for (int row = 0; row < display_diff::tileRows; ++row) {
+        const int offset = row * display_diff::rowBytes;
+        display_diff::Span spans[display_diff::maxSpans];
+        int count = 1;
+        if (unknownRows & 1u << row) {
+            unknownRows &= ~(1u << row);
+            spans[0].count = display_diff::tileColumns;
+        } else {
+            count = display_diff::changedSpans(shown + offset, buffer + offset,
+                                               spans);
+        }
+        for (int index = 0; index < count; ++index) {
+            // A bus that does not answer costs up to 50 ms a try. The rest of
+            // the picture still differs from `shown`: the next flush sends it.
+            if (!sendTiles(row, spans[index].column, spans[index].count)) return;
+#ifdef VERSIONDEV
+            tiles += spans[index].count;
+#endif
+        }
+    }
+#ifdef VERSIONDEV
+    if (tiles > 0) {
+        displayStats.frames += 1;
+        displayStats.tiles += tiles;
+        displayStats.flushUs += micros() - started;
+    }
+#endif
+}
+
+void scrubDisplay() {
+    constexpr int slotTiles = display_diff::tileColumns / 2;
+    display.setMaxClipWindow();
+    sendTiles(scrubSlot / 2, scrubSlot % 2 * slotTiles, slotTiles);
+    scrubSlot = (scrubSlot + 1) % (2 * display_diff::tileRows);
+}
+
+static_assert(footerLayout::TIMEOUT_TILE_X == displayAreas::TIMEOUT.x0,
               "the footer layout keeps the timeout tile where it is drawn");
 
-// Each clear blanks only its own area of the frame buffer. Never call
-// display.clearBuffer() here: it wipes the whole buffer whatever the clip
-// window, so the buffer (and the USB screen capture) would lose the page the
-// panel still shows (researchanddesire/rad-app#3424).
-void clearIcons() { displayAreas::clear(display, displayAreas::ICONS); }
-
-void clearHeader() { displayAreas::clear(display, displayAreas::HEADER); }
-
-// Set when a page blanks the timeout tile (clearTimeout), which the header
-// bar owns: it then draws what the tile should show again, even the glyph it
-// drew there last (researchanddesire/rad-app#3433). Read without the display
-// mutex, set and taken with it. The header bar blanks the tile itself with
-// displayAreas::clear, which leaves this alone.
-static std::atomic<bool> timeoutTileCleared{false};
-
-bool timeoutTileNeedsDrawing() { return timeoutTileCleared.load(); }
-
-bool takeTimeoutTileCleared() { return timeoutTileCleared.exchange(false); }
-
-void clearTimeout() {
-    displayAreas::clear(display, displayAreas::TIMEOUT);
-    timeoutTileCleared = true;
-}
-
-void clearFooter() { displayAreas::clear(display, displayAreas::FOOTER); }
-
-// The button hint setFooter last drew on the footer row.
+// The header text and the button hint now in the buffer. Play sets its header
+// on every frame, and the text is the same on most of them.
+static footerHint::OnScreen<String> headerOnScreen;
 static footerHint::OnScreen<String> footerOnScreen;
 
-// Set when a page clear has taken the status icons out of the buffer; the
-// header bar draws them again. Read without the display mutex, set and taken
-// with it.
-static std::atomic<bool> statusIconsCleared{false};
-
-bool statusIconsNeedDrawing() { return statusIconsCleared.load(); }
-
-bool takeStatusIconsCleared() { return statusIconsCleared.exchange(false); }
-
-auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
+void clearPage(const bool includeFooter, const bool includeHeader) {
     const auto area = displayAreas::page(includeFooter, includeHeader);
     displayAreas::clear(display, area);
-    if (displayAreas::coversStatusIcons(area)) statusIconsCleared = true;
-    // The page takes the footer row: the next setFooter draws its hint again.
-    if (includeFooter) footerOnScreen.forget();
-}
-
-void refreshIcons() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(0, 7, ICON_TILES, 1);
-}
-
-// Header tiles that may show drawn pixels. setHeader sends only the tiles its
-// old and new text cover; a full header refresh may have drawn anywhere.
-static int headerTilesOnScreen = 16 - ICON_TILES;
-
-void refreshHeader() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(ICON_TILES, 7, 16 - ICON_TILES, 1);
-    headerTilesOnScreen = 16 - ICON_TILES;
-}
-
-void refreshPage(bool includeFooter, bool includeHeader) {
-    display.setMaxClipWindow();
-
-    if (includeFooter) {
-        refreshFooter();
-    }
     if (includeHeader) {
-        refreshHeader();
+        headerOnScreen.forget();
+        iconsCleared = true;
     }
-
-    display.updateDisplayArea(0, 1, 16, 6);
-}
-
-void refreshTimeout() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(0, 0, TIMEOUT_TILES, 1);
-}
-
-void refreshFooter() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(TIMEOUT_TILES, 0, 16 - TIMEOUT_TILES, 1);
+    if (includeFooter) {
+        footerOnScreen.forget();
+        timeoutCleared = true;
+    }
 }
 
 static int strWidth(const String& s) { return display.getStrWidth(s.c_str()); }
@@ -182,25 +192,13 @@ int pageTextWidth(const String& text) {
     return width;
 }
 
-static String lastHeaderText = EMPTY_STRING;
-
 void setHeader(String& text) {
-    if (text == lastHeaderText) {
-        return;
-    }
-    lastHeaderText = text;
+    if (!headerOnScreen.needsDrawing(text, EMPTY_STRING)) return;
     text.toUpperCase();
-    clearHeader();
+    displayAreas::clear(display, displayAreas::HEADER);
     display.setFont(u8g2_font_spleen5x8_mu);
     display.drawStr(0, 8, text.c_str());
-    // Play countdowns change the header every frame. Send the tiles the old
-    // and new text cover (from the left edge) instead of the whole row.
-    const int textTiles = std::min(
-        16 - ICON_TILES, (display.getStrWidth(text.c_str()) + 7) / 8);
-    const int tiles = std::max(textTiles, headerTilesOnScreen);
     display.setMaxClipWindow();
-    if (tiles > 0) display.updateDisplayArea(16 - tiles, 7, tiles, 1);
-    headerTilesOnScreen = textTiles;
 }
 
 void setFooter(String& left, String& right) {
@@ -209,7 +207,10 @@ void setFooter(String& left, String& right) {
     }
     left.toUpperCase();
     right.toUpperCase();
-    clearFooter();
+    // The whole row: a page may have drawn into the corner of the timeout icon.
+    displayAreas::clear(display, displayAreas::TIMEOUT);
+    timeoutCleared = true;
+    displayAreas::clear(display, displayAreas::FOOTER);
     display.setFont(u8g2_font_spleen5x8_mu);
     const int leftWidth = display.getStrWidth(left.c_str());
     const int rightWidth = display.getStrWidth(right.c_str());
@@ -226,5 +227,6 @@ void setFooter(String& left, String& right) {
             footerLayout::HINT_BASELINE - footerLayout::HINT_CAP_HEIGHT,
             footerLayout::HINT_CAP_HEIGHT);
     }
-    refreshFooter();
+    // The pairing page draws its code after the hint.
+    display.setMaxClipWindow();
 }
