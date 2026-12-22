@@ -25,7 +25,11 @@ void runWelcome() {
         left += ".DEV";
 #endif
         auto right = String(serialNumber);
+#ifdef DTT_COMMUNITY_BUILD
+        String header = COMMUNITY_BUILD_HEADER;
+#else
         String header = EMPTY_STRING;
+#endif
 
 #ifdef AUTOPLAY_FOR_VIDEO
         left = "";

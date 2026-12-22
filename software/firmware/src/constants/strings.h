@@ -116,6 +116,8 @@ constexpr char ERROR_HEADER PROGMEM[] = "ERROR";
 constexpr char ERROR_RIGHT_FOOTER PROGMEM[] = "RESET";
 
 constexpr char TRAINER_ID_LABEL PROGMEM[] = "Trainer ID";
+// Header of the start screen of firmware its owner built from the public source.
+constexpr char COMMUNITY_BUILD_HEADER PROGMEM[] = "Community build";
 
 // Bluetooth pairing page (services/blePairing.cpp). Footer text is drawn in
 // capitals, five pixels a character.

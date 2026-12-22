@@ -7,7 +7,8 @@ documentation) are in `../../AGENTS.md`.
 
 - Run `pio` from this directory. Release environments are `staging-v1`,
   `staging-v2`, `production-v1`, and `production-v2`; `migration-staging` and
-  `migration-production` build the legacy-layout bridge.
+  `migration-production` build the legacy-layout bridge. `community`,
+  `community-v1` and `community-v2` are for people's own Trainers.
 - Staging firmware reports the `staging` track and checks
   `https://staging.researchanddesire.com`. Main firmware reports `main` and
   checks `https://dashboard.researchanddesire.com`.
@@ -22,6 +23,14 @@ documentation) are in `../../AGENTS.md`.
   Outside CI, a loopback origin is rewritten to this machine's current LAN IP.
 - Build hooks import helpers from `../scripts/` and `../dev/`; keep those
   helpers there rather than copying them into the project.
+
+## Community builds
+
+- `pio run -e community -t upload` is the one command the README, `../../developer-docs/docs/build-your-own.md` and the assembly guide give to people who build their own firmware. It has to work from a fresh clone on an ordinary laptop: no secret, no internal server, no file from outside this repository.
+- `community` builds nothing itself. `../scripts/detect_board.py` reads the flash size of the connected Trainer and starts `community-v1` or `community-v2`. It needs exactly one USB serial port or `--upload-port`, and refuses when it is not certain.
+- A community build is the production profile with these differences and no others: it never asks for a release (`NO_UPDATE`), shows "Community build" on the start page, names its build `community`, never carries `RAD_PUBLIC_KEY` even when it is in the environment, and forgets the signed origin of the release it replaced (`forgetReplacedRelease`). `pre_build_script.py` applies the rules of a release build to it. Never publish one.
+- `community-v1` has to fit the V1 slot like `production-v1`; the PlatformIO CI checks the size of both.
+- The icons on the screen come from `../scripts/fonts/status_icons.py`, which draws them for this project, and from GNU Unifont and Streamline (see `../../LICENSE`). Never copy glyphs from a font under the GPL into the firmware.
 
 ## Development Safety
 

@@ -59,6 +59,7 @@ void setup() {
     initBoard();
     initEEPROM();
     loadDeviceKey();
+    forgetReplacedRelease();
 #ifndef PROVISION
     initFastLEDs();
 #endif
