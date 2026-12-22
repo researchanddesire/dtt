@@ -9,6 +9,7 @@
 
 #include "pages/TextPages.h"
 #include "pages/failedPage.h"
+#include "pages/provisionErrorPage.h"
 #include "pages/segmentDetails.h"
 #include "services/blePairing.h"
 #include "services/display.h"
@@ -215,9 +216,7 @@ constexpr auto provisionTimedOut = []() {
 };
 
 constexpr auto drawProvisionError = []() {
-    drawTextPage(TextPage{.header = dashboardState.needsRelink
-                                        ? "Re-link Trainer"
-                                        : "Provision Failed",
+    drawTextPage(TextPage{.header = provisionErrorPage::header(provisionError),
                           .icon = 483,
                           .content = provisionError,
                           .rightFooter = "Retry",
