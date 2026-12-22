@@ -91,11 +91,7 @@ class EnduranceSegment final : public SegmentBase {
     }
 
     [[nodiscard]] String valueString() const override {
-        // Returns the time remaining in seconds, pretty-printed to 2 decimal
-        // places, using String only
-        float timeRemaining = float(params.target - currentValue) / 1000.0f;
-        if (timeRemaining < 0) timeRemaining = 0;
-        return String(timeRemaining, 2) + " s";
+        return timeLeftText();
     }
 
     // Update dynamic training boundaries based on progress and

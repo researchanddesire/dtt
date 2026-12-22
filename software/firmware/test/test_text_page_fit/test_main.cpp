@@ -10,8 +10,11 @@
 #include "../../src/constants/strings.h"
 #include "../../src/pages/failedPage.h"
 #include "../../src/pages/footerLayout.h"
+#include "../../src/pages/provisionErrorPage.h"
 #include "../../src/pages/segmentDetails.h"
 #include "../../src/pages/textWrap.h"
+#include "../../src/pages/titledPage.h"
+#include "helvB08Widths.h"
 #include "helvR08Widths.h"
 
 void setUp() {}
@@ -79,6 +82,33 @@ void test_the_old_offline_text_did_not_fit() {
 void test_the_offline_header_fits_its_row() {
     TEST_ASSERT_LESS_OR_EQUAL(13 * 8,
                               5 * static_cast<int>(sizeof(PAGE_OFFLINE_HEADER) - 1));
+}
+
+// researchanddesire/rad-app#3516: the re-link instruction took three lines and
+// the Trainer showed only "Press Re-link for this / trainer in the dashboard,".
+void test_the_relink_page_shows_its_whole_instruction() {
+    const auto lines = wrap(PAGE_RELINK_CONTENT);
+    TEST_ASSERT_EQUAL(textWrap::LINES_UNDER_ICON, lines.size());
+    TEST_ASSERT_EQUAL_STRING("Press Re-link in the", lines[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("dashboard, then Retry", lines[1].c_str());
+
+    TEST_ASSERT_EQUAL(3, wrap("Press Re-link for this trainer in the "
+                              "dashboard, then Retry").size());
+}
+
+// The page kept "Re-link Trainer" over any error that came after the first
+// re-link answer, so a server or network fault read as a linking problem.
+void test_only_the_relink_instruction_gets_the_relink_header() {
+    using provisionErrorPage::header;
+    TEST_ASSERT_EQUAL_STRING(PAGE_RELINK_HEADER,
+                             header(std::string(PAGE_RELINK_CONTENT)));
+    for (const char* error :
+         {"", "HTTP 500", "Network error: read Timeout",
+          "Network error, try again", "Timed out", "Save failed",
+          "WiFi disconnected", "WiFi failed after 10 retries"}) {
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(PAGE_PROVISION_FAILED_HEADER,
+                                         header(std::string(error)), error);
+    }
 }
 
 // Every page that draws one of these texts under an icon.
@@ -318,6 +348,21 @@ void test_a_freeform_segment_shows_its_length_and_pace() {
     // No pace to keep: the length alone.
     TEST_ASSERT_EQUAL_STRING("20 min", goalText(Goal::PACE, 1200, 0).c_str());
     TEST_ASSERT_EQUAL_STRING("20 min", goalText(Goal::PACE, 1200, NAN).c_str());
+}
+
+// researchanddesire/rad-app#3518: the built-in session is five repetitions, but
+// its page said "1 segment, 5 minutes", and it ended with the placeholder
+// "Default Final Text". The description names the same goal as the segment's own
+// page, and both texts take one line.
+void test_the_built_in_session_says_what_it_plays() {
+    TEST_ASSERT_EQUAL_STRING("1 segment, 5 reps", DEFAULT_SESSION_DESCRIPTION);
+    TEST_ASSERT_EQUAL_STRING(
+        ("1 segment, " + goalText(Goal::REPETITIONS, DEFAULT_SEGMENT_REPS, 0))
+            .c_str(),
+        DEFAULT_SESSION_DESCRIPTION);
+    assertOneLine(DEFAULT_SESSION_DESCRIPTION);
+    TEST_ASSERT_EQUAL_STRING("Good Job", DEFAULT_SESSION_FINAL_TEXT);
+    assertOneLine(DEFAULT_SESSION_FINAL_TEXT);
 }
 
 // A line with the difficulty that would wrap loses the difficulty instead:
@@ -595,6 +640,180 @@ void test_the_three_strikes_page_says_the_session_restarts_by_itself() {
                              hintWidth(THREE_STRIKES_RIGHT_FOOTER)));
 }
 
+// --- Pages with a title: session, toy and segment names (titledPage.h) ---
+
+namespace {
+
+std::vector<std::string> wrapTitle(const std::string& title) {
+    std::vector<std::string> lines;
+    textWrap::forEachLine(title, DISPLAY_WIDTH, helvB08::strWidth,
+                          [&](const std::string& l) { lines.push_back(l); });
+    return lines;
+}
+
+int linesOf(const std::string& text) {
+    return static_cast<int>(wrap(text).size());
+}
+
+titledPage::Fit<std::string> fitTitle(const std::string& title,
+                                      const std::string& tagline,
+                                      const std::string& text = "") {
+    return titledPage::fit(title, true, linesOf(tagline), linesOf(text),
+                           DISPLAY_WIDTH, helvB08::strWidth);
+}
+
+// The last baseline of a centred page as drawTextPage lays it out: it centres
+// on calculateContentHeight, which counts the gap under the last title or
+// tagline too.
+int titledPageLastBaseline(bool icon, int titleLines, int taglineLines,
+                           int textLines) {
+    int centred = icon ? textWrap::ICON_HEIGHT + textWrap::ICON_GAP : 0;
+    centred += titledPage::TITLE_GAP + textWrap::blockHeight(titleLines);
+    if (taglineLines > 0) {
+        centred += titledPage::TAGLINE_GAP + textWrap::blockHeight(taglineLines);
+    }
+    centred += textWrap::blockHeight(textLines);
+    return textWrap::centredTop(centred) +
+           titledPage::contentHeight(icon, titleLines, taglineLines, textLines);
+}
+
+// Every line of the page ends above the footer row, and the name is whole or
+// its start up to a word followed by "...".
+void assertTitledPageShows(const std::string& title, const std::string& tagline,
+                           const std::string& text = "") {
+    const std::string page = title + " | " + tagline + " | " + text;
+    const auto fitted = fitTitle(title, tagline, text);
+    const auto lines = wrapTitle(fitted.title);
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
+        textWrap::FOOTER_TOP - textWrap::TEXT_DESCENT,
+        titledPageLastBaseline(fitted.icon, static_cast<int>(lines.size()),
+                               linesOf(tagline), linesOf(text)),
+        page.c_str());
+    for (const auto& line : lines) {
+        TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(DISPLAY_WIDTH, helvB08::strWidth(line),
+                                          page.c_str());
+    }
+    if (fitted.title == title) return;
+    TEST_ASSERT_FALSE_MESSAGE(fitted.icon, page.c_str());
+    TEST_ASSERT_TRUE_MESSAGE(endsWith(fitted.title, textShorten::ELLIPSIS),
+                             fitted.title.c_str());
+    const std::string kept =
+        withSpaces(fitted.title.substr(0, fitted.title.size() - 3));
+    TEST_ASSERT_EQUAL_MESSAGE(0, title.compare(0, kept.size(), kept),
+                              fitted.title.c_str());
+}
+
+}  // namespace
+
+// Widths the title font gives these names (u8g2 getStrWidth, measured with
+// U8g2 2.36.12 on a computer).
+void test_title_widths_match_the_title_font() {
+    TEST_ASSERT_EQUAL(164, helvB08::strWidth("Slow and steady evening training"));
+    TEST_ASSERT_EQUAL(123, helvB08::strWidth("Slow and steady evening"));
+    TEST_ASSERT_EQUAL(150, helvB08::strWidth("Silicone Dragon, Medium, Firm"));
+    TEST_ASSERT_EQUAL(94, helvB08::strWidth("Session Complete!"));
+}
+
+// Names of one line, and of two with nothing under them, look as before.
+void test_a_name_that_fits_keeps_its_icon() {
+    for (const auto& [name, tagline] :
+         std::vector<std::pair<std::string, std::string>>{
+             {"Warm Up", "Breathe and take it slow"},
+             {"Warm Up", ""},
+             {DEFAULT_TOY_NAME, DEFAULT_TOY_DESCRIPTION},
+             {"Slow and steady evening training", ""}}) {
+        const auto fitted = fitTitle(name, tagline);
+        TEST_ASSERT_TRUE_MESSAGE(fitted.icon, name.c_str());
+        TEST_ASSERT_EQUAL_STRING(name.c_str(), fitted.title.c_str());
+        assertTitledPageShows(name, tagline);
+    }
+    // A page without an icon does not get one.
+    TEST_ASSERT_FALSE(titledPage::fit(std::string("Session Complete!"), false, 1,
+                                      0, DISPLAY_WIDTH, helvB08::strWidth)
+                          .icon);
+}
+
+// researchanddesire/rad-app#3517: the session page put the tagline, and the
+// toy page the toy's tagline (its text), on row 58 and below, in the footer.
+void test_a_two_line_name_with_a_tagline_goes_without_the_icon() {
+    const std::string session = "Slow and steady evening training";
+    const std::string tagline = "Breathe and take it slow";
+    TEST_ASSERT_EQUAL(2, wrapTitle(session).size());
+    TEST_ASSERT_FALSE(titledPage::fits(true, 2, 1, 0));
+    auto fitted = fitTitle(session, tagline);
+    TEST_ASSERT_FALSE(fitted.icon);
+    TEST_ASSERT_EQUAL_STRING(session.c_str(), fitted.title.c_str());
+    assertTitledPageShows(session, tagline);
+
+    const std::string toy = "Silicone Dragon, Medium, Firm";
+    const std::string toyTagline = "Rinse it before you start";
+    TEST_ASSERT_EQUAL(2, wrapTitle(toy).size());
+    fitted = fitTitle(toy, "", toyTagline);
+    TEST_ASSERT_FALSE(fitted.icon);
+    TEST_ASSERT_EQUAL_STRING(toy.c_str(), fitted.title.c_str());
+    assertTitledPageShows(toy, "", toyTagline);
+}
+
+// The dashboard takes session names of up to 128 characters: the name is
+// shortened, the tagline is not.
+void test_a_name_longer_than_the_page_ends_with_an_ellipsis() {
+    const std::string name =
+        "A long and slow evening session with plenty of breaks, some deeper "
+        "rounds in the middle and a very gentle finish to end the day";
+    TEST_ASSERT_LESS_OR_EQUAL(128, name.size());
+    TEST_ASSERT_GREATER_THAN(4, wrapTitle(name).size());
+    TEST_ASSERT_EQUAL(4, wrapTitle(fitTitle(name, "").title).size());
+    TEST_ASSERT_EQUAL(3, wrapTitle(fitTitle(name, "Take it slow").title).size());
+    TEST_ASSERT_TRUE(endsWith(fitTitle(name, "Take it slow").title, "..."));
+    assertTitledPageShows(name, "");
+    assertTitledPageShows(name, "Take it slow");
+    // Wide taglines of 25 characters take up to three lines.
+    assertTitledPageShows(name, "WWWW WWWW WWWW WWWW WWWWW");
+    assertTitledPageShows("Warm Up", "WWWW WWWW WWWW WWWW WWWWW");
+}
+
+// Names and taglines the dashboard can send, made of words of every width.
+void test_every_dashboard_name_and_tagline_fits() {
+    const char* words[] = {"a",     "I",     "go",      "WW",      "keep",
+                           "slow",  "pace,", "evening", "Dragon,", "30",
+                           "MMMMM", "Firm",  "wwwwwww", "steady",  "100%"};
+    const int wordCount = sizeof(words) / sizeof(words[0]);
+    unsigned seed = 3517;
+    auto randomText = [&](size_t longest) {
+        std::string text;
+        for (;;) {
+            seed = seed * 1103515245u + 12345u;
+            const std::string word = words[(seed >> 16) % wordCount];
+            const std::string next = text.empty() ? word : text + " " + word;
+            if (next.size() > longest) return text;
+            text = next;
+            seed = seed * 1103515245u + 12345u;
+            if ((seed >> 16) % 9 == 0) return text;
+        }
+    };
+    int withIcon = 0;
+    int shortened = 0;
+    for (int n = 0; n < 4000; ++n) {
+        const std::string name = randomText(128);
+        const std::string tagline = n % 3 == 0 ? "" : randomText(25);
+        assertTitledPageShows(name, tagline);
+        assertTitledPageShows(name, "", tagline);
+        const auto fitted = fitTitle(name, tagline);
+        withIcon += fitted.icon ? 1 : 0;
+        shortened += fitted.title != name ? 1 : 0;
+    }
+    TEST_ASSERT_GREATER_THAN(0, withIcon);
+    TEST_ASSERT_GREATER_THAN(0, shortened);
+}
+
+// The final page has no icon, so its title ("Session Complete!") leaves three
+// lines for the final message, which the dashboard keeps to 50 characters.
+void test_the_final_message_fits_under_its_title() {
+    TEST_ASSERT_TRUE(titledPage::fits(false, 1, 3, 0));
+    TEST_ASSERT_FALSE(titledPage::fits(false, 1, 4, 0));
+    TEST_ASSERT_LESS_OR_EQUAL(54, titledPageLastBaseline(false, 1, 3, 0));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -602,6 +821,8 @@ int main(int, char**) {
     RUN_TEST(test_the_offline_page_text_fits);
     RUN_TEST(test_the_old_offline_text_did_not_fit);
     RUN_TEST(test_the_offline_header_fits_its_row);
+    RUN_TEST(test_the_relink_page_shows_its_whole_instruction);
+    RUN_TEST(test_only_the_relink_instruction_gets_the_relink_header);
     RUN_TEST(test_the_other_icon_page_texts_fit);
     RUN_TEST(test_line_breaks_in_the_text_end_a_line);
     RUN_TEST(test_a_word_wider_than_the_line_keeps_a_line_of_its_own);
@@ -612,6 +833,7 @@ int main(int, char**) {
     RUN_TEST(test_a_divider_stays_clear_of_both_hints);
     RUN_TEST(test_counted_segments_show_their_unit);
     RUN_TEST(test_a_freeform_segment_shows_its_length_and_pace);
+    RUN_TEST(test_the_built_in_session_says_what_it_plays);
     RUN_TEST(test_the_difficulty_is_left_out_when_the_line_would_wrap);
     RUN_TEST(test_every_dashboard_segment_line_fits);
     RUN_TEST(test_centred_content_keeps_its_descenders_above_the_footer);
@@ -624,5 +846,11 @@ int main(int, char**) {
     RUN_TEST(test_every_dashboard_failure_text_is_readable);
     RUN_TEST(test_an_unmeasured_text_goes_without_the_icon);
     RUN_TEST(test_the_three_strikes_page_says_the_session_restarts_by_itself);
+    RUN_TEST(test_title_widths_match_the_title_font);
+    RUN_TEST(test_a_name_that_fits_keeps_its_icon);
+    RUN_TEST(test_a_two_line_name_with_a_tagline_goes_without_the_icon);
+    RUN_TEST(test_a_name_longer_than_the_page_ends_with_an_ellipsis);
+    RUN_TEST(test_every_dashboard_name_and_tagline_fits);
+    RUN_TEST(test_the_final_message_fits_under_its_title);
     return UNITY_END();
 }

@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <unity.h>
 
+#include <string>
+
 #include "bounce.h"
 #include "endurance.h"
 #include "freeform.h"
@@ -209,6 +211,20 @@ void test_endurance_value_string() {
     segment.currentValue = 10000;  // 10 seconds elapsed
     String result = segment.valueString();
     TEST_ASSERT_TRUE(result.indexOf("20.00 s") >= 0);  // 20 seconds remaining
+}
+
+void test_time_left_text() {
+    EnduranceSegment segment(createEnduranceParams(30.0f));
+    const auto textAt = [&segment](const int leftMs) {
+        segment.currentValue = segment.params.target - leftMs;
+        return std::string(segment.valueString().c_str());
+    };
+    TEST_ASSERT_EQUAL_STRING("30.00 s", textAt(30000).c_str());
+    TEST_ASSERT_EQUAL_STRING("9.87 s", textAt(9870).c_str());
+    TEST_ASSERT_EQUAL_STRING("3.05 s", textAt(3049).c_str());
+    TEST_ASSERT_EQUAL_STRING("0.01 s", textAt(5).c_str());
+    TEST_ASSERT_EQUAL_STRING("0.00 s", textAt(4).c_str());
+    TEST_ASSERT_EQUAL_STRING("0.00 s", textAt(-40).c_str());
 }
 
 // ===== BOUNCE TESTS =====
@@ -963,6 +979,7 @@ void setup() {
     RUN_TEST(test_endurance_time_tracking);
     RUN_TEST(test_endurance_streak_tracking);
     RUN_TEST(test_endurance_value_string);
+    RUN_TEST(test_time_left_text);
 
     // Bounce tests
     RUN_TEST(test_bounce_initialization);

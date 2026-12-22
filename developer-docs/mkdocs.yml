@@ -20,6 +20,7 @@ nav:
       - Distance Sensor: hardware/distance-sensor.md
   - Firmware:
       - Device States: firmware/device-states.md
+      - Drawing and Tasks: firmware/drawing-and-tasks.md
       - Flashing & Streams: firmware/flashing.md
       - Error Catalog: firmware/error-catalog.md
       - Offline Cache: firmware/offline-cache.md

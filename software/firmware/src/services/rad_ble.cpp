@@ -577,7 +577,13 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
             return settingsFetchDiagnostic(args);
 #endif
 #ifndef PROVISION
-        TrainingGuard guard(trainingMutex);
+        // As in snapshot(): no hardware reading with the training lock held.
+        const bool hardwareOnly = path == "button.main" ||
+                                  path.startsWith("analog.") ||
+                                  path.startsWith("power.");
+        std::unique_lock<ESP32RecursiveMutex> guard(trainingMutex,
+                                                    std::defer_lock);
+        if (!hardwareOnly) guard.lock();
 #endif
         JsonDocument document;
         document["path"] = path;
@@ -995,10 +1001,11 @@ String snapshot(radble::Surface surface, void*) {
     }
 #endif
     const String currentState = stateName();
+    // Hardware is read without the training lock, which both play loops take
+    // on every pass: the ADC samples for tens of milliseconds, and the power
+    // reading, new once a second, takes over 100.
+    if (surface == radble::Surface::Essential) refreshPowerTelemetry();
 #ifndef PROVISION
-    // Hardware surfaces sample the ADC for up to tens of milliseconds and read
-    // no training state. Holding the training lock for them stalled play
-    // (the power refresh runs once a second).
     const bool hardwareOnly = surface == radble::Surface::Button ||
                               surface == radble::Surface::Analog ||
                               surface == radble::Surface::Power;
@@ -1017,7 +1024,6 @@ String snapshot(radble::Surface surface, void*) {
 #endif
             break;
         case radble::Surface::Essential:
-            refreshPowerTelemetry();
             document["state"] = currentState;
             document["powered"] = true;
             document["batteryPercent"] = powerTelemetry.percent;

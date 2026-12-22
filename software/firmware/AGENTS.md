@@ -52,6 +52,15 @@ documentation) are in `../../AGENTS.md`.
 - Keep Wi-Fi credentials, fixture identities, and raw device logs outside the repository.
 - A missing device or incomplete three-minute observation must fail validation.
 
+## Screen, light and play loop
+
+- `../../developer-docs/docs/firmware/drawing-and-tasks.md` describes the display pipeline, the task priorities and how to measure frame times; keep it in step.
+- A page draws its whole picture into the buffer and calls `flushDisplay()`. Never send tiles from a page, blank the panel between pages, or release `displayMutex` with half a picture in the buffer.
+- Send pictures only through `services/panelBus.cpp`. `services/display_diff.h` is the OSSM firmware's file; change both together.
+- Keep the play, sensor and light tasks above the network and storage tasks, and keep heap work out of a play frame.
+- Never read hardware (battery, charger, sensor), the flash or the network with `trainingMutex` held: both play loops take it on every pass.
+- Measure a change to drawing or task priorities on hardware with a development build (`PLAY_RATE`): the emulator has no bus timing.
+
 ## Development display capture
 
 - Development builds expose the read-only USB `screen` command; staging and production omit it.

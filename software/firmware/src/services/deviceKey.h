@@ -40,8 +40,6 @@ struct DeviceKeyResult {
 // or empty while it provisions; a key for another trainer is never stored.
 DeviceKeyResult requestDeviceKey(const String &heldTrainerId);
 
-// The screen text that asks the owner to re-link the trainer.
-extern const char *const RELINK_MESSAGE;
 // The dashboard holds this trainer bound to a key this device does not hold:
 // shows the re-link page after preflight.
 void markRelinkNeeded();

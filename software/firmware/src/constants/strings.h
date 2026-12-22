@@ -22,16 +22,24 @@ constexpr char DEFAULT_ID PROGMEM[] = "_default";
 constexpr char DEFAULT_SEGMENT_NAME PROGMEM[] = "Repetition";
 constexpr char DEFAULT_SEGMENT_DIFFICULTY PROGMEM[] = "Easy";
 constexpr char DEFAULT_SEGMENT_TYPE PROGMEM[] = "repetition";
-constexpr char DEFAULT_SEGMENT_TARGET PROGMEM[] = "5";
 constexpr char DEFAULT_SEGMENT_START_POSITION PROGMEM[] = "16";
 constexpr char DEFAULT_SEGMENT_END_POSITION PROGMEM[] = "2";
 
 constexpr char DEFAULT_TOY_NAME PROGMEM[] = "Starter Toy";
 constexpr char DEFAULT_TOY_DESCRIPTION PROGMEM[] = "6 inch, pink";
 
+// The built-in session, played when no dashboard session is stored: one
+// Repetition segment (defaultSegment in Session.h). Its number of reps is
+// written once, here, so the description cannot differ from what is played.
+#define DEFAULT_SEGMENT_REPS 5
+#define DTT_TO_TEXT_(value) #value
+#define DTT_TO_TEXT(value) DTT_TO_TEXT_(value)
+
 constexpr char DEFAULT_SESSION_NAME PROGMEM[] = "Default Session";
-constexpr char DEFAULT_SESSION_DESCRIPTION PROGMEM[] = "1 segment, 5 minutes";
-constexpr char DEFAULT_SESSION_FINAL_TEXT PROGMEM[] = "Default Final Text";
+constexpr char DEFAULT_SESSION_DESCRIPTION PROGMEM[] =
+    "1 segment, " DTT_TO_TEXT(DEFAULT_SEGMENT_REPS) " reps";
+// The dashboard's own default final message.
+constexpr char DEFAULT_SESSION_FINAL_TEXT PROGMEM[] = "Good Job";
 
 constexpr char SESSION_HEADER PROGMEM[] = "SESSION";
 constexpr char TOY_HEADER PROGMEM[] = "TOY";
@@ -72,6 +80,13 @@ constexpr char PAGE_OFFLINE_CONTENT PROGMEM[] =
 
 constexpr char PAGE_SETTINGS_STALE_CONTENT PROGMEM[] =
     "Couldn't refresh settings. Using your last session.";
+
+// The provisioning error page (pages/provisionErrorPage.h). The re-link text
+// names the button the owner presses in the dashboard, then the one here.
+constexpr char PAGE_PROVISION_FAILED_HEADER PROGMEM[] = "Provision Failed";
+constexpr char PAGE_RELINK_HEADER PROGMEM[] = "Re-link Trainer";
+constexpr char PAGE_RELINK_CONTENT PROGMEM[] =
+    "Press Re-link in the dashboard, then Retry";
 
 constexpr char PAGE_BAD_HEALTH_CHECK_URL PROGMEM[] = DOCS_URL "/e-dtt-1";
 

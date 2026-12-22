@@ -15,9 +15,8 @@ using Hint = footerHint::OnScreen<std::string>;
 const std::string NONE;
 
 // A small model of the footer row as display.cpp drives it: setFooter draws
-// and sends the hint when the record says so; clearPage with the footer
-// clears the row and forgets the hint; refreshPage with the footer sends the
-// row as it now is.
+// the hint when the record says so; clearPage with the footer clears the row
+// and forgets the hint; flushDisplay sends the row as it now is.
 struct FooterRow {
     Hint hint;
     std::string buffer;  // the hint in the frame buffer
@@ -26,13 +25,12 @@ struct FooterRow {
     void setFooter(const std::string &left, const std::string &right) {
         if (!hint.needsDrawing(left, right)) return;
         buffer = left + "|" + right;
-        screen = buffer;
     }
     void clearPageWithFooter() {
         buffer.clear();
         hint.forget();
     }
-    void refreshPageWithFooter() { screen = buffer; }
+    void flushDisplay() { screen = buffer; }
 };
 
 }  // namespace
@@ -77,7 +75,7 @@ void test_a_hint_set_before_the_clear_is_lost() {
     FooterRow row;
     row.setFooter(NONE, "OK");
     row.clearPageWithFooter();
-    row.refreshPageWithFooter();
+    row.flushDisplay();
     TEST_ASSERT_EQUAL_STRING("", row.screen.c_str());
 }
 
@@ -88,7 +86,7 @@ void test_a_qr_page_keeps_its_hint() {
         FooterRow row;
         row.clearPageWithFooter();
         row.setFooter(NONE, hint);
-        row.refreshPageWithFooter();
+        row.flushDisplay();
         TEST_ASSERT_EQUAL_STRING((std::string("|") + hint).c_str(),
                                  row.screen.c_str());
     }
@@ -101,11 +99,11 @@ void test_a_qr_page_drawn_again_keeps_its_hint() {
     for (int draw = 0; draw < 2; ++draw) {
         row.clearPageWithFooter();
         row.setFooter(NONE, "Skip");
-        row.refreshPageWithFooter();
+        row.flushDisplay();
         TEST_ASSERT_EQUAL_STRING("|Skip", row.screen.c_str());
 
         row.clearPageWithFooter();
-        row.refreshPageWithFooter();
+        row.flushDisplay();
         TEST_ASSERT_EQUAL_STRING("", row.screen.c_str());
     }
 }
