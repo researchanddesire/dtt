@@ -115,13 +115,14 @@ constexpr Glyph GLYPHS[] = {
     {7, 6, 0},  // '~'
 };
 
-inline int strWidth(const std::string& text) {
+// The width of `text` in the font whose glyphs (' ' to '~') are `glyphs`.
+inline int strWidthIn(const Glyph* glyphs, const std::string& text) {
     int width = 0;
     const Glyph* first = nullptr;
     const Glyph* last = nullptr;
     for (const char c : text) {
         if (c < ' ' || c > '~') continue;
-        last = &GLYPHS[c - ' '];
+        last = &glyphs[c - ' '];
         if (first == nullptr) first = last;
         width += last->advance;
     }
@@ -131,6 +132,8 @@ inline int strWidth(const std::string& text) {
     }
     return width;
 }
+
+inline int strWidth(const std::string& text) { return strWidthIn(GLYPHS, text); }
 
 }  // namespace helvR08
 

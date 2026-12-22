@@ -79,6 +79,11 @@ constexpr int TEXT_ASCENT = 8;
 constexpr int TEXT_DESCENT = 2;
 constexpr int TEXT_LINE_STEP = 11;
 
+// Rows from the first row of `lines` lines of text to their last baseline.
+constexpr int blockHeight(int lines) {
+    return lines > 0 ? TEXT_ASCENT + (lines - 1) * TEXT_LINE_STEP : 0;
+}
+
 // funIconsFont glyphs are 21 rows tall; drawTextPage leaves 4 rows under one.
 constexpr int ICON_HEIGHT = 21;
 constexpr int ICON_GAP = 4;

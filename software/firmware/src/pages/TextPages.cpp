@@ -3,6 +3,7 @@
 #include "qrLink.h"
 #include "qrcode.h"
 #include "textWrap.h"
+#include "titledPage.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
 
@@ -98,16 +99,14 @@ static int calculateContentHeight(const TextPage& page, bool hasIcon) {
     if (page.title.length() > 0) {
         display.setFont(u8g2_font_helvB08_tr);
         const int titleLines = calculateWrappedTextLines(0, page.title.c_str());
-        // Title spacing: 4px gap + height of all wrapped lines
-        calcY += 4 + titleLines * display.getFontAscent();
+        calcY += titledPage::TITLE_GAP + textWrap::blockHeight(titleLines);
     }
     
     // Calculate tagline height if present
     if (page.tagline.length() > 0) {
         display.setFont(u8g2_font_helvR08_tr);
         const int taglineLines = calculateWrappedTextLines(0, page.tagline.c_str());
-        // Tagline spacing: 2px gap + height of all wrapped lines
-        calcY += 2 + taglineLines * display.getFontAscent();
+        calcY += titledPage::TAGLINE_GAP + textWrap::blockHeight(taglineLines);
     }
     
     // Calculate content height if present
@@ -163,8 +162,23 @@ void drawTextPage(TextPage page) {
         clearPage();
         display.setFont(u8g2_font_helvR08_tr);
 
-        const bool hasIcon = page.icon > -1;
-        
+        bool hasIcon = page.icon > -1;
+        if (page.title.length() > 0) {
+            // A long name goes without the icon, or is shortened, before it
+            // pushes the line under it into the footer (titledPage.h).
+            const int taglineLines = calculateWrappedTextLines(0, page.tagline);
+            const int contentLines =
+                calculateWrappedTextLines(page.x, page.content);
+            display.setFont(u8g2_font_helvB08_tr);
+            const auto fitted = titledPage::fit(
+                page.title, hasIcon, taglineLines, contentLines,
+                display.getDisplayWidth(), [](const String& text) -> int {
+                    return display.getStrWidth(text.c_str());
+                });
+            hasIcon = fitted.icon;
+            page.title = fitted.title;
+        }
+
         // Calculate starting Y position (centered if requested)
         int startY = 8 + page.y;  // Default starting position (below header)
         if (page.center) {
@@ -187,14 +201,14 @@ void drawTextPage(TextPage page) {
             display.getStrWidth(page.title.c_str());
             const int lines =
                 drawWrappedText(0, iconY, page.title.c_str(), true);
-            iconY += 4 + lines * display.getFontAscent();
+            iconY += titledPage::TITLE_GAP + textWrap::blockHeight(lines);
         }
 
         if (page.tagline.length() > 0) {
             display.setFont(u8g2_font_helvR08_tr);
             const int taglineLines =
                 drawWrappedText(0, iconY, page.tagline.c_str(), true);
-            iconY += 2 + taglineLines * display.getFontAscent();
+            iconY += titledPage::TAGLINE_GAP + textWrap::blockHeight(taglineLines);
         }
 
         if (page.content.length() > 0) {
