@@ -37,6 +37,11 @@ static_assert(CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN == 16384 &&
 #if __has_include("mqtt.h")
 #include "mqtt.h"
 #define RAD_HIL_LOCKBOX_MQTT
+// The bench broker comes from the build configuration of the products that
+// use MQTT. The Trainer has no MQTT client and defines none.
+#ifndef RAD_HIL_MQTT_SERVER
+#error "Define RAD_HIL_MQTT_SERVER for hardware observation builds that use MQTT"
+#endif
 #endif
 #if __has_include("CertificateDateClient.h")
 #include "CertificateDateClient.h"
@@ -113,6 +118,12 @@ std::atomic<bool> internet{false};
 
 unsigned long long uptimeMs() {
     return static_cast<unsigned long long>(esp_timer_get_time() / 1000);
+}
+
+unsigned unusedStack(const char* name) {
+    // These services live for the entire boot; no transient/deleted task handles.
+    const auto task = xTaskGetHandle(name);
+    return task ? static_cast<unsigned>(uxTaskGetStackHighWaterMark(task)) : 0;
 }
 
 bool checkInternet() {
@@ -214,7 +225,7 @@ void observeTask(void*) {
 #if defined(RAD_HIL_LOCKBOX_MQTT)
         // Retain the original Lockbox gate's staging MQTT requirement.
         applicationReady = applicationReady && mqttConnected && mqtt_server != nullptr &&
-            std::strcmp(mqtt_server, "mqtts://x15ff600.ala.us-east-1.emqxsl.com") == 0;
+            std::strcmp(mqtt_server, RAD_HIL_MQTT_SERVER) == 0;
 #endif
         emitHealth(
             "RAD_HEALTH {\"event\":\"heartbeat\",\"boot_id\":%lu,\"uptime_ms\":%llu,"
@@ -227,9 +238,15 @@ void observeTask(void*) {
             WiFi.SSID() == "IoT_PHB" ? "true" : "false", WiFi.localIP().toString().c_str(),
             reachable ? "true" : "false", static_cast<unsigned long>(sampled-lastNetwork),
             static_cast<unsigned long>(disconnects.load(std::memory_order_relaxed)));
-        // RAD_PERF carries the heap and every task's unused stack, this
-        // observer's included. It replaces the RAD_DIAG stack lines, whose
-        // room the 4 MB image needs.
+        Serial.printf("\nRAD_DIAG observer_stack_free=%u heap=%u max_alloc=%u\n",
+                      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                      ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+        Serial.printf("\nRAD_DIAG network_stack_free=%u\n", unusedStack("rad-hil-net"));
+        Serial.printf("\nRAD_DIAG button_stack_free=%u header_stack_free=%u led_stack_free=%u state_stack_free=%u ble_stack_free=%u stack_unit=%u\n",
+                      unusedStack("drawButtonTask"), unusedStack("drawBatteryTask"),
+                      unusedStack("ledsTask"), unusedStack("stateMonitor"),
+                      unusedStack("rad-ble-v1"), static_cast<unsigned>(configMINIMAL_STACK_SIZE));
+        // Memory, frame rates and task stacks (services/radPerf.h).
         radPerfReport(bootId, radPerfTasks, sizeof(radPerfTasks) / sizeof(radPerfTasks[0]));
         vTaskDelay(pdMS_TO_TICKS(5000));
     }

@@ -1,0 +1,26 @@
+{
+  "schema": "rad-scenario/1",
+  "id": "stored-session",
+  "name": "Largest stored session",
+  "description": "Boot with a session of 100 segments in the cache, the largest page the dashboard sends, and let the Trainer load it offline. The load is the most RAM a session costs: the parsed page and the session made from it are in memory together. The run ends on the first calibration page, where only the session is left: a load that keeps the page shows as less free RAM at the end.",
+  "boot": {"primed": true, "stored_session": {"segments": 100}},
+  "limits": {"firmware_ms": 60000, "wall_s": 2400},
+  "expect": {
+    "ram_free_min_at_least": 45000,
+    "ram_free_end_at_least": 80000,
+    "stack_peak_pct_at_most": 90,
+    "milestones": ["welcome", "state play.loadSettings", "state play.calibration.min"]
+  },
+  "steps": [
+    {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: skip the welcome page", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Stored session", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor": 16, "label": "toy held with its tip at 16 cm"},
+      {"at": 3000, "press": 150, "label": "button pressed: next (taken once the session is loaded)", "retry_until": "state play.calibration.min"}
+    ]},
+    {"after": "state play.calibration.min", "chapter": "Calibration", "label": "session loaded", "do": [
+      {"at": 5000, "end": true}
+    ]}
+  ]
+}

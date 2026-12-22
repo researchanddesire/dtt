@@ -1,0 +1,94 @@
+{
+  "schema": "rad-scenario/1",
+  "id": "session-soak",
+  "name": "Sessions in a row",
+  "description": "A stored session of one segment played four times without a restart: after each final page the Trainer loads the session from its cache again and plays it again (the calibration of the first round is kept). What one session leaves allocated shows as free RAM that does not come back: free RAM is read on the session page of every round, and the last round may have at most 1 KB less than the second.",
+  "boot": {"primed": true, "stored_session": {"segments": 1}},
+  "drift": {"at": "state play.details.session", "settle_ms": 1000, "skip": 1},
+  "limits": {"firmware_ms": 390000, "wall_s": 7800},
+  "expect": {
+    "ram_free_min_at_least": 65000,
+    "ram_largest_min_at_least": 60000,
+    "ram_free_drift_at_most": 1024,
+    "stack_peak_pct_at_most": 90,
+    "milestones": ["welcome", "training started", "result", "state play.final"]
+  },
+  "steps": [
+    {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: skip the welcome page", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Session 1", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor": 16, "label": "toy held with its tip at 16 cm"},
+      {"at": 2000, "press": 150, "label": "button pressed: next", "retry_until": "state play.calibration.min"}
+    ]},
+    {"after": "state play.calibration.min", "timeout_ms": 30000, "do": [
+      {"at": 1500, "press": 150, "label": "button pressed: tip position", "retry_until": "state play.calibration.max"}
+    ]},
+    {"after": "state play.calibration.max", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor_ramp": {"to": 4, "ms": 800}, "label": "toy moved in to 4 cm"},
+      {"at": 2000, "press": 150, "label": "button pressed: deepest position", "retry_until": "state play.details.session"}
+    ]},
+    {"after": "state play.details.session", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor_ramp": {"to": 14.5, "ms": 800}, "label": "toy moved back out"},
+      {"at": 2500, "press": 1300, "label": "button held: play"}
+    ]},
+    {"after": "training started", "timeout_ms": 90000, "do": [
+      {"at": 500, "strokes": {"count": 7, "tip_cm": 14.5, "deep_cm": 5, "period_ms": 7500, "in_ms": 4750, "hold_ms": 800, "out_ms": 1000}, "label": "five repetitions, following the window"}
+    ]},
+    {"after": "result", "timeout_ms": 30000, "do": [
+      {"at": 200, "sensor": 14.5},
+      {"at": 4000, "press": 150, "label": "button pressed: next", "retry_until": "state play.final"}
+    ]},
+    {"after": "state play.final", "label": "session 1 complete", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: start again", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Session 2", "timeout_ms": 30000, "do": [
+      {"at": 2000, "press": 150, "label": "button pressed: next", "retry_until": "state play.details.session"}
+    ]},
+    {"after": "state play.details.session", "timeout_ms": 30000, "do": [
+      {"at": 2500, "press": 1300, "label": "button held: play"}
+    ]},
+    {"after": "training started", "timeout_ms": 90000, "do": [
+      {"at": 500, "strokes": {"count": 7, "tip_cm": 14.5, "deep_cm": 5, "period_ms": 7500, "in_ms": 4750, "hold_ms": 800, "out_ms": 1000}, "label": "five repetitions, following the window"}
+    ]},
+    {"after": "result", "timeout_ms": 30000, "do": [
+      {"at": 200, "sensor": 14.5},
+      {"at": 4000, "press": 150, "label": "button pressed: next", "retry_until": "state play.final"}
+    ]},
+    {"after": "state play.final", "label": "session 2 complete", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: start again", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Session 3", "timeout_ms": 30000, "do": [
+      {"at": 2000, "press": 150, "label": "button pressed: next", "retry_until": "state play.details.session"}
+    ]},
+    {"after": "state play.details.session", "timeout_ms": 30000, "do": [
+      {"at": 2500, "press": 1300, "label": "button held: play"}
+    ]},
+    {"after": "training started", "timeout_ms": 90000, "do": [
+      {"at": 500, "strokes": {"count": 7, "tip_cm": 14.5, "deep_cm": 5, "period_ms": 7500, "in_ms": 4750, "hold_ms": 800, "out_ms": 1000}, "label": "five repetitions, following the window"}
+    ]},
+    {"after": "result", "timeout_ms": 30000, "do": [
+      {"at": 200, "sensor": 14.5},
+      {"at": 4000, "press": 150, "label": "button pressed: next", "retry_until": "state play.final"}
+    ]},
+    {"after": "state play.final", "label": "session 3 complete", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: start again", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Session 4", "timeout_ms": 30000, "do": [
+      {"at": 2000, "press": 150, "label": "button pressed: next", "retry_until": "state play.details.session"}
+    ]},
+    {"after": "state play.details.session", "timeout_ms": 30000, "do": [
+      {"at": 2500, "press": 1300, "label": "button held: play"}
+    ]},
+    {"after": "training started", "timeout_ms": 90000, "do": [
+      {"at": 500, "strokes": {"count": 7, "tip_cm": 14.5, "deep_cm": 5, "period_ms": 7500, "in_ms": 4750, "hold_ms": 800, "out_ms": 1000}, "label": "five repetitions, following the window"}
+    ]},
+    {"after": "result", "timeout_ms": 30000, "do": [
+      {"at": 200, "sensor": 14.5},
+      {"at": 4000, "press": 150, "label": "button pressed: next", "retry_until": "state play.final"}
+    ]},
+    {"after": "state play.final", "chapter": "Done", "label": "session 4 complete", "do": [
+      {"at": 4000, "end": true}
+    ]}
+  ]
+}

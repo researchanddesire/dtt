@@ -3,7 +3,11 @@
 #include <Arduino.h>
 #include <atomic>
 #include "constants/Version.h"
+#include "factoryId.h"
 #include "serialIdentityProtocol.h"
+#ifdef DTT_BLE_PAIRING_BENCH_HOOK
+#include "button.h"
+#endif
 #include <serialIdentityBuild.h>
 #ifdef VERSIONDEV
 #include "screenCaptureLogging.h"
@@ -33,7 +37,7 @@ void announce() {
              unsigned((mac >> 24) & 255), unsigned((mac >> 32) & 255), unsigned((mac >> 40) & 255));
     const serialIdentity::Info info{RAD_ID_PRODUCT, RAD_ID_MODEL, VERSION, FIRMWARE_TRACK,
         FIRMWARE_BUILD_SHA, deviceId, RAD_ID_FLASH_BYTES, RAD_ID_PSRAM_BYTES,
-        ESP.getFlashChipSize(), ESP.getPsramSize()};
+        ESP.getFlashChipSize(), ESP.getPsramSize(), factoryIdText()};
     char frame[640];
     const size_t size = serialIdentity::format(frame, sizeof(frame), info);
     if (size) Serial.write(reinterpret_cast<const uint8_t*>(frame), size);
@@ -56,6 +60,10 @@ void console(void*) {
                     lastAnnouncement = millis();
                 }
             }
+#ifdef DTT_BLE_PAIRING_BENCH_HOOK
+            else if (strcmp(command, "ble-pair") == 0) requestBenchDoublePress();
+            else if (strcmp(command, "ble-forget") == 0) requestBenchLongPress();
+#endif
 #ifdef VERSIONDEV
             else if (const auto handler = developmentCommand.load()) handler(command);
 #endif
@@ -83,6 +91,8 @@ void configureSerialIdentityUsb() {
 
 void startSerialIdentity() {
     if (identityTask) return;
+    // Read the eFuse record here, in setup(), before any report needs it.
+    loadFactoryId();
 #ifdef VERSIONDEV
     // Board startup can log before display initialization registers its console.
     // Serialize those logs before the boot identity task can write its first frame.

@@ -8,11 +8,14 @@
 #include <atomic>
 #include <optional>
 #include <memory>
+#include <new>
 
 #include "SPIFFS.h"
 #include "CertificateDateClient.h"
 #include "FirmwareProvenance.h"
 #include "esp_flash.h"
+#include "services/deviceKey.h"
+#include "services/pairingPoll.h"
 #include "services/upload_queue.h"
 #include "state/state.h"
 #include "utils/update.hpp"
@@ -23,6 +26,8 @@
 #include "constants/strings.h"
 #ifndef PROVISION
 #include "uuid.hpp"
+#include <HeldCalibration.h>
+#include <SegmentList.h>
 #include <SessionValidation.h>
 #endif
 
@@ -63,7 +68,20 @@ std::optional<Session> ownSession;
 std::atomic<bool> controllerActive{false};
 std::atomic<bool> controllerReleasePending{false};
 std::atomic<bool> controllerReleaseNotice{false};
+
+// Puts the calibration the Trainer holds on the session just put in place.
+// One copy of the code: V1 images have little room left.
+__attribute__((noinline)) void putHeldCalibration() {
+    const HeldCalibration action = applyHeldCalibration(session, DEFAULT_ID);
+    if (action == HeldCalibration::Applied)
+        ESP_LOGI(WIFI_TAG, "session uses the calibration made on the trainer");
+    else if (action == HeldCalibration::AskAgain)
+        ESP_LOGI(WIFI_TAG, "session names another toy; calibration needed");
+}
 }  // namespace
+
+// Out of line: the state machine inlines its actions in several places.
+void rememberCalibratedToy() { noteCalibratedToy(session, DEFAULT_ID); }
 
 bool controllerSessionActive() { return controllerActive.load(); }
 
@@ -119,10 +137,13 @@ void restoreOwnSessionIfReleased() {
         const bool isCalibrated = session.isCalibrated;
         const float minPosition = session.calibratedMinPosition;
         const float maxPosition = session.calibratedMaxPosition;
+        const uint32_t calibratedToyKey = session.calibratedToyKey;
         session = *ownSession;
         session.isCalibrated = isCalibrated;
         session.calibratedMinPosition = minPosition;
         session.calibratedMaxPosition = maxPosition;
+        session.calibratedToyKey = calibratedToyKey;
+        putHeldCalibration();
         currentSegment.reset();
     }
     ESP_LOGI(WIFI_TAG, "controller let go; own session restored");
@@ -324,11 +345,20 @@ int postJson(const String &endpoint, const JsonDocument &doc,
         currentClient->stop();
         return HTTPC_ERROR_CONNECTION_REFUSED;
     }
-    const char *responseHeaders[] = {"Content-Encoding"};
-    http.collectHeaders(responseHeaders, 1);
+    const char *responseHeaders[] = {"Content-Encoding",
+                                     deviceKey::IDENTITY_HEADER};
+    http.collectHeaders(responseHeaders, 2);
     http.addHeader("Accept-Encoding", "identity");
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Authorization", "Bearer " + String(RAD_PUBLIC_KEY));
+    {
+        // Proves this trainer once it holds its device key (rad-app#3138).
+        char token[deviceKey::TOKEN_TEXT_LENGTH + 1] = {};
+        if (copyDeviceToken(token)) {
+            http.addHeader(deviceKey::TOKEN_HEADER, token);
+        }
+        memset(token, 0, sizeof(token));
+    }
     http.addHeader("ngrok-skip-browser-warning", "true");
     http.addHeader("X-RAD-Firmware-Provenance-Capability", "1");
     const auto provenanceToken = firmware::provenance::currentToken();
@@ -382,6 +412,10 @@ int postJson(const String &endpoint, const JsonDocument &doc,
 #endif
     }
 
+    if (httpResponseCode > 0 && metrics) {
+        metrics->identityRefusal = static_cast<uint8_t>(deviceKey::refusalFrom(
+            http.header(deviceKey::IDENTITY_HEADER).c_str()));
+    }
     if (httpResponseCode > 0) {
         const String encoding = http.header("Content-Encoding");
         const int responseSize = http.getSize();
@@ -410,13 +444,21 @@ int postJson(const String &endpoint, const JsonDocument &doc,
 #ifndef PROVISION
 void checkIfPairedTask(void *pvParameters) {
     auto isInCorrectState = []() { return stateMachine->is("pairing"_s); };
+    const uint32_t shownSince = millis();
 
     while (isInCorrectState()) {
         getIsPaired();
         if (dashboardState.isPaired) {
             break;
         }
-        vTaskDelay(2000 / portTICK_PERIOD_MS);
+        // The pairing screen has no time limit: ask less often once it has
+        // been up a while, and wait in short steps so leaving the screen
+        // ends this task at once (rad-app#3350).
+        const uint32_t waitMs = pairingPoll::delayMs(millis() - shownSince);
+        for (uint32_t waited = 0; waited < waitMs && isInCorrectState();
+             waited += 250) {
+            vTaskDelay(250 / portTICK_PERIOD_MS);
+        }
     }
 
     if (dashboardState.isPaired) {
@@ -484,8 +526,8 @@ void provisionTask(void *pvParameters) {
     vTaskDelete(nullptr);
 };
 
-bool getTrainerIdAndSerial() {
-    ESP_LOGD(WIFI_TAG, "about to get trainerID");
+namespace {
+bool waitForWifi() {
     int timeout = 0;
     while (WiFiClass::status() != WL_CONNECTED && timeout < 10) {
         delay(1000);
@@ -495,16 +537,39 @@ bool getTrainerIdAndSerial() {
         provisionError = "WiFi disconnected";
         return false;
     }
+    return true;
+}
 
+bool saveProvisionedIdentity(const String &newTrainerId, int newSerialNumber) {
+    if (!saveToEEPROM(newTrainerId, newSerialNumber)) {
+        provisionError = "Save failed";
+        return false;
+    }
+    // Force the update step to resolve once using the newly provisioned
+    // trainer ID.
+    invalidateFirmwareUpdateDecision();
+    return true;
+}
+
+// Asks the dashboard for this trainer's identity by hardware address. A
+// trainer that holds its device key sends its token (postJson); one the
+// dashboard holds bound to a key this device lacks needs its owner.
+bool provisionByMac() {
     JsonDocument doc;
     doc["macAddress"] = WiFi.macAddress();
 
     String payload = "{}";
-    const int httpResponseCode = postJson("/provision", doc, &payload, 15000);
+    DashboardResponseMetrics metrics;
+    const int httpResponseCode =
+        postJson("/provision", doc, &payload, 15000, &metrics);
     ESP_LOGD(WIFI_TAG, "provision HTTP %d", httpResponseCode);
 
     if (httpResponseCode != 200) {
-        if (httpResponseCode < 0) {
+        const auto refusal =
+            static_cast<deviceKey::Refusal>(metrics.identityRefusal);
+        if (refusal == deviceKey::Refusal::TokenRequired) {
+            markRelinkNeeded();
+        } else if (httpResponseCode < 0) {
             provisionError = "Network error: " +
                              HTTPClient::errorToString(httpResponseCode);
         } else {
@@ -529,14 +594,79 @@ bool getTrainerIdAndSerial() {
         return false;
     }
 
-    if (!saveToEEPROM(String(trainerIdFromJson), serialNumberFromJson)) {
-        provisionError = "Save failed";
-        return false;
+    return saveProvisionedIdentity(String(trainerIdFromJson),
+                                   serialNumberFromJson);
+}
+
+// A blank trainer: its device key brings its identity with it. Dashboards
+// without keys, and trainers they do not know yet, provision by MAC as before.
+bool provisionIdentity() {
+    if (hasDeviceKey()) return provisionByMac();
+
+    const DeviceKeyResult key = requestDeviceKey(String());
+    switch (key.answer) {
+        case deviceKey::KeyAnswer::Granted:
+            if (!key.stored) {
+                provisionError = "Save failed";
+                return false;
+            }
+            return saveProvisionedIdentity(key.trainerId, key.serialNumber);
+        case deviceKey::KeyAnswer::RelinkNeeded:
+            markRelinkNeeded();
+            return false;
+        default:
+            break;
     }
-    // Force the update step to resolve once using the newly provisioned
-    // trainer ID.
-    invalidateFirmwareUpdateDecision();
+    if (!provisionByMac()) return false;
+    // A trainer the dashboard has just created takes its key at once; if that
+    // fails, the next boot's preflight asks again.
+    if (key.answer == deviceKey::KeyAnswer::ProvisionFirst) {
+        requestDeviceKey(trainerId);
+    }
     return true;
+}
+
+#ifndef PROVISION
+// The trainer holds its ID, but the dashboard wants a key this device does
+// not hold: its owner has pressed Re-link (or is about to).
+bool relinkDeviceKey() {
+    if (hasDeviceKey()) {
+        dashboardState.needsRelink = false;
+        return true;
+    }
+    const DeviceKeyResult key = requestDeviceKey(trainerId);
+    if (key.answer == deviceKey::KeyAnswer::Granted && key.stored) {
+        dashboardState.needsRelink = false;
+        return true;
+    }
+    switch (key.answer) {
+        case deviceKey::KeyAnswer::RelinkNeeded:
+            markRelinkNeeded();
+            break;
+        case deviceKey::KeyAnswer::Granted:
+            provisionError = "Save failed";
+            break;
+        default:
+            provisionError =
+                key.httpStatus > 0 ? "HTTP " + String(key.httpStatus)
+                                   : String("Network error, try again");
+            break;
+    }
+    return false;
+}
+#endif  // PROVISION
+}  // namespace
+
+bool getTrainerIdAndSerial() {
+    ESP_LOGD(WIFI_TAG, "about to get trainerID");
+    if (!waitForWifi()) return false;
+#ifdef PROVISION
+    // The factory and repair images always fetch the identity again.
+    return provisionIdentity();
+#else
+    if (trainerId.isEmpty()) return provisionIdentity();
+    return relinkDeviceKey();
+#endif
 }
 
 #ifndef PROVISION
@@ -675,7 +805,7 @@ static void sessionFromJson(JsonDocument &sessionJson) {
 
     const auto segments = sessionJson["segments"].as<JsonArray>();
     auto type = TrainingType::REPETITION;
-    session.segments.clear();
+    resetSegmentList(session.segments, segments.size());
 
     for (const auto &i : segments) {
         JsonObject segment = i;
@@ -751,8 +881,12 @@ static void sessionFromJson(JsonDocument &sessionJson) {
         session.isCalibrated = true;
         session.calibratedMinPosition = session.toy->calibration.maxCm;
         session.calibratedMaxPosition = session.toy->calibration.minCm;
+        noteCalibratedToy(session, DEFAULT_ID);
     }
 
+    // A page without a usable toy calibration trains on the range the Trainer
+    // calibrated, or asks again when it names another toy.
+    putHeldCalibration();
 };
 
 namespace {
@@ -937,7 +1071,12 @@ bool applySessionDocument(JsonDocument sessionJson, String &error,
     return true;
 }
 
-void loadSessionTask(void *pvParameters) {
+// A task function ends in vTaskDelete(), which never returns, so nothing
+// declared in the task function itself is ever destroyed. The parsed session
+// document (several KB for a full page) stayed allocated after every load.
+// The work, and everything it owns, lives in a function that returns.
+namespace {
+void runLoadSession() {
     const uint32_t generation = getSettingsFetchStatus().generation;
     JsonDocument sessionJson;
     String error;
@@ -972,10 +1111,19 @@ void loadSessionTask(void *pvParameters) {
         status.cacheSource = cacheSource;
         status.cacheMounted = cacheMounted;
     });
+}
+}  // namespace
+
+void loadSessionTask(void *pvParameters) {
+    runLoadSession();
     vTaskDelete(nullptr);
 }
 
-void fetchSettingsTask(void *pvParameters) {
+// Fetches, validates, stores and installs one session page. Returns on every
+// path, so the request, the response body and the parsed session are released
+// before the caller goes on (see runLoadSession()).
+namespace {
+bool fetchAndInstallSession() {
     const uint32_t generation = beginSettingsFetchStatus();
     JsonDocument sessionJson;
 
@@ -988,8 +1136,7 @@ void fetchSettingsTask(void *pvParameters) {
         // Fall back to the validated cache while offline.
         ESP_LOGD(WIFI_TAG, "no wifi, loading cached settings");
         stateMachine->process_event(session_load_failed{});
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
     ESP_LOGD(WIFI_TAG, "about to fetch settings");
     JsonDocument doc;
@@ -1031,8 +1178,7 @@ void fetchSettingsTask(void *pvParameters) {
                  httpResponseCode, WiFiClass::status() == WL_CONNECTED,
                  healthCheckPassed);
         stateMachine->process_event(session_load_failed{});
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
 
     String validationError;
@@ -1067,8 +1213,7 @@ void fetchSettingsTask(void *pvParameters) {
     if (!valid || !pageMatches) {
         ESP_LOGW(WIFI_TAG, "dashboard session rejected; keeping cached session");
         stateMachine->process_event(session_load_failed{});
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
 
     bool installed = false;
@@ -1123,16 +1268,27 @@ void fetchSettingsTask(void *pvParameters) {
     });
     if (!installed) {
         ESP_LOGW(WIFI_TAG, "dashboard session was not installed");
-        vTaskDelete(nullptr);
-        return;
+        return false;
     }
+    return true;
+}
+
+void runFetchSettings() {
+    if (!fetchAndInstallSession()) return;
 
     // We're confirmed online (get-settings just returned 200) — opportunistically
     // drain any training results queued from an earlier offline/low-heap moment.
+    // The parsed session page is already released: each upload needs the RAM
+    // for its own TLS session.
     flushUploadQueue();
 
     ESP_LOGD(WIFI_TAG, "settings fetched, got %d / %d segments with pageIdx %d",
              session.segments.size(), session.segmentCount, session.pageIdx);
+}
+}  // namespace
+
+void fetchSettingsTask(void *pvParameters) {
+    runFetchSettings();
     vTaskDelete(nullptr);
 }
 
@@ -1193,29 +1349,43 @@ void saveResultsTask(void* parameter) {
 
 #endif  // PROVISION (sessionFromJson through saveResultsTask)
 
-void getIsPaired() {
+uint8_t getIsPaired() {
 #ifdef PROVISION
     dashboardState.isPaired = false;
-    return;
+    return 0;
 #else
     // if not connected to wifi, return
     if (WiFiClass::status() != WL_CONNECTED) {
         dashboardState.isPaired = true;
-        return;
+        return 0;
     }
     // Nothing to check against yet; provisioning runs before pairing.
     if (trainerId.isEmpty()) {
         dashboardState.isPaired = false;
-        return;
+        return 0;
     }
     JsonDocument doc;
     doc["trainerId"] = trainerId;
     addPhysicalFlashSize(doc);
     String payload;
     int httpResponseCode = -1;
+    DashboardResponseMetrics metrics;
     for (int attempt = 0; attempt < 3; ++attempt) {
-        httpResponseCode = postJson("/is-paired", doc, &payload);
+        httpResponseCode =
+            postJson("/is-paired", doc, &payload, 15000, &metrics);
         if (httpResponseCode == 200) {
+            break;
+        }
+        // An identity refusal does not change on a retry.
+        const auto refusal =
+            static_cast<deviceKey::Refusal>(metrics.identityRefusal);
+        if (refusal == deviceKey::Refusal::TokenRequired ||
+            refusal == deviceKey::Refusal::TokenRefused) {
+            break;
+        }
+        // Nor does any other answer, "not paired" (418) included: ask again
+        // only when no answer came or the server failed (rad-app#3350).
+        if (!pairingPoll::retryAfter(httpResponseCode)) {
             break;
         }
         vTaskDelay(500 / portTICK_PERIOD_MS);  // small delay before retry
@@ -1227,11 +1397,21 @@ void getIsPaired() {
         ESP_LOGD(WIFI_TAG, "not paired");
         dashboardState.isPaired = false;
     }
+    return httpResponseCode == 200 ? 0 : metrics.identityRefusal;
 #endif  // PROVISION
 }
 
 #ifndef PROVISION
-void sendCalibrationToBackend(float minCm, float maxCm) {
+namespace {
+// What the calibration upload task sends: taken while the calibration is
+// stored, so a session loaded meanwhile does not change it.
+struct CalibrationUpload {
+    String sessionId;
+    float minCm;
+    float maxCm;
+};
+
+void uploadCalibration(const String &sessionId, float minCm, float maxCm) {
     // if not connected to wifi, return silently
     if (WiFiClass::status() != WL_CONNECTED) {
         ESP_LOGD(WIFI_TAG,
@@ -1241,7 +1421,7 @@ void sendCalibrationToBackend(float minCm, float maxCm) {
 
     // Prepare payload for calibrate-toy endpoint
     JsonDocument doc;
-    doc["sessionId"] = session.id;
+    doc["sessionId"] = sessionId;
     doc["minCm"] = minCm;
     doc["maxCm"] = maxCm;
 
@@ -1254,5 +1434,34 @@ void sendCalibrationToBackend(float minCm, float maxCm) {
 #endif
 
     ESP_LOGD(WIFI_TAG, "calibration upload HTTP %d", httpResponseCode);
+}
+
+void runCalibrationUpload(CalibrationUpload *parameter) {
+    std::unique_ptr<CalibrationUpload> upload(parameter);
+    if (upload) uploadCalibration(upload->sessionId, upload->minCm, upload->maxCm);
+}
+}  // namespace
+
+void sendCalibrationToBackend(float minCm, float maxCm) {
+    uploadCalibration(session.id, minCm, maxCm);
+}
+
+void calibrationUploadTask(void *pvParameters) {
+    runCalibrationUpload(static_cast<CalibrationUpload *>(pvParameters));
+    vTaskDelete(nullptr);
+}
+
+void startCalibrationUpload(float minCm, float maxCm) {
+    if (WiFiClass::status() != WL_CONNECTED) return;
+    auto *upload = new (std::nothrow) CalibrationUpload{session.id, minCm, maxCm};
+    // No room for the task's stack is no room for a TLS session either: the
+    // Trainer keeps the calibration it holds and goes on without the upload.
+    if (!upload || xTaskCreatePinnedToCore(calibrationUploadTask,
+                                           calibrationUploadTaskName,
+                                           8 * configMINIMAL_STACK_SIZE, upload, 1,
+                                           &calibrationUploadTaskHandle, 1) != pdPASS) {
+        delete upload;
+        ESP_LOGW(WIFI_TAG, "calibration upload skipped: no memory for its task");
+    }
 }
 #endif  // PROVISION

@@ -32,6 +32,8 @@ extern TaskHandle_t fetchSettingsTaskHandle;
 extern TaskHandle_t loadSessionTaskHandle;
 extern TaskHandle_t checkIfPairedTaskHandle;
 extern TaskHandle_t notifyTrainingTaskHandle;
+extern TaskHandle_t calibrationUploadTaskHandle;
+extern TaskHandle_t blePairingTaskHandle;
 
 constexpr char ledsTaskName PROGMEM[] = "ledsTask";
 constexpr char distanceTaskName PROGMEM[] = "distanceTask";
@@ -42,6 +44,8 @@ constexpr char fetchSettingsTaskName PROGMEM[] = "fetchSettingsTask";
 constexpr char loadSessionTaskName PROGMEM[] = "loadSessionTask";
 constexpr char checkIfPairedTaskName PROGMEM[] = "checkIfPairedTask";
 constexpr char notifyTrainingTaskName PROGMEM[] = "notifyTrainingTask";
+constexpr char calibrationUploadTaskName PROGMEM[] = "calibrationUpload";
+constexpr char blePairingTaskName PROGMEM[] = "blePairingTask";
 #endif  // PROVISION
 
 #endif  // HANDLES_H

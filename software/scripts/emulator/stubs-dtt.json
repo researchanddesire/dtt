@@ -1,0 +1,52 @@
+[
+  {
+    "function": "CFastLED::show",
+    "returns": null,
+    "stands_in_for": "RMT (the three RGB LEDs); the colour is read from the firmware's `leds` array instead"
+  },
+  {
+    "function": "u8x8_byte_arduino_hw_i2c",
+    "returns": 1,
+    "stands_in_for": "I2C to the SSD1306 panel; the panel is modelled from u8g2_SendBuffer and u8g2_UpdateDisplayArea in gdbside/world.py"
+  },
+  {
+    "function": "i2c_master_cmd_begin",
+    "returns": 0,
+    "stands_in_for": "I2C to the SSD1306 panel once services/panelBus.cpp sends the pictures; nothing else is on the bus"
+  },
+  {
+    "function": "adc1_get_raw",
+    "returns": 0,
+    "stands_in_for": "ADC; replaced by the distance sensor and battery model in gdbside/world.py"
+  },
+  {
+    "function": "__digitalRead",
+    "returns": 0,
+    "stands_in_for": "the button (GPIO35) and the 5 V probe (GPIO14); replaced in gdbside/world.py, other pins read as QEMU has them"
+  },
+  {
+    "function": "esp_bt_controller_init",
+    "returns": 0,
+    "stands_in_for": "Bluetooth controller"
+  },
+  {
+    "function": "esp_bt_controller_enable",
+    "returns": 0,
+    "stands_in_for": "Bluetooth controller"
+  },
+  {
+    "function": "esp_vhci_host_register_callback",
+    "returns": 0,
+    "stands_in_for": "Bluetooth controller (answered by gdbside/fake_hci.py)"
+  },
+  {
+    "function": "esp_vhci_host_check_send_available",
+    "returns": 1,
+    "stands_in_for": "Bluetooth controller (answered by gdbside/fake_hci.py)"
+  },
+  {
+    "function": "esp_wifi_start",
+    "returns": 0,
+    "stands_in_for": "Wi-Fi radio"
+  }
+]

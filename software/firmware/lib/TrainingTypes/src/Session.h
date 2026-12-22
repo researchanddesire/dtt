@@ -29,7 +29,7 @@ struct Segment {
     PassFailConfig passFail;
 };
 
-static const Segment defaultSegment = {
+inline const Segment defaultSegment = {
     .id = DEFAULT_ID,
     .idx = 0,
     .name = DEFAULT_SEGMENT_NAME,
@@ -37,7 +37,7 @@ static const Segment defaultSegment = {
     .type = TrainingType::REPETITION,
     .params =
         {
-            .target = 5,
+            .target = DEFAULT_SEGMENT_REPS,
             .startPosition = 16,
             .endPosition = 2,
             .trainingDepthIncrease = 1,
@@ -60,7 +60,7 @@ struct Toy {
     ToyCalibration calibration;
 };
 
-static const Toy defaultToy = {.id = DEFAULT_ID,
+inline const Toy defaultToy = {.id = DEFAULT_ID,
                                .name = DEFAULT_TOY_NAME,
                                .tagline = DEFAULT_TOY_DESCRIPTION};
 
@@ -69,7 +69,7 @@ struct IconConfig {
     int set_id = 588;
 };
 
-static const IconConfig defaultIconConfig = {.set = "streamline",
+inline const IconConfig defaultIconConfig = {.set = "streamline",
                                              .set_id = 588};
 
 struct Session {
@@ -93,6 +93,8 @@ struct Session {
     bool isCalibrated = false;
     float calibratedMinPosition = 0.0;
     float calibratedMaxPosition = 0.0;
+    // The toy the held calibration belongs to (toyKey; 0 when none was named).
+    uint32_t calibratedToyKey = 0;
     std::map<String, int> segmentFailureCounts;  // segmentId -> failure count
 };
 

@@ -1,20 +1,55 @@
 #include "display.h"
 #include "capturedDisplay.h"
+#include "displayAreas.h"
+#include "display_diff.h"
+#include "panelBus.h"
 #include "radPerf.h"
+#include "pages/footerLayout.h"
+#include "pages/textWrap.h"
 
 #include <esp_log.h>
 
-#include <algorithm>
-
 #include "constants/strings.h"
+#include "footerHint.h"
 
 static auto TAG = "DISPLAY";
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2_R2, OLED_RESET, /* clock=*/22,
                                             /* data=*/21);
 SemaphoreHandle_t displayMutex = nullptr;
 
-long timeout = 0;
+std::atomic<long> timeout{0};
 bool showButton = false;
+
+namespace {
+// What the panel holds. Compared with U8g2's buffer on every flush.
+uint8_t shown[display_diff::frameBytes];
+// Rows the panel may not hold as `shown` says: a transfer failed. Bit 0 is
+// buffer row 0. All of them until the first flush.
+uint8_t unknownRows = 0xFF;
+int scrubSlot = 0;
+StatusOverlay overlay = nullptr;
+// What page clears have taken out of the buffer since the last flush, which
+// the overlay draws again.
+bool iconsCleared = false;
+bool timeoutCleared = false;
+
+bool sendTiles(const int row, const int column, const int count) {
+    display.updateDisplayArea(column, row, count, 1);
+    if (panelBus::takeFailure()) {
+        unknownRows |= 1u << row;
+        return false;
+    }
+    const int offset =
+        row * display_diff::rowBytes + column * display_diff::tileBytes;
+    memcpy(shown + offset, display.getBufferPtr() + offset,
+           count * display_diff::tileBytes);
+    return true;
+}
+}  // namespace
+
+#ifdef VERSIONDEV
+DisplayStats displayStats;
+#endif
 
 void initDisplay() {
     ESP_LOGI(TAG, "Initializing display...");
@@ -28,8 +63,10 @@ void initDisplay() {
     display.setI2CAddress(0x3C << 1);  // 0x3C is common for 128x64 OLEDs
     display.setPowerSave(0);
     display.setContrast(255);
+    // U8g2 has started the bus and set the panel up; pictures go its way.
+    panelBus::install(display.getU8x8());
     display.clearBuffer();
-    display.sendBuffer();
+    flushDisplay();
 #ifdef VERSIONDEV
     startScreenCaptureConsole();
 #endif
@@ -37,275 +74,168 @@ void initDisplay() {
     ESP_LOGI(TAG, "Display initialization complete.");
 }
 
-#define ICON_TILES 3
-#define TIMEOUT_TILES 1
+void setStatusOverlay(const StatusOverlay draw) { overlay = draw; }
 
-void clearIcons() {
-    display.setClipWindow(128 - 8 * ICON_TILES, 0, 128, 8);
-    display.clearBuffer();
-}
-
-void clearHeader() {
-    display.setClipWindow(0, 0, 128 - 8 * ICON_TILES, 8);
-    display.clearBuffer();
-}
-
-void clearTimeout() {
-    display.setClipWindow(128 - 8 * TIMEOUT_TILES, 56, 128, 64);
-    display.clearBuffer();
-}
-
-void clearFooter() {
-    display.setClipWindow(0, 56, 128 - 8 * TIMEOUT_TILES, 64);
-    display.clearBuffer();
-}
-
-auto clearPage(const bool includeFooter, const bool includeHeader) -> void {
-    const int y1 = includeHeader ? 0 : 8;
-    const int y2 = includeFooter ? 64 : 56;
-
-    display.setClipWindow(0, y1, 128, y2);
-    display.clearBuffer();
-}
-
-void refreshIcons() {
+void flushDisplay() {
+    if (overlay != nullptr) overlay(iconsCleared, timeoutCleared);
+    iconsCleared = timeoutCleared = false;
     display.setMaxClipWindow();
-    display.updateDisplayArea(0, 7, ICON_TILES, 1);
-}
-
-// Header tiles that may show drawn pixels. setHeader sends only the tiles its
-// old and new text cover; a full header refresh may have drawn anywhere.
-static int headerTilesOnScreen = 16 - ICON_TILES;
-
-void refreshHeader() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(ICON_TILES, 7, 16 - ICON_TILES, 1);
-    headerTilesOnScreen = 16 - ICON_TILES;
-}
-
-void refreshPage(bool includeFooter, bool includeHeader) {
-    display.setMaxClipWindow();
-
-    if (includeFooter) {
-        refreshFooter();
+    // Test Rig builds count and time the pictures that reach the panel.
+    RadPerfDraw picture;
+    bool sent = false;
+#ifdef VERSIONDEV
+    const uint32_t started = micros();
+    uint32_t tiles = 0;
+#endif
+    const uint8_t *buffer = display.getBufferPtr();
+    for (int row = 0; row < display_diff::tileRows; ++row) {
+        const int offset = row * display_diff::rowBytes;
+        display_diff::Span spans[display_diff::maxSpans];
+        int count = 1;
+        if (unknownRows & 1u << row) {
+            unknownRows &= ~(1u << row);
+            spans[0].count = display_diff::tileColumns;
+        } else {
+            count = display_diff::changedSpans(shown + offset, buffer + offset,
+                                               spans);
+        }
+        for (int index = 0; index < count; ++index) {
+            // A bus that does not answer costs up to 50 ms a try. The rest of
+            // the picture still differs from `shown`: the next flush sends it.
+            if (!sendTiles(row, spans[index].column, spans[index].count)) {
+                if (!sent) picture.cancel();
+                return;
+            }
+            sent = true;
+#ifdef VERSIONDEV
+            tiles += spans[index].count;
+#endif
+        }
     }
+    if (!sent) picture.cancel();
+#ifdef VERSIONDEV
+    if (tiles > 0) {
+        displayStats.frames += 1;
+        displayStats.tiles += tiles;
+        displayStats.flushUs += micros() - started;
+    }
+#endif
+}
+
+void scrubDisplay() {
+    constexpr int slotTiles = display_diff::tileColumns / 2;
+    display.setMaxClipWindow();
+    sendTiles(scrubSlot / 2, scrubSlot % 2 * slotTiles, slotTiles);
+    scrubSlot = (scrubSlot + 1) % (2 * display_diff::tileRows);
+}
+
+static_assert(footerLayout::TIMEOUT_TILE_X == displayAreas::TIMEOUT.x0,
+              "the footer layout keeps the timeout tile where it is drawn");
+
+// The header text and the button hint now in the buffer. Play sets its header
+// on every frame, and the text is the same on most of them.
+static footerHint::OnScreen<String> headerOnScreen;
+static footerHint::OnScreen<String> footerOnScreen;
+
+void clearPage(const bool includeFooter, const bool includeHeader) {
+    const auto area = displayAreas::page(includeFooter, includeHeader);
+    displayAreas::clear(display, area);
     if (includeHeader) {
-        refreshHeader();
+        headerOnScreen.forget();
+        iconsCleared = true;
     }
-
-    display.updateDisplayArea(0, 1, 16, 6);
-    // Every page body goes out here: one frame for the Test Rig. Header,
-    // icon, footer and timeout refreshes alone are not page frames.
-    radPerfFrame();
+    if (includeFooter) {
+        footerOnScreen.forget();
+        timeoutCleared = true;
+    }
 }
 
-void refreshTimeout() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(0, 0, TIMEOUT_TILES, 1);
-}
-
-void refreshFooter() {
-    display.setMaxClipWindow();
-    display.updateDisplayArea(TIMEOUT_TILES, 0, 16 - TIMEOUT_TILES, 1);
-}
+static int strWidth(const String& s) { return display.getStrWidth(s.c_str()); }
 
 int drawWrappedText(const int x, const int y, const String& text,
                     const bool center) {
-    const int maxWidth = display.getDisplayWidth() - x;
     const int lineHeight = display.getMaxCharHeight();
-    const int fontHeight = display.getFontAscent();
-    int cursorY = y + fontHeight;
+    int cursorY = y + display.getFontAscent();
     int lineCount = 0;
 
-    String word;
-    String line;
-    const size_t textLen = text.length();
-
-    auto drawLine = [&](const String& l) {
-        int drawX = x;
-        if (center) {
-            const int lineWidth = display.getStrWidth(l.c_str());
-            drawX = (display.getDisplayWidth() - x - lineWidth) / 2 + x;
-        }
-        display.drawStr(drawX, cursorY, l.c_str());
-        cursorY += lineHeight;
-        lineCount++;
-    };
-
-    for (size_t i = 0; i < textLen; ++i) {
-        // Handle literal "\\n" as a line break
-        if (text[i] == '\\' && i + 1 < textLen && text[i + 1] == 'n') {
-            if (word.length() > 0) {
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            drawLine(line);
-            line.clear();
-            word.clear();
-            i++;  // Skip the 'n'
-            continue;
-        }
-        char c = text[i];
-        if (c == ' ' || c == '\n' || i == textLen - 1) {
-            if (i == textLen - 1 && c != ' ' && c != '\n') {
-                word += c;
-            }
-            // Prepare testLine = line + (line empty? "" : " ") + word
-            String testLine = line;
-            if (testLine.length() > 0) {
-                testLine += ' ';
-            }
-            testLine += word;
-            if (const int testWidth = display.getStrWidth(testLine.c_str());
-                testWidth > maxWidth && line.length() > 0) {
-                drawLine(line);
-                line = word;
-            } else {
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            word.clear();
-            if (c == '\n') {
-                drawLine(line);
-                line.clear();
-            }
-        } else {
-            word += c;
-        }
-    }
-    if (line.length() > 0) {
-        drawLine(line);
-    }
+    textWrap::forEachLine(text, display.getDisplayWidth() - x, strWidth,
+                          [&](const String& l) {
+                              int drawX = x;
+                              if (center) {
+                                  const int lineWidth = strWidth(l);
+                                  drawX = (display.getDisplayWidth() - x -
+                                           lineWidth) / 2 + x;
+                              }
+                              display.drawStr(drawX, cursorY, l.c_str());
+                              cursorY += lineHeight;
+                              lineCount++;
+                          });
     return lineCount;
 }
 
 /**
- * Calculate the number of lines that text will wrap to when displayed.
- * This function simulates the text wrapping logic from drawWrappedText()
- * without actually drawing anything, allowing us to calculate total height
- * for vertical centering purposes.
- * 
+ * Calculate the number of lines that text will wrap to when displayed, with
+ * the same rule as drawWrappedText() (textWrap::forEachLine), without
+ * drawing anything, so pages can work out their height before they draw.
+ *
  * @param x The x-offset for the text (affects available width)
  * @param text The text string to calculate lines for
  * @return The number of lines the text will occupy when wrapped
  */
 int calculateWrappedTextLines(const int x, const String& text) {
-    // Calculate available width for text wrapping
-    const int maxWidth = display.getDisplayWidth() - x;
     int lineCount = 0;
-
-    String word;
-    String line;
-    const size_t textLen = text.length();
-
-    // Helper lambda to increment line count (matches drawWrappedText's drawLine)
-    auto countLine = [&](const String& l) {
-        lineCount++;
-    };
-
-    // Process text character by character, building words and lines
-    for (size_t i = 0; i < textLen; ++i) {
-        // Handle literal "\\n" as a line break (escaped newline)
-        if (text[i] == '\\' && i + 1 < textLen && text[i + 1] == 'n') {
-            if (word.length() > 0) {
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            countLine(line);
-            line.clear();
-            word.clear();
-            i++;  // Skip the 'n'
-            continue;
-        }
-        
-        char c = text[i];
-        // Check for word boundaries (space, newline, or end of string)
-        if (c == ' ' || c == '\n' || i == textLen - 1) {
-            // Add final character to word if it's not whitespace
-            if (i == textLen - 1 && c != ' ' && c != '\n') {
-                word += c;
-            }
-            
-            // Test if adding this word would exceed max width
-            String testLine = line;
-            if (testLine.length() > 0) {
-                testLine += ' ';
-            }
-            testLine += word;
-            
-            // If line would be too wide and we have content, wrap to new line
-            if (const int testWidth = display.getStrWidth(testLine.c_str());
-                testWidth > maxWidth && line.length() > 0) {
-                countLine(line);
-                line = word;  // Start new line with current word
-            } else {
-                // Add word to current line
-                if (line.length() > 0) {
-                    line += ' ';
-                }
-                line += word;
-            }
-            word.clear();
-            
-            // Handle explicit newline character
-            if (c == '\n') {
-                countLine(line);
-                line.clear();
-            }
-        } else {
-            // Build current word character by character
-            word += c;
-        }
-    }
-    
-    // Count any remaining line content
-    if (line.length() > 0) {
-        countLine(line);
-    }
+    textWrap::forEachLine(text, display.getDisplayWidth() - x, strWidth,
+                          [&](const String&) { lineCount++; });
     return lineCount;
 }
 
-static String lastHeaderText = EMPTY_STRING;
-static String lastFooterLeftText = EMPTY_STRING;
-static String lastFooterRightText = EMPTY_STRING;
+int pageTextWidth(const String& text) {
+    if (displayMutex == nullptr ||
+        xSemaphoreTake(displayMutex, 100) != pdTRUE) {
+        return -1;
+    }
+    // Every page sets its own font before it draws text.
+    display.setFont(u8g2_font_helvR08_tr);
+    const int width = strWidth(text);
+    xSemaphoreGive(displayMutex);
+    return width;
+}
 
 void setHeader(String& text) {
-    if (text == lastHeaderText) {
-        return;
-    }
-    lastHeaderText = text;
+    if (!headerOnScreen.needsDrawing(text, EMPTY_STRING)) return;
     text.toUpperCase();
-    clearHeader();
+    displayAreas::clear(display, displayAreas::HEADER);
     display.setFont(u8g2_font_spleen5x8_mu);
     display.drawStr(0, 8, text.c_str());
-    // Play countdowns change the header every frame. Send the tiles the old
-    // and new text cover (from the left edge) instead of the whole row.
-    const int textTiles = std::min(
-        16 - ICON_TILES, (display.getStrWidth(text.c_str()) + 7) / 8);
-    const int tiles = std::max(textTiles, headerTilesOnScreen);
     display.setMaxClipWindow();
-    if (tiles > 0) display.updateDisplayArea(16 - tiles, 7, tiles, 1);
-    headerTilesOnScreen = textTiles;
 }
 
 void setFooter(String& left, String& right) {
-    if (left == lastFooterLeftText && right == lastFooterRightText) {
+    if (!footerOnScreen.needsDrawing(left, right)) {
         return;
     }
-    lastFooterLeftText = left;
-    lastFooterRightText = right;
     left.toUpperCase();
     right.toUpperCase();
-    clearFooter();
+    // The whole row: a page may have drawn into the corner of the timeout icon.
+    displayAreas::clear(display, displayAreas::TIMEOUT);
+    timeoutCleared = true;
+    displayAreas::clear(display, displayAreas::FOOTER);
     display.setFont(u8g2_font_spleen5x8_mu);
-    display.drawStr(0, 64, left.c_str());
-    display.drawStr(128 - display.getStrWidth(right.c_str()) - 8, 64,
-                    right.c_str());
-    refreshFooter();
+    const int leftWidth = display.getStrWidth(left.c_str());
+    const int rightWidth = display.getStrWidth(right.c_str());
+    display.drawStr(0, footerLayout::HINT_BASELINE, left.c_str());
+    // A small gap before the timeout icon, so the icon does not read as part
+    // of the hint.
+    display.drawStr(footerLayout::rightHintX(rightWidth),
+                    footerLayout::HINT_BASELINE, right.c_str());
+    // Hints that stand closer than two characters get a divider, so they do
+    // not read as one.
+    if (footerLayout::hintsNeedDivider(leftWidth, rightWidth)) {
+        display.drawVLine(
+            footerLayout::hintDividerX(leftWidth, rightWidth),
+            footerLayout::HINT_BASELINE - footerLayout::HINT_CAP_HEIGHT,
+            footerLayout::HINT_CAP_HEIGHT);
+    }
+    // The pairing page draws its code after the hint.
+    display.setMaxClipWindow();
 }

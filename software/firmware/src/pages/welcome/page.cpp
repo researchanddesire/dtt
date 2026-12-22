@@ -1,6 +1,7 @@
 #include "page.h"
 
 #include "constants/Icons.h"
+#include "services/blePairing.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
 #include "services/leds.h"
@@ -8,7 +9,10 @@
 #include "structs/Version.h"
 
 using namespace sml;
-void drawWelcomeTask(void* pvParameters) {
+namespace {
+// vTaskDelete() never returns, so the footer strings would stay allocated if
+// they were declared in the task function itself.
+void runWelcome() {
     auto isInCorrectState = []() {
         return stateMachine->is("init.idle"_s) || stateMachine->is("init"_s);
     };
@@ -21,6 +25,7 @@ void drawWelcomeTask(void* pvParameters) {
         left += ".DEV";
 #endif
         auto right = String(serialNumber);
+        String header = EMPTY_STRING;
 
 #ifdef AUTOPLAY_FOR_VIDEO
         left = "";
@@ -30,6 +35,7 @@ void drawWelcomeTask(void* pvParameters) {
         setLed(LED_LOGO_BLUE, 255, 1500);
 
         if (xSemaphoreTake(displayMutex, 250) == pdTRUE) {
+            setHeader(header);
             setFooter(left, right);
             clearPage();
             const int logoWidth = 53;
@@ -37,24 +43,29 @@ void drawWelcomeTask(void* pvParameters) {
             const int x = (128 - logoWidth) / 2;
             const int y = 8;
             display.drawXBMP(x, y, logoWidth, logoHeight, bitmap_RDLogo);
-            // footer content.
-            refreshPage();
+            flushDisplay();
             xSemaphoreGive(displayMutex);
         }
 #ifdef AUTOPLAY_FOR_VIDEO
         vTaskDelay(pdMS_TO_TICKS(10000));
 
         timeout = 100;
-        vTaskDelete(nullptr);
         return;
 #else
         vTaskDelay(pdMS_TO_TICKS(1500));
 #endif
+        // A press during the logo may already have left the welcome screen.
+        if (!isInCorrectState()) return;
 
         if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
+#if DTT_RAD_BLE_REQUIRES_PAIRING
+            left = BLE_PAIRING_HINT;
+#else
             left = EMPTY_STRING;
+#endif
             right = String(SKIP) + String(SLASH) + String(HOLD) +
                     String(SPACE) + String(WIFI);
+            setHeader(header);
             setFooter(left, right);
             clearPage();
             // print "Trainer ID:" and then trainerIdShort on the next line,
@@ -69,10 +80,15 @@ void drawWelcomeTask(void* pvParameters) {
             const int idWidth = display.getStrWidth(trainerIdShort.c_str());
             const int idX = (128 - idWidth) / 2;
             display.drawStr(idX, 46, trainerIdShort.c_str());
-            refreshPage();
+            flushDisplay();
             xSemaphoreGive(displayMutex);
         }
         timeout = 15000;
     }
+}
+}  // namespace
+
+void drawWelcomeTask(void* pvParameters) {
+    runWelcome();
     vTaskDelete(nullptr);
 }

@@ -13,8 +13,13 @@
 #include "WiFiManager.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "PortalSafety.h"
+
+#ifdef ESP32
+#include <esp_system.h>
+#endif
 
 #if defined(ESP8266) || defined(ESP32)
 
@@ -337,6 +342,12 @@ void WiFiManager::setupHTTPServer() {
     server = portal_safety::makeServer<WM_WebServer>(
         configPortalActive, WiFi.softAPIP(), _httpPort);
 
+    // The save handler accepts only forms served during this session.
+    uint8_t entropy[portal_safety::SAVE_TOKEN_BYTES];
+    esp_fill_random(entropy, sizeof(entropy));
+    portal_safety::formatToken(entropy, _saveToken);
+    memset(entropy, 0, sizeof(entropy));
+
     // G macro workaround for Uri() bug
     // https://github.com/esp8266/Arduino/issues/7102
     server->on(WM_G(R_root), std::bind(&WiFiManager::handleRoot, this));
@@ -551,6 +562,7 @@ bool WiFiManager::shutdownConfigPortal() {
     // Never process one more request while closing an expired portal.
     if (server) server->stop();
     server.reset();
+    memset(_saveToken, 0, sizeof(_saveToken));
 
     WiFi.scanDelete();  // free wifi scan results
 
@@ -868,6 +880,10 @@ void WiFiManager::handleWifi(boolean scan) {
     pitem.replace(FPSTR(T_v), F("wifisave"));  // set form action
     page += pitem;
 
+    pitem = FPSTR(HTTP_FORM_TOKEN);
+    pitem.replace(FPSTR(T_v), _saveToken);
+    page += pitem;
+
     pitem = FPSTR(HTTP_FORM_WIFI);
     pitem.replace(FPSTR(T_v), htmlEntities(WiFi_SSID()));
 
@@ -881,7 +897,6 @@ void WiFiManager::handleWifi(boolean scan) {
 
     page += pitem;
 
-    page += getStaticOut();
     page += FPSTR(HTTP_FORM_WIFI_END);
     page += FPSTR(HTTP_FORM_END);
     page += FPSTR(HTTP_SCAN_LINK);
@@ -1144,6 +1159,15 @@ void WiFiManager::handleWifiSave() {
         server->send(403, "text/plain", "Setup session expired");
         return;
     }
+    // Settings are saved only from this session's form, posted back with
+    // its token. The response carries no cross-origin headers.
+    const String token = server->arg(FPSTR(S_token));
+    if (server->method() != HTTP_POST ||
+        !portal_safety::tokenMatches(_saveToken, token.c_str(),
+                                     token.length())) {
+        server->send(403, "text/plain", "Reload the setup page and try again");
+        return;
+    }
     handleRequest();
 
     // SAVE/connect here
@@ -1155,24 +1179,8 @@ void WiFiManager::handleWifiSave() {
                                   // compare pass to old?, confirm ssid is clean
     }
 
-    // set static ips from server args
-    if (server->arg(FPSTR(S_ip)) != "") {
-        //_sta_static_ip.fromString(server->arg(FPSTR(S_ip));
-        String ip = server->arg(FPSTR(S_ip));
-        optionalIPFromString(&_sta_static_ip, ip.c_str());
-    }
-    if (server->arg(FPSTR(S_gw)) != "") {
-        String gw = server->arg(FPSTR(S_gw));
-        optionalIPFromString(&_sta_static_gw, gw.c_str());
-    }
-    if (server->arg(FPSTR(S_sn)) != "") {
-        String sn = server->arg(FPSTR(S_sn));
-        optionalIPFromString(&_sta_static_sn, sn.c_str());
-    }
-    if (server->arg(FPSTR(S_dns)) != "") {
-        String dns = server->arg(FPSTR(S_dns));
-        optionalIPFromString(&_sta_static_dns, dns.c_str());
-    }
+    // The form offers no static addressing: the trainer takes its address
+    // and DNS servers from DHCP, so address fields in a request are ignored.
 
     String page;
 
@@ -1186,8 +1194,6 @@ void WiFiManager::handleWifiSave() {
 
     page += FPSTR(HTTP_END);
 
-    server->sendHeader(FPSTR(HTTP_HEAD_CORS),
-                       FPSTR(HTTP_HEAD_CORS_ALLOW_ALL));  // @HTTPHEAD send cors
     HTTPSend(page);
 
     connect =

@@ -27,6 +27,8 @@ Firmware: MPL-2.0. Hardware: CERN-OHL-S v2. User guides:
 The daily sync can also run with `python software/scripts/sync_user_docs.py`.
 [Firmware and engineering docs](developer-docs/docs/) are maintained here.
 
+The [changelog](CHANGELOG.md) lists what changed in each firmware version.
+
 ## Build
 
 Software lives in [`software/`](software/): the PlatformIO firmware project in

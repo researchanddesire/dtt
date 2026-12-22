@@ -11,15 +11,26 @@ StateLogger stateLogger;
 sml::sm<dtt_state_machine, sml::thread_safe<ESP32RecursiveMutex>,
         sml::logger<StateLogger>> *stateMachine = nullptr;
 
+static TaskHandle_t stateMonitorHandle = nullptr;
+
+void wakeStateMonitor() {
+    if (stateMonitorHandle != nullptr) xTaskNotifyGive(stateMonitorHandle);
+}
+
 [[noreturn]] void stateMonitorTask(void *pvParameters) {
     while (true) {
-        vTaskDelay(pdMS_TO_TICKS(500));
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
         // Pairing and session-detail pages wait for user input without running
         // training. Querying the ordinary state monitor also exercises its mutex.
+#ifdef PROVISION
+        // The factory image has none of these pages.
+        const bool idleAndReady = false;
+#else
         const bool idleAndReady = stateMachine->is("pairing"_s) ||
                                   stateMachine->is("play.details.session"_s) ||
                                   stateMachine->is("play.details.segment"_s) ||
                                   stateMachine->is("play.details.toy"_s);
+#endif
         radHilProgress(idleAndReady);
         hardwareHealthHeartbeat(idleAndReady);
 #ifdef RAD_HIL_VARIANT
@@ -53,7 +64,7 @@ void initStateMachine() {
         // Start state monitor task
         xTaskCreatePinnedToCore(stateMonitorTask, "stateMonitor",
                                 4 * configMINIMAL_STACK_SIZE, nullptr,
-                                tskIDLE_PRIORITY, nullptr, 1);
+                                tskIDLE_PRIORITY, &stateMonitorHandle, 1);
 
 #ifdef PROVISION
         delay(5000);

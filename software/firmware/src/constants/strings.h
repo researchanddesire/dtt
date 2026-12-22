@@ -1,7 +1,16 @@
 #ifndef DTT_STRINGS_H
 #define DTT_STRINGS_H
 
+#ifdef ARDUINO
 #include "Arduino.h"
+#else
+// The native tests (test/test_text_page_fit) read the page text without the
+// Arduino core.
+#ifndef PROGMEM
+#define PROGMEM
+#endif
+#endif
+#include "pages/qrLink.h"
 #define DOCS_URL "https://docs.researchanddesire.com"
 
 constexpr char REPETITION_STRING PROGMEM[] = "repetition";
@@ -13,16 +22,24 @@ constexpr char DEFAULT_ID PROGMEM[] = "_default";
 constexpr char DEFAULT_SEGMENT_NAME PROGMEM[] = "Repetition";
 constexpr char DEFAULT_SEGMENT_DIFFICULTY PROGMEM[] = "Easy";
 constexpr char DEFAULT_SEGMENT_TYPE PROGMEM[] = "repetition";
-constexpr char DEFAULT_SEGMENT_TARGET PROGMEM[] = "5";
 constexpr char DEFAULT_SEGMENT_START_POSITION PROGMEM[] = "16";
 constexpr char DEFAULT_SEGMENT_END_POSITION PROGMEM[] = "2";
 
 constexpr char DEFAULT_TOY_NAME PROGMEM[] = "Starter Toy";
 constexpr char DEFAULT_TOY_DESCRIPTION PROGMEM[] = "6 inch, pink";
 
+// The built-in session, played when no dashboard session is stored: one
+// Repetition segment (defaultSegment in Session.h). Its number of reps is
+// written once, here, so the description cannot differ from what is played.
+#define DEFAULT_SEGMENT_REPS 5
+#define DTT_TO_TEXT_(value) #value
+#define DTT_TO_TEXT(value) DTT_TO_TEXT_(value)
+
 constexpr char DEFAULT_SESSION_NAME PROGMEM[] = "Default Session";
-constexpr char DEFAULT_SESSION_DESCRIPTION PROGMEM[] = "1 segment, 5 minutes";
-constexpr char DEFAULT_SESSION_FINAL_TEXT PROGMEM[] = "Default Final Text";
+constexpr char DEFAULT_SESSION_DESCRIPTION PROGMEM[] =
+    "1 segment, " DTT_TO_TEXT(DEFAULT_SEGMENT_REPS) " reps";
+// The dashboard's own default final message.
+constexpr char DEFAULT_SESSION_FINAL_TEXT PROGMEM[] = "Good Job";
 
 constexpr char SESSION_HEADER PROGMEM[] = "SESSION";
 constexpr char TOY_HEADER PROGMEM[] = "TOY";
@@ -40,7 +57,11 @@ constexpr char PAGE_UPDATING_HEADER PROGMEM[] = "Updating";
 constexpr char PAGE_UPDATING_CONTENT PROGMEM[] =
     "Thanks for waiting! You're almost ready to play.";
 
-constexpr char PAGE_PAIRING_URL PROGMEM[] = RAD_SERVER "/app/settings";
+// The short Trainer ID is added when the page is drawn (TextPages.cpp).
+constexpr char PAGE_PAIRING_URL PROGMEM[] = RAD_SERVER DTT_PAIRING_PATH;
+static_assert(qrLink::pairingLinkFits(PAGE_PAIRING_URL),
+              "The pairing link is too long for the pairing page's QR code: "
+              "shorten RAD_SERVER or DTT_PAIRING_PATH (see pages/qrLink.h)");
 constexpr char PAGE_PAIRING_CONTENT PROGMEM[] =
     "Pair me for more settings and fun!";
 constexpr char PAGE_PAIRING_RIGHT_FOOTER PROGMEM[] = "Skip";
@@ -50,12 +71,22 @@ constexpr char PAGE_PREFLIGHT_CONTENT PROGMEM[] = "Getting ready...";
 constexpr char PAGE_FETCHING_CONTENT PROGMEM[] =
     "I'm getting your settings from the dashboard.";
 
+// Under the page's icon only two lines fit above the button hint
+// (textWrap::LINES_UNDER_ICON, test/test_text_page_fit), so "Offline" goes in
+// the header. Grades wait in the upload queue until the Trainer is online.
+constexpr char PAGE_OFFLINE_HEADER PROGMEM[] = "Offline";
 constexpr char PAGE_OFFLINE_CONTENT PROGMEM[] =
-    "You're offline. Using your last session - grades won't save until you "
-    "reconnect.";
+    "Using your last session. Grades save once online.";
 
 constexpr char PAGE_SETTINGS_STALE_CONTENT PROGMEM[] =
     "Couldn't refresh settings. Using your last session.";
+
+// The provisioning error page (pages/provisionErrorPage.h). The re-link text
+// names the button the owner presses in the dashboard, then the one here.
+constexpr char PAGE_PROVISION_FAILED_HEADER PROGMEM[] = "Provision Failed";
+constexpr char PAGE_RELINK_HEADER PROGMEM[] = "Re-link Trainer";
+constexpr char PAGE_RELINK_CONTENT PROGMEM[] =
+    "Press Re-link in the dashboard, then Retry";
 
 constexpr char PAGE_BAD_HEALTH_CHECK_URL PROGMEM[] = DOCS_URL "/e-dtt-1";
 
@@ -86,6 +117,25 @@ constexpr char ERROR_RIGHT_FOOTER PROGMEM[] = "RESET";
 
 constexpr char TRAINER_ID_LABEL PROGMEM[] = "Trainer ID";
 
+// Bluetooth pairing page (services/blePairing.cpp). Footer text is drawn in
+// capitals, five pixels a character.
+constexpr char BLE_PAIRING_HINT PROGMEM[] = "2x BT";
+constexpr char BLE_PAIRING_HEADER PROGMEM[] = "Bluetooth";
+constexpr char BLE_PAIRING_FOOTER PROGMEM[] = "Back / Hold Forget";
+constexpr char BLE_PAIRING_WAITING_CONTENT PROGMEM[] =
+    "Connect from the app. Then type the code shown here.";
+constexpr char BLE_PAIRING_CODE_LABEL PROGMEM[] = "Type this code";
+constexpr char BLE_PAIRING_PAIRED_CONTENT PROGMEM[] = "Paired.";
+constexpr char BLE_PAIRING_FAILED_CONTENT PROGMEM[] =
+    "Not paired. Try again from the app.";
+constexpr char BLE_PAIRING_FORGOTTEN_CONTENT PROGMEM[] =
+    "Forgot all devices. Also remove DTT in their Bluetooth settings.";
+constexpr char BLE_PAIRING_FORGET_FAILED_CONTENT PROGMEM[] =
+    "Could not forget every device. Hold the button again.";
+constexpr char BLE_PAIRING_UNAVAILABLE_CONTENT PROGMEM[] =
+    "Bluetooth pairing is not available.";
+constexpr char BLE_PAIRING_CLOSED_CONTENT PROGMEM[] = "Pairing closed.";
+
 constexpr char ERROR_SPEED_TOO_HIGH PROGMEM[] = "Speed too high.";
 constexpr char ERROR_SPEED_TOO_LOW PROGMEM[] = "Speed too low.";
 constexpr char ERROR_INVALID_RANGE PROGMEM[] = "Invalid Range";
@@ -110,6 +160,7 @@ constexpr char STARTING_IN_0 PROGMEM[] = "Good Luck!";
 
 constexpr char REPETITIONS_SHORT PROGMEM[] = "reps";
 constexpr char SECONDS_SHORT PROGMEM[] = "s";
+constexpr char MINUTES_SHORT PROGMEM[] = "min";
 constexpr char RPM_SHORT PROGMEM[] = "RPM";
 
 // Pass/Fail strings
@@ -119,7 +170,11 @@ constexpr char FAILED_ATTEMPT_PREFIX PROGMEM[] = "Attempt ";
 constexpr char FAILED_ATTEMPT_SUFFIX PROGMEM[] = "/3";
 constexpr char FAILED_PRESS_TO_RETRY PROGMEM[] = "Press to retry";
 constexpr char THREE_STRIKES_HEADER PROGMEM[] = "YOU FAIL";
-constexpr char THREE_STRIKES_CONTENT PROGMEM[] = "3 failed attempts";
-constexpr char THREE_STRIKES_FOOTER PROGMEM[] = "Restarting...";
+// The page has one button hint, for the press. Its text says the session
+// also starts again by itself when the page times out; both lines fit under
+// the icon (test/test_text_page_fit).
+constexpr char THREE_STRIKES_CONTENT PROGMEM[] =
+    "3 failed attempts\nSession restarts soon";
+constexpr char THREE_STRIKES_RIGHT_FOOTER PROGMEM[] = "Restart";
 
 #endif

@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_system.h>
 
+#include "deviceKey.h"
 #include "pages/TextPages.h"
 #include "state/state.h"
 #include "hardwareHealth.h"
@@ -59,20 +60,20 @@ void initWifi() {
             }
 
             // else, wait up to 10 seconds for wifi to connect.
-            int numChecks = 0;
-            while (numChecks < 10) {
-                // is Wifi connected?
-                if (WiFi.status() != WL_CONNECTED) {
-                    numChecks++;
-                    vTaskDelay(1000 / portTICK_PERIOD_MS);
-                    continue;
-                }
-                break;
+            for (int checks = 0;
+                 checks < 100 && WiFi.status() != WL_CONNECTED; ++checks) {
+                vTaskDelay(pdMS_TO_TICKS(100));
             }
 
             healthCheckWifi();
             vTaskDelay(1);
+#ifndef PROVISION
+            // A trainer without its device key asks for one (rad-app#3138).
+            if (healthCheckPassed) ensureDeviceKey();
+            if (recoverDeviceIdentity(getIsPaired())) getIsPaired();
+#else
             getIsPaired();
+#endif
             vTaskDelay(1);
 #ifndef PROVISION
             getHasUpdate();
@@ -106,7 +107,10 @@ void initWifi() {
         &preflightChecksTaskHandle, 1);
 }
 
-void processWifiTask(void* pvParameters) {
+namespace {
+// vTaskDelete() never returns: the setup page, with its QR text, is owned by
+// a function that does.
+void runWifiSetup() {
     auto isInCorrectState = []() {
 #ifdef PROVISION
         return stateMachine->is("provisioning.wifiSettings"_s);
@@ -158,6 +162,11 @@ void processWifiTask(void* pvParameters) {
         setupPage.content = "Power cycle to retry";
         drawTextPage(setupPage);
     }
+}
+}  // namespace
+
+void processWifiTask(void* pvParameters) {
+    runWifiSetup();
     vTaskDelete(nullptr);
 }
 

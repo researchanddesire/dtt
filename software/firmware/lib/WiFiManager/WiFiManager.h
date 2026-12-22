@@ -43,6 +43,8 @@
 
 #include <memory>
 
+#include "PortalSafety.h"
+
 // Include wm strings vars
 // Pass in strings env override via WM_STRINGS_FILE
 #ifndef WM_STRINGS_FILE
@@ -360,6 +362,8 @@ class WiFiManager {
     String _pass = "";         // var temp psk
     String _defaultssid = "";  // preload ssid
     String _defaultpass = "";  // preload pass
+    // This portal session's save form token; empty while no portal runs.
+    char _saveToken[portal_safety::SAVE_TOKEN_LENGTH + 1] = {};
 
     // options flags
     unsigned long _configPortalTimeout =

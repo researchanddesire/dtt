@@ -1,16 +1,19 @@
 import argparse
 import contextlib
 import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import publish_immutable_firmware as publisher
 from publish_immutable_firmware import (
     Artifact,
     ControlPlaneHttpError,
     complete_release_artifacts,
     compatibility_rules,
+    control_plane_urls,
     is_missing_required_provenance_role,
     parse_artifact,
     positive_int,
@@ -189,6 +192,100 @@ class PublisherTests(unittest.TestCase):
                 ),
             )
         )
+
+    def test_control_plane_hosts_are_fixed(self):
+        with mock.patch.dict(
+            os.environ,
+            {
+                "FIRMWARE_CONTROL_PLANE_BASE_URL": "https://elsewhere.test",
+                "FIRMWARE_UPLOAD_BASE_URL": "https://elsewhere.test",
+            },
+        ):
+            self.assertEqual(
+                control_plane_urls("main"),
+                (
+                    "https://dashboard.researchanddesire.com",
+                    "https://dashboard.researchanddesire.com",
+                ),
+            )
+            self.assertEqual(
+                control_plane_urls("staging"),
+                (
+                    "https://staging.researchanddesire.com",
+                    "https://staging.researchanddesire.com",
+                ),
+            )
+        with self.assertRaises(RuntimeError):
+            control_plane_urls("development")
+
+    def test_publish_fails_when_the_control_plane_refuses_provenance(self):
+        """A release is never published without its signed provenance."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            version_file = root / "Version.h"
+            version_file.write_text('#define VERSION "1.2.3"\n', encoding="utf-8")
+            artifacts = []
+            for role, filename, order, installable in (
+                ("application", "firmware.bin", 2, True),
+                ("web-installer", "web-installer.bin", 4, False),
+            ):
+                path = root / filename
+                path.write_bytes(filename.encode())
+                artifacts.append(
+                    parse_artifact(f"{role}:{path}:{order}:{str(installable).lower()}")
+                )
+            requests = []
+
+            def create_provenance(_args, _version, _manifest, _application, path, order):
+                path.write_text('{"provenance":"test.token.value"}\n')
+                return Artifact("provenance", path, order, False), "test.token.value"
+
+            def request_json(url, _token, payload):
+                requests.append((url, payload))
+                raise ControlPlaneHttpError(
+                    400,
+                    '{"issues":[{"code":"invalid_value","values":'
+                    '["application","manifest","release"],"path":'
+                    '["artifacts",6,"role"]}]}',
+                )
+
+            args = argparse.Namespace(
+                device_type="dtt",
+                hardware_variant="v1",
+                track="main",
+                build_sha="abcdef1",
+                version_file=version_file,
+                kind="firmware",
+                min_flash_size_bytes=None,
+                partition_layout=None,
+                artifact=artifacts,
+            )
+            with (
+                mock.patch.dict(
+                    os.environ,
+                    {
+                        "FIRMWARE_PUBLISH_TOKEN": "test-token",
+                        "FIRMWARE_CONTROL_PLANE_BASE_URL": "https://elsewhere.test",
+                        "RUNNER_TEMP": str(root / "runner"),
+                    },
+                ),
+                mock.patch.object(publisher, "request_json", side_effect=request_json),
+                mock.patch.object(publisher, "upload_file") as upload_file,
+                mock.patch.object(
+                    publisher, "create_provenance", side_effect=create_provenance
+                ),
+            ):
+                with self.assertRaises(RuntimeError):
+                    publisher.publish(args)
+
+            self.assertEqual(len(requests), 1)
+            url, payload = requests[0]
+            self.assertEqual(
+                url,
+                "https://dashboard.researchanddesire.com/api/internal/firmware/v1/uploads",
+            )
+            self.assertIn("provenance", {item["role"] for item in payload["artifacts"]})
+            upload_file.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

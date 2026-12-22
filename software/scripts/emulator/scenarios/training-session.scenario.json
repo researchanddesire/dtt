@@ -1,0 +1,45 @@
+{
+  "schema": "rad-scenario/1",
+  "id": "training-session",
+  "name": "Training session",
+  "description": "Boot, calibrate, start the built-in session with a long press and follow its five repetitions with a modelled toy: in from 14.5 cm to 5 cm at the pace of the target window, a short hold, back out. Then the grade page and the final page. The long run: the play loop, the sensor and draw tasks, the vibrator and the result path.",
+  "boot": {"primed": true},
+  "limits": {"firmware_ms": 150000, "wall_s": 5400},
+  "expect": {
+    "ram_free_min_at_least": 65000,
+    "ram_largest_min_at_least": 60000,
+    "stack_peak_pct_at_most": 90,
+    "milestones": ["welcome", "state play.details.session", "training started", "state play.idle", "result", "state play.grade", "state play.final"]
+  },
+  "steps": [
+    {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 150, "label": "button pressed: skip the welcome page", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "chapter": "Offline session", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor": 16, "label": "toy held with its tip at 16 cm"},
+      {"at": 2000, "press": 150, "label": "button pressed: next", "retry_until": "state play.calibration.min"}
+    ]},
+    {"after": "state play.calibration.min", "chapter": "Calibration", "timeout_ms": 30000, "do": [
+      {"at": 1500, "press": 150, "label": "button pressed: tip position", "retry_until": "state play.calibration.max"}
+    ]},
+    {"after": "state play.calibration.max", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor_ramp": {"to": 4, "ms": 800}, "label": "toy moved in to 4 cm"},
+      {"at": 2000, "press": 150, "label": "button pressed: deepest position", "retry_until": "state play.details.session"}
+    ]},
+    {"after": "state play.details.session", "chapter": "Session page", "timeout_ms": 30000, "do": [
+      {"at": 300, "sensor_ramp": {"to": 14.5, "ms": 800}, "label": "toy moved back out"},
+      {"at": 2500, "press": 1300, "label": "button held: play"}
+    ]},
+    {"after": "training started", "chapter": "Training", "timeout_ms": 90000, "do": [
+      {"at": 500, "strokes": {"count": 7, "tip_cm": 14.5, "deep_cm": 5, "period_ms": 7500, "in_ms": 4750, "hold_ms": 800, "out_ms": 1000},
+       "label": "five repetitions, following the window"}
+    ]},
+    {"after": "result", "chapter": "Grade", "timeout_ms": 30000, "do": [
+      {"at": 200, "sensor": 14.5},
+      {"at": 4000, "press": 150, "label": "button pressed: next", "retry_until": "state play.final"}
+    ]},
+    {"after": "state play.final", "chapter": "Session complete", "label": "session complete", "do": [
+      {"at": 4000, "end": true}
+    ]}
+  ]
+}

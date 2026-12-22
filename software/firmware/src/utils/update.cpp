@@ -28,6 +28,13 @@
 #define FIRMWARE_BUILD_SHA "unknown"
 #endif
 
+// Keeps one copy of this std::string member in the application. libstdc++'s
+// random.o refers to it; when no application object defines it, the linker
+// pulls in libstdc++'s std::string instantiation object, whose unwind tables
+// (about 2.5 KB) the ESP32 linker script always keeps. The V1 image has no
+// room for them.
+template int std::string::compare(const char *) const;
+
 namespace {
 
 constexpr std::uint32_t BOOTLOADER_OFFSET = 0x1000;
@@ -36,6 +43,19 @@ constexpr std::uint32_t PARTITION_TABLE_SECTOR_SIZE = 0x1000;
 
 firmware::Decision pendingFirmwareDecision;
 bool pendingFirmwareDecisionValid = false;
+// The application image hash the offer's verified signature vouches for. Set
+// only by a check whose offer passed provenance::stageUpdate.
+std::string pendingSignedApplicationSha256;
+
+// The hardware variant this firmware was built for, as release provenance
+// names it.
+const char *firmwareHardwareVariant() {
+#ifdef DTT_HARDWARE_VARIANT
+    return DTT_HARDWARE_VARIANT;
+#else
+    return "";
+#endif
+}
 
 String currentPartitionLayout() {
     const esp_partition_t *app0 = esp_partition_find_first(
@@ -140,6 +160,7 @@ firmware::DeviceReport currentFirmwareReport() {
 
 bool checkDatabaseForUpdate() {
     pendingFirmwareDecisionValid = false;
+    pendingSignedApplicationSha256.clear();
     dashboardState.hasUpdate = false;
     if (WiFi.status() != WL_CONNECTED || trainerId.isEmpty()) {
         ESP_LOGW(UPDATE_TAG, "Cannot check firmware without WiFi and trainer ID");
@@ -154,7 +175,9 @@ bool checkDatabaseForUpdate() {
         return false;
     }
     firmware::provenance::observeCurrent(report, pendingFirmwareDecision);
-    firmware::provenance::stageUpdate(report, pendingFirmwareDecision);
+    const firmware::UpdateRefusal refusal = firmware::provenance::stageUpdate(
+        report, pendingFirmwareDecision, firmwareHardwareVariant(),
+        pendingSignedApplicationSha256);
     ESP_LOGI(UPDATE_TAG,
              "Firmware tracks reported=%s assigned=%s update=%s reason=%s target=%s hop=%s",
              pendingFirmwareDecision.reportedTrack.c_str(),
@@ -163,6 +186,21 @@ bool checkDatabaseForUpdate() {
              pendingFirmwareDecision.reason.c_str(),
              pendingFirmwareDecision.targetVersion.c_str(),
              pendingFirmwareDecision.nextHopVersion.c_str());
+    if (refusal != firmware::UpdateRefusal::NONE) {
+        // Only a signed release for this hardware variant, no older than what
+        // runs, is ever installed. The offer is dropped so nothing can install
+        // it, and the Trainer carries on as if no update were available.
+        ESP_LOGW(UPDATE_TAG, "Refusing firmware update release=%s version=%s: %s",
+                 pendingFirmwareDecision.releaseId.c_str(),
+                 pendingFirmwareDecision.nextHopVersion.c_str(),
+                 firmware::describeUpdateRefusal(refusal));
+        pendingFirmwareDecision.shouldUpdate = false;
+        pendingFirmwareDecision.updateAvailable = false;
+        pendingFirmwareDecision.artifactCount = 0;
+        pendingFirmwareDecision.provenance.clear();
+        pendingSignedApplicationSha256.clear();
+        return false;
+    }
     pendingFirmwareDecisionValid = true;
     dashboardState.hasUpdate = pendingFirmwareDecision.shouldUpdate;
     // This return value reports whether the check succeeded. The update
@@ -210,6 +248,7 @@ void getHasUpdate() {
 
 void invalidateFirmwareUpdateDecision() {
     pendingFirmwareDecisionValid = false;
+    pendingSignedApplicationSha256.clear();
     dashboardState.hasUpdate = false;
 }
 
@@ -254,8 +293,9 @@ bool updateSoftware() {
     }
 
     String error;
-    if (!firmware::installApplicationAndFilesystem(pendingFirmwareDecision,
-                                                   error)) {
+    if (!firmware::installSignedApplication(pendingFirmwareDecision,
+                                            pendingSignedApplicationSha256,
+                                            error)) {
         ESP_LOGE(UPDATE_TAG, "Firmware install failed: %s", error.c_str());
         // Signed artifact URLs and release assignments may change before a
         // technician retries, so never reuse a failed install decision.

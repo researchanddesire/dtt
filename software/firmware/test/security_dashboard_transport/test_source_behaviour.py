@@ -18,6 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
 
+# Each task's work is in a function that returns, with the task function that
+# calls it right after: a task function never returns, so it owns nothing.
+LOAD_START = "namespace {\nvoid runLoadSession("
+FETCH_START = "namespace {\nbool fetchAndInstallSession("
+
+
 def between(source, start, end):
     return source[source.index(start):source.index(end, source.index(start))]
 
@@ -29,11 +35,11 @@ class SourceBehaviourTests(unittest.TestCase):
         transport = between(wifi, "namespace {\nconstexpr size_t MAX_DASHBOARD", "\n#ifndef PROVISION\nvoid checkIfPairedTask")
         cache = between(wifi, "namespace {\nconstexpr char SESSION_TEMP_FILE", "\nbool applySessionDocument")
         diagnostics = between(wifi, "namespace {\nportMUX_TYPE settingsFetchStatusMux", "\nstatic void sessionFromJson")
-        load = between(wifi, "void loadSessionTask(", "\nvoid fetchSettingsTask(")
-        fetch = between(wifi, "void fetchSettingsTask(", "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
+        load = between(wifi, LOAD_START, FETCH_START)
+        fetch = between(wifi, FETCH_START, "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
         html = between(portal, "String WiFiManager::htmlEntities(", "\n/**")
         # This is the actual pinned dependency used by the firmware, including
-        # its final envelope serialization and unchanged 509-byte rejection gate.
+        # its response encoder and unchanged 509-byte rejection gate.
         reply_root = ROOT / ".pio/libdeps/test_native/RadBLE/src"
         reply_source = (reply_root / "RadBle.cpp").read_text(encoding="utf-8")
         reply = between(reply_source, "void Server::sendStage(", "\nvoid Server::sendSerialized(")
@@ -65,7 +71,7 @@ class SourceBehaviourTests(unittest.TestCase):
             for local_http in (False, True):
                 with self.subTest(local_http=local_http):
                     binary = Path(directory) / ("development" if local_http else "production")
-                    command = [os.environ.get("CXX", "c++"), "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-I", directory, "-I", str(includes), "-I", str(reply_root), "-I", str(ROOT / "src"), "-I", str(ROOT / "lib/TrainingTypes/src"), "-I", str(ROOT / "lib/FirmwareUpdateProtocol/src"), str(cpp), "-o", str(binary)]
+                    command = [os.environ.get("CXX", "c++"), "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-I", directory, "-I", str(includes), "-I", str(reply_root), "-I", str(ROOT / "src"), "-I", str(ROOT / "lib/TrainingTypes/src"), "-I", str(ROOT / "lib/FirmwareUpdateProtocol/src"), str(cpp), str(reply_root / "RadBleResponse.cpp"), "-o", str(binary)]
                     if local_http:
                         command += ["-DDTT_ALLOW_LOCAL_HTTP"]
                     subprocess.run(command, check=True, capture_output=True, text=True)
@@ -87,13 +93,32 @@ class SourceBehaviourTests(unittest.TestCase):
         self.assertNotIn("SPIFFS.begin(true)", wifi)
         for secret in ("payload.c_str()", "requestBody.c_str()", "session.id.c_str()", "session.name.c_str()"):
             self.assertNotIn(secret, wifi)
-        fetch = between(wifi, "void fetchSettingsTask(", "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
+        fetch = between(wifi, FETCH_START, "\nnamespace {\nstd::unique_ptr<JsonDocument> captureCompletedResult()")
         self.assertIn("SessionDocumentMode::DashboardPage", fetch)
         self.assertIn("session_load_ready{", fetch)
         self.assertIn("session_load_failed{}", fetch)
         self.assertNotIn("process_event(done{})", fetch)
         self.assertNotIn("process_event(fail{})", fetch)
-        apply = between(wifi, "bool applySessionDocument(", "\nvoid loadSessionTask(")
+        # vTaskDelete() never returns: a task function that declared the
+        # session document, a request or a String would keep it for good.
+        load = between(wifi, LOAD_START, FETCH_START)
+        for task in (between(load, "void loadSessionTask(", "\n}\n"),
+                     between(fetch, "void fetchSettingsTask(", "\n}\n"),
+                     between(wifi, "void calibrationUploadTask(", "\n}\n")):
+            self.assertIn("vTaskDelete(nullptr);", task)
+            for owner in ("JsonDocument", "String", "std::unique_ptr"):
+                self.assertNotIn(owner, task)
+        # The calibration upload is a TLS request: it runs on a task of its
+        # own, never on the button task inside the training lock.
+        actions = (ROOT / "src/state/actions.hpp").read_text(encoding="utf-8")
+        capture = between(actions, "constexpr auto captureMaxPosition", "\nconstexpr auto drawCalibrationProblem")
+        self.assertIn("startCalibrationUpload(", capture)
+        for request in ("sendCalibrationToBackend(", "postJson("):
+            self.assertNotIn(request, capture)
+        start = between(wifi, "void startCalibrationUpload(", "\n}\n")
+        self.assertIn("calibrationUploadTask", start)
+        self.assertNotIn("postJson(", start)
+        apply = between(wifi, "bool applySessionDocument(", LOAD_START)
         self.assertLess(apply.index("validateSessionDocument"), apply.index("persistSessionDocument"))
         self.assertLess(apply.index("persistSessionDocument"), apply.index("sessionFromJson"))
 

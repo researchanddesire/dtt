@@ -48,9 +48,11 @@ inline constexpr RadPerfTask radPerfTasks[] = {
     {"drawPlayModeTas", radPerfStacks::runtime},         // drawPlayModeTask: drawStackBytes, pages/play/page.cpp
     {"notifyTrainingT", 8 * configMINIMAL_STACK_SIZE},   // notifyTrainingTask, pages/play/page.cpp
     {saveResultsTaskName, 8 * configMINIMAL_STACK_SIZE}, // wifiSettings.cpp
+    {"calibrationUplo", 8 * configMINIMAL_STACK_SIZE},   // calibrationUpload, wifiSettings.cpp
 
 #if DTT_ENABLE_RAD_BLE
     {"rad-ble-v1", 8192},     // RadBLE worker: custom_radble_stack_bytes, platformio.ini
+    {blePairingTaskName, 6 * configMINIMAL_STACK_SIZE},  // BLE_PAIRING_TASK_STACK_MULTIPLIER, state/actions.hpp
     {"rad-ble-pulse", 2048},  // services/rad_ble.cpp
     {"rad-net-ota", 4096},    // services/rad_ble.cpp
 #ifdef CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE

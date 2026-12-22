@@ -16,7 +16,11 @@ const required = (name) => {
   return value;
 };
 
-const host = args.get("--host") ?? "0.0.0.0";
+// Listen on one named interface, normally the bench network address.
+const host = required("--host");
+if (["0.0.0.0", "::", "[::]"].includes(host)) {
+  throw new Error("--host must name one interface address");
+}
 const port = Number(args.get("--port") ?? "8765");
 const publicBase = required("--public-base").replace(/\/$/, "");
 const bridgePath = resolve(required("--bridge"));

@@ -80,6 +80,43 @@ class PrivateBuildSecurityTests(unittest.TestCase):
                 with self.subTest(track=track, flag=flag), self.assertRaises(ValueError):
                     run_guard(Environment(PIOENV=track, defines=[flag]))
 
+    def test_release_bluetooth_refuses_development_only_flags(self):
+        release = (("production-v2", "main"), ("production", "main"),
+                   ("staging-v2", "staging"), ("lab-ota-v2", "main"))
+        weakening = (["VERSIONDEV"], [("RADBLE_ALLOW_UNSIGNED_OTA", "1")],
+                     ["RADBLE_ALLOW_UNSIGNED_OTA"], ["RADBLE_LOG_PASSKEY"],
+                     ["DTT_BLE_PAIRING_BENCH_HOOK"], [("DTT_RAD_BLE_REQUIRES_PAIRING", "0")])
+        for profile, track in release:
+            for extra in weakening:
+                with self.subTest(profile=profile, extra=extra), self.assertRaises(ValueError):
+                    run_guard(Environment(PIOENV=profile, defines=[
+                        ("FIRMWARE_TRACK", '\\"%s\\"' % track), ("DTT_ENABLE_RAD_BLE", "1")] + extra))
+
+    def test_release_bluetooth_flag_added_after_the_profile_flag_is_checked(self):
+        with self.assertRaises(ValueError):
+            run_guard(Environment(PIOENV="production-v2", defines=[
+                ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0"),
+                ("DTT_ENABLE_RAD_BLE", "1"), "RADBLE_LOG_PASSKEY"]))
+
+    def test_release_may_enable_paired_bluetooth(self):
+        for profile, track in (("production-v2", "main"), ("staging-v2", "staging")):
+            for extra in ([], [("DTT_RAD_BLE_REQUIRES_PAIRING", "1")],
+                          [("RADBLE_ALLOW_UNSIGNED_OTA", "0")]):
+                with self.subTest(profile=profile, extra=extra):
+                    run_guard(Environment(PIOENV=profile, defines=[
+                        ("FIRMWARE_TRACK", '\\"%s\\"' % track), ("DTT_ENABLE_RAD_BLE", "1")] + extra))
+
+    def test_release_without_bluetooth_ignores_bluetooth_flags(self):
+        run_guard(Environment(PIOENV="production-v1", defines=[
+            ("FIRMWARE_TRACK", '\\"main\\"'), ("DTT_ENABLE_RAD_BLE", "0"), "RADBLE_LOG_PASSKEY"]))
+
+    def test_development_may_open_bluetooth(self):
+        with mock.patch("development_server.development_server",
+                        return_value="http://192.168.2.59:3000"):
+            run_guard(Environment(PIOENV="development-v2", defines=[
+                "VERSIONDEV", ("RADBLE_ALLOW_UNSIGNED_OTA", "1"), "RADBLE_LOG_PASSKEY",
+                ("FIRMWARE_TRACK", '\\"development\\"'), ("DTT_ENABLE_RAD_BLE", "1")]))
+
     def test_release_credential_comes_from_the_environment_unprinted(self):
         credential = "synthetic-credential-do-not-log"
         env = Environment(PIOENV="staging-v1", defines=[],
@@ -136,6 +173,86 @@ class PrivateBuildSecurityTests(unittest.TestCase):
             (Path(directory) / "DT_Trainer.map").write_text(body)
             env["post_actions"][0][1]([], [], env)
 
+
+    def test_release_rejects_plaintext_transport_and_provisioning_defines(self):
+        profiles = ("production-v1", "production-v2", "production", "staging-v1",
+                    "staging-v2", "staging", "migration-production", "migration-staging")
+        flags = ("DTT_ALLOW_LOCAL_HTTP", "DTT_MIGRATION_LAB_INSECURE_HTTP", "VERSIONDEV", "PROVISION")
+        for profile in profiles:
+            for flag in flags + ("WIFI_SSID", "BYPASS_EEPROM"):
+                with self.subTest(profile=profile, flag=flag), self.assertRaises(ValueError):
+                    run_guard(Environment(PIOENV=profile, defines=[(flag, "1")]))
+
+    def test_provisioning_keeps_provision_but_rejects_plaintext_transport(self):
+        for profile in ("provision", "provision-repair", "provision-staging"):
+            env = Environment(PIOENV=profile, defines=["PROVISION"], flash="16MB")
+            with mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": "synthetic"}):
+                run_guard(env)
+                for flag in ("DTT_ALLOW_LOCAL_HTTP", "DTT_MIGRATION_LAB_INSECURE_HTTP", "VERSIONDEV"):
+                    with self.subTest(profile=profile, flag=flag), self.assertRaises(ValueError):
+                        run_guard(Environment(PIOENV=profile, defines=["PROVISION", flag], flash="16MB"))
+
+    def test_lab_and_development_profiles_keep_their_defines(self):
+        cases = (
+            ("lab-ota-v1", ["DTT_MIGRATION_LAB_INSECURE_HTTP"], "4MB"),
+            ("migration-lab", ["DTT_MIGRATION_LAB_INSECURE_HTTP"], "16MB"),
+            ("provision-development", ["PROVISION", "VERSIONDEV"], "16MB"),
+            ("development", ["VERSIONDEV", "BYPASS_EEPROM"], "4MB"),
+        )
+        for profile, defines, flash in cases:
+            with self.subTest(profile=profile):
+                run_guard(Environment(PIOENV=profile, defines=defines, flash=flash))
+
+    def test_published_production_build_requires_the_credential(self):
+        for profile in ("production-v1", "production-v2", "production"):
+            env = Environment(PIOENV=profile, defines=[],
+                              options={"custom_rad_public_key": "environment"})
+            environment = {"FIRMWARE_RELEASE_BUILD": "1", "RAD_PUBLIC_KEY": ""}
+            with self.subTest(profile=profile), mock.patch.dict(os.environ, environment), \
+                    self.assertRaisesRegex(ValueError, "RAD_PUBLIC_KEY"):
+                run_guard(env)
+
+    def test_unpublished_and_staging_builds_keep_the_placeholder_warning(self):
+        cases = (("production-v1", {}), ("production-v2", {}),
+                 ("staging-v1", {"FIRMWARE_RELEASE_BUILD": "1"}),
+                 ("staging-v2", {"FIRMWARE_RELEASE_BUILD": "1"}))
+        for profile, extra in cases:
+            env = Environment(PIOENV=profile, defines=[],
+                              options={"custom_rad_public_key": "environment"})
+            environment = {"RAD_PUBLIC_KEY": "", "FIRMWARE_RELEASE_BUILD": "", **extra}
+            with self.subTest(profile=profile), mock.patch.dict(os.environ, environment):
+                self.assertIn("DEV_KEY_123", run_guard(env))
+
+    def test_production_provisioning_always_requires_the_credential(self):
+        for profile in ("provision", "provision-repair"):
+            env = Environment(PIOENV=profile, defines=["PROVISION"], flash="16MB",
+                              options={"custom_rad_public_key": "environment"})
+            with self.subTest(profile=profile), \
+                    mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": "", "FIRMWARE_RELEASE_BUILD": ""}), \
+                    self.assertRaisesRegex(ValueError, "RAD_PUBLIC_KEY"):
+                run_guard(env)
+        env = Environment(PIOENV="provision-staging", defines=["PROVISION"], flash="16MB",
+                          options={"custom_rad_public_key": "environment"})
+        with mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": ""}):
+            self.assertIn("DEV_KEY_123", run_guard(env))
+
+    def test_elf_post_action_requires_the_web_server_boundary_check(self):
+        with tempfile.TemporaryDirectory(prefix="dtt-build-hook-") as directory:
+            env = Environment(PIOENV="production-v1", defines=[], build_dir=directory)
+            run_guard(env)
+            dhcp = "".join(
+                f" .text.{name} 0x400d0000 0x10 src/services/dhcp_server_patch.c.o\n"
+                for name in ("handle_dhcp", "dhcps_start", "dhcps_stop"))
+            parser = (" .text._ZN9WebServer13_parseRequestER10WiFiClient\n"
+                      "                0x400d1000 0x9b6 lib5f9/libWebServer.a(Parsing.cpp.o)\n")
+            check = (" .text.webserver_multipart_boundary_valid\n"
+                     "                0x400d2000 0x10 lib5f9/libWebServer.a(Parsing.cpp.o)\n")
+            link_map = Path(directory) / "firmware.map"
+            link_map.write_text("Linker script and memory map\n" + dhcp + parser)
+            with self.assertRaisesRegex(ValueError, "boundary check"):
+                env["post_actions"][0][1]([], [], env)
+            link_map.write_text("Linker script and memory map\n" + dhcp + parser + check)
+            env["post_actions"][0][1]([], [], env)
 
 if __name__ == "__main__":
     unittest.main()

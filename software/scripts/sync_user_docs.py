@@ -7,11 +7,35 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = 'https://github.com/researchanddesire/simple-docs.git'
+# Documentation pages, their navigation metadata and images; nothing else is
+# copied into the repository.
+ALLOWED_SUFFIXES = {'.md', '.mdx', '.json', '.png', '.jpg', '.jpeg', '.gif',
+                    '.svg', '.webp', '.avif'}
+MAX_FILE_BYTES = 10 * 1024 * 1024
 
 
 def files(directory):
-    return {path.relative_to(directory): path.read_bytes()
-            for path in directory.rglob('*') if path.is_file()}
+    """Read every documentation file in directory.
+
+    The whole tree is refused if it holds a symbolic link, a special file, a
+    file type outside ALLOWED_SUFFIXES or a file over MAX_FILE_BYTES, so only
+    regular documentation files inside the tree are ever read.
+    """
+    found = {}
+    for path in sorted(directory.rglob('*')):
+        name = path.relative_to(directory)
+        if path.is_symlink():
+            raise ValueError(f'Refusing symbolic link in user docs: {name}')
+        if path.is_dir():
+            continue
+        if not path.is_file():
+            raise ValueError(f'Refusing special file in user docs: {name}')
+        if path.suffix.lower() not in ALLOWED_SUFFIXES:
+            raise ValueError(f'Refusing unexpected file type in user docs: {name}')
+        if path.lstat().st_size > MAX_FILE_BYTES:
+            raise ValueError(f'Refusing user docs file over {MAX_FILE_BYTES} bytes: {name}')
+        found[name] = path.read_bytes()
+    return found
 
 
 def sync(source, destination, check=False):

@@ -28,7 +28,9 @@ int postJson(const String &endpoint, const JsonDocument &doc,
              String *responsePayload = nullptr, int timeoutMs = 15000,
              DashboardResponseMetrics *metrics = nullptr);
 
-void getIsPaired();
+// Asks whether the trainer is paired. Returns the identity refusal
+// (deviceKey::Refusal) of the last answer, 0 when there was none.
+uint8_t getIsPaired();
 
 // Self-provisioning: ask the server for this trainer's identity by hardware
 // address and store it. Used by the factory image and by production firmware
@@ -52,7 +54,7 @@ extern Session session;
 extern bool trainingStartedNotified;
 extern int trainingStartedHttpCode;
 
-// Calibration upload hooks — written by sendCalibrationToBackend
+// Calibration upload hooks — written by the calibration upload
 extern bool calibrationUploaded;
 extern int calibrationHttpCode;
 
@@ -85,7 +87,14 @@ void loadSessionTask(void *pvParameters);
 void provisionTask(void *pvParameters);
 void checkIfPairedTask(void *pvParameters);
 void notifyTrainingTask(void *pvParameters);
+// Posts the calibration on the calling task (integration tests).
 void sendCalibrationToBackend(float minCm, float maxCm);
+// Posts the calibration on a short-lived task of its own, so the button task
+// and the training lock never wait for the request.
+void startCalibrationUpload(float minCm, float maxCm);
+void calibrationUploadTask(void *pvParameters);
+// Records which toy the calibration just made belongs to.
+void rememberCalibratedToy();
 // controller: the name of a Bluetooth controller app starting this session
 // (for example "E-Stim Bridge"). Such a session is not saved, the trainer shows
 // only the app's name for it, and the trainer's own session comes back once the

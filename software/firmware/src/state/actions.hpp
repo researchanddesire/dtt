@@ -8,6 +8,11 @@
 #include <wifiSettings.h>
 
 #include "pages/TextPages.h"
+#include "pages/failedPage.h"
+#include "pages/provisionErrorPage.h"
+#include "pages/segmentDetails.h"
+#include "services/blePairing.h"
+#include "services/button.h"
 #include "services/display.h"
 #include "services/wifi_service.h"
 #include "state/events.hpp"
@@ -29,6 +34,9 @@
 #define ACTIONS_TAG "ACTIONS"
 
 static constexpr uint8_t RUNTIME_TASK_STACK_MULTIPLIER = 8;
+// The Bluetooth pairing page task draws text pages and polls the pairing
+// record; it exists only while the page is open.
+static constexpr uint8_t BLE_PAIRING_TASK_STACK_MULTIPLIER = 6;
 static constexpr uint8_t SENSOR_TASK_STACK_MULTIPLIER = 4;
 #ifdef PROVISION
 static constexpr uint8_t UPDATE_TASK_STACK_MULTIPLIER = 10;
@@ -45,11 +53,15 @@ static constexpr long RESULT_TIMEOUT_MS = 30000;
 static constexpr long DETAIL_TIMEOUT_HANDS_FREE_MS = 5000;
 static constexpr long RESULT_TIMEOUT_HANDS_FREE_MS = 7000;
 
+// The checks run from boot, behind the welcome screen, and send
+// `preflight_done` themselves when they end. When they have ended already there
+// is nothing to wait for, and no page to show.
 constexpr auto preflightCheck = []() {
     if (dashboardState.preflightPending) {
+        drawTextPage(preflightPage);
         return;
     }
-    process_preflight_done();
+    process_preflight_done(false);
 };
 
 constexpr auto startTask = [](auto task, const char *taskName,
@@ -85,18 +97,13 @@ constexpr auto startTask = [](auto task, const char *taskName,
     };
 };
 
+// Puts away what belongs to the page that is being left. The picture stays:
+// the page that follows draws all of its own, so the screen goes from one to
+// the other without a dark moment in between.
 #ifdef PROVISION
 constexpr auto clear = []() {
     timeout = 0;
     showButton = false;
-
-    if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-        clearPage(true, true);
-        refreshPage(true, true);
-        clearTimeout();
-        refreshTimeout();
-        xSemaphoreGive(displayMutex);
-    }
 };
 #else
 constexpr auto clear = []() {
@@ -108,14 +115,6 @@ constexpr auto clear = []() {
         TrainingGuard guard(trainingMutex);
         trainingLifecycle.stop();
         currentSegment.reset();
-    }
-
-    if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
-        clearPage(true, true);
-        refreshPage(true, true);
-        clearTimeout();
-        refreshTimeout();
-        xSemaphoreGive(displayMutex);
     }
 };
 #endif  // PROVISION
@@ -149,6 +148,7 @@ constexpr auto drawLoadSettingsPage = []() {
     const bool online =
         (WiFiClass::status() == WL_CONNECTED) && healthCheckPassed;
     drawTextPage(TextPage{
+        .header = online ? EMPTY_STRING : PAGE_OFFLINE_HEADER,
         .icon = 297,
         .content = online ? PAGE_SETTINGS_STALE_CONTENT : PAGE_OFFLINE_CONTENT,
         .rightFooter = NEXT_HOLD_PLAY,
@@ -158,6 +158,14 @@ constexpr auto drawLoadSettingsPage = []() {
 };
 
 constexpr auto espRestart = []() { esp_restart(); };
+
+#if DTT_RAD_BLE_REQUIRES_PAIRING && !defined(PROVISION)
+constexpr auto openBluetoothPairing = []() { blePairingBegin(); };
+constexpr auto closeBluetoothPairing = []() { blePairingEnd(); };
+// The welcome screen is left for good: a press no longer waits for a second.
+constexpr auto stopDoublePress = []() { endDoublePress(); };
+constexpr auto forgetBluetoothDevices = []() { blePairingForgetAll(); };
+#endif
 
 constexpr auto updateDevice = []() {
     if (updateTaskHandle != nullptr) {
@@ -202,7 +210,7 @@ constexpr auto provisionTimedOut = []() {
 };
 
 constexpr auto drawProvisionError = []() {
-    drawTextPage(TextPage{.header = "Provision Failed",
+    drawTextPage(TextPage{.header = provisionErrorPage::header(provisionError),
                           .icon = 483,
                           .content = provisionError,
                           .rightFooter = "Retry",
@@ -237,6 +245,9 @@ constexpr auto drawProvisionUpdateError = []() {
 #ifndef PROVISION
 
 constexpr auto next = []() { process_done(false); };
+// The state monitor sends the `done` that leaves play.preflight, so the next
+// task starts after the one that led here has ended and freed its stack.
+constexpr auto runPlayPreflight = []() { wakeStateMonitor(); };
 constexpr auto startTrainingRun = []() {
     startTrainingTasks(RUNTIME_TASK_STACK_MULTIPLIER * configMINIMAL_STACK_SIZE,
                        SENSOR_TASK_STACK_MULTIPLIER * configMINIMAL_STACK_SIZE);
@@ -296,9 +307,10 @@ constexpr auto captureMaxPosition = []() {
             }
 
             session.isCalibrated = true;
+            rememberCalibratedToy();
 
-            sendCalibrationToBackend(session.calibratedMaxPosition,
-                                     session.calibratedMinPosition);
+            startCalibrationUpload(session.calibratedMaxPosition,
+                                   session.calibratedMinPosition);
         } else {
             ESP_LOGW(ACTIONS_TAG, "Rejected calibration: tip %.2f cm, deep %.2f cm",
                      pendingTipCm, deepCm);
@@ -406,27 +418,29 @@ constexpr auto drawSegmentDetails = []() {
         String(session.segmentIdx + 1) + "/" + String(session.segmentCount);
 
     int icon = -1;
-
-    const int target = segment->params.target;
-    auto content = String(target);
-    content += SPACE;
+    auto goal = segmentDetails::Goal::REPETITIONS;
 
     if (segment->type == TrainingType::REPETITION) {
         icon = 362;
-        content += REPETITIONS_SHORT;
     } else if (segment->type == TrainingType::BOUNCE) {
         icon = 362;
-        content += REPETITIONS_SHORT;
     } else if (segment->type == TrainingType::ENDURANCE) {
         icon = 505;
-        content += SECONDS_SHORT;
+        goal = segmentDetails::Goal::SECONDS;
     } else if (segment->type == TrainingType::FREEFORM) {
+        // Its target is the length in seconds; the pace is trainingSpeed.
         icon = 588;
-        content += RPM_SHORT;
+        goal = segmentDetails::Goal::PACE;
     }
 
-    // Bluetooth sessions may leave difficulty out; show no "/ " then.
-    if (segment->difficulty.length() > 0) content += SLASH + segment->difficulty;
+    char goalText[48];
+    segmentDetails::formatGoal(goalText, sizeof(goalText), goal,
+                               segment->params.target,
+                               segment->params.trainingSpeed);
+    // Bluetooth sessions may leave difficulty out; show no "/ " then. A
+    // difficulty that would push the line past the page's width is left out.
+    const String content = segmentDetails::line(
+        String(goalText), segment->difficulty, pageTextWidth);
 
     // A controller app picks the game; the trainer doesn't show it.
     const bool controlled = controllerSessionActive();
@@ -661,11 +675,17 @@ constexpr auto drawFailureScreen = []() {
 
     String title = String(grade) + "% - " + attemptText;
 
+    // Under the icon there is room for one line of text: a longer text goes
+    // without the icon, and one longer than the page ends with "..." at a
+    // word (researchanddesire/rad-app#3427).
+    const auto fitted =
+        failedPage::fit(failureText, display.getDisplayWidth(), pageTextWidth);
+
     drawTextPage(TextPage{
         .header = segmentHeader(*segment),
-        .icon = 323,
+        .icon = fitted.icon ? failedPage::ICON : -1,
         .title = title.c_str(),
-        .content = failureText.c_str(),
+        .content = fitted.text.c_str(),
         .rightFooter = FAILED_PRESS_TO_RETRY,
         .showButton = true,
         .timeout = session.handsFreeMode ? RESULT_TIMEOUT_HANDS_FREE_MS
@@ -727,13 +747,15 @@ constexpr auto drawFinalPage = []() {
     drawTextPage(page);
 };
 
+// A press and the timeout both restart the session. The page has one hint,
+// for the press, and says in its text that the session restarts by itself
+// (researchanddesire/rad-app#3423).
 constexpr auto drawThreeStrikesScreen = []() {
     drawTextPage(TextPage{
         .header = THREE_STRIKES_HEADER,
         .icon = 483,
         .content = THREE_STRIKES_CONTENT,
-        .leftFooter = THREE_STRIKES_FOOTER,
-        .rightFooter = "Restart",
+        .rightFooter = THREE_STRIKES_RIGHT_FOOTER,
         .showButton = true,
         .timeout = 5000,
         .center = true
