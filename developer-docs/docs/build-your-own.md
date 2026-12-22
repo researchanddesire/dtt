@@ -42,9 +42,8 @@ The build finds out by itself which Trainer is connected: V1 has 4 MB of flash,
 V2 has 16 MB. The first build downloads the compiler and takes about ten
 minutes. Later ones take one to three minutes.
 
-The Trainer restarts when it is done, and the top of its start page says
-**Community build**. Your settings and the link to your account stay as they
-were.
+The Trainer restarts when it is done and shows **Community build** above its
+Trainer ID. Your settings and the link to your account stay as they were.
 
 A Trainer that never ran firmware before has no Wi-Fi yet. Hold the button on
 the start page and scan the QR code to set it up. The Trainer then restarts, gets
@@ -60,7 +59,7 @@ this repository is a V2.
 | | Official firmware | Community build |
 | --- | --- | --- |
 | New releases | Looks for one at every start and installs it | Never looks for one |
-| Top line of the start page | Empty | Community build |
+| Line above the Trainer ID at the start | Empty | Community build |
 
 Everything else is the same firmware, with the same dashboard functions. The
 build settings are in the `community` sections of
