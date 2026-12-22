@@ -30,7 +30,7 @@ These files come from others and keep their own license:
 | `software/firmware/lib/WiFiManager` | [WiFiManager](https://github.com/tzapu/WiFiManager), (c) 2015 tzapu, with changes by Research and Desire | [MIT](software/firmware/lib/WiFiManager/LICENSE) |
 | `software/firmware/src/services/dhcp_server_patch.c` | [ESP-IDF](https://github.com/espressif/esp-idf), (c) 2015-2016 Espressif Systems, with changes by Research and Desire | [Apache License 2.0](software/firmware/src/services/dhcp_server_patch.LICENSE) |
 | `software/scripts/fonts/unifont.bdf`, `unifont-custom.c` and `timeoutFont` in `software/firmware/src/constants/iconFonts.cpp` | [GNU Unifont](https://unifoundry.com/unifont/) 15.1.05, (c) 1998-2024 Roman Czyborra, Paul Hardy and others | [SIL Open Font License 1.1](LICENSES/OFL-1.1.txt) |
-| `software/scripts/fonts/streamline*` and `funIconsFont` in `software/firmware/src/constants/iconFonts.cpp` | Pixel icons by [Streamline](https://www.streamlinehq.com) | [Streamline's license](https://www.streamlinehq.com/license-free); not ours to license |
+| `software/scripts/fonts/streamline*` and `funIconsFont` in `software/firmware/src/constants/iconFonts.cpp` | [Pixel icons](https://github.com/webalys-hq/streamline-vectors/tree/main/pixel) by [Streamline](https://www.streamlinehq.com), drawn as a bitmap font | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Symbols, footprints and part models from the [KiCad libraries](https://www.kicad.org/libraries/license/) in `hardware` | KiCad Libraries contributors | CC BY-SA 4.0 with the KiCad exception for design files |
 
 PlatformIO downloads the other libraries when it builds the firmware. They are listed in `software/firmware/platformio.ini` and keep their own licenses.
