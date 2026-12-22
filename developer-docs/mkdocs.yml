@@ -1,7 +1,7 @@
-site_name: DT Trainer Developer Docs
+site_name: Deepthroat Trainer Developer Docs
 site_url: https://dev.researchanddesire.com/dtt/
-repo_url: https://github.com/researchanddesire/DT_Trainer
-repo_name: DT_Trainer
+repo_url: https://github.com/researchanddesire/dtt
+repo_name: dtt
 
 theme:
   name: material
@@ -12,6 +12,7 @@ theme:
 
 nav:
   - Overview: index.md
+  - Build your own firmware: build-your-own.md
   - Architecture: architecture.md
   - Testing: testing.md
   - Hardware:
@@ -21,7 +22,7 @@ nav:
   - Firmware:
       - Device States: firmware/device-states.md
       - Drawing and Tasks: firmware/drawing-and-tasks.md
-      - Flashing & Streams: firmware/flashing.md
+      - Updates and Flashing: firmware/flashing.md
       - Error Catalog: firmware/error-catalog.md
       - Offline Cache: firmware/offline-cache.md
       - Screen Capture: firmware/development-screen-capture.md

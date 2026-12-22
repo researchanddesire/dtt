@@ -19,13 +19,13 @@ Power On → Welcome → Preflight → [Update if available]
 | State / Screen | Timeout | Behavior on timeout |
 |----------------|---------|---------------------|
 | **Welcome** | 15 s | Auto-advances to preflight |
-| **Wi-Fi Setup portal** | 400 s | Device restarts if portal expires |
+| **Wi-Fi Setup portal** | 5 min | Setup network closes and the page says "Setup closed" |
 | **Session Details** | 10 s | Advances to next screen |
 | **Toy Details** | 10 s | Advances to next screen |
-| **Segment Details** | 10 s | Advances to next screen |
+| **Segment Details** | 10 s | Goes back to Session Details |
 | **Grade** | 30 s | Advances to next segment / final |
 | **Three Strikes** | 5 s | Session restarts |
-| **Final Page** | 10 s | Returns to idle |
+| **Final Page** | 10 s | Starts again with the settings from the dashboard |
 
 ## Play flow screens
 
@@ -35,7 +35,7 @@ Power On → Welcome → Preflight → [Update if available]
 |--------|-------------|
 | **Preflight** | "Getting ready..." — shown while the connectivity checks from boot are still running |
 | **Fetch Settings** | "I'm getting your settings from the dashboard." |
-| **Load Settings** | "You're offline, your grades may not be saved." (offline mode) |
+| **Load Settings** | "Using your last session. Grades save once online." (offline mode) |
 | **Bad Health Check** | Error E-DTT-1 — see the [E-DTT-1 user guide](https://docs.researchanddesire.com/dtt/errors/e-dtt-1/) |
 
 ### Calibration screens
@@ -46,7 +46,7 @@ Power On → Welcome → Preflight → [Update if available]
 | **Calibration Max** | Capture maximum (rest) position — press button when ready |
 
 !!! note
-    Calibration captures 100 samples at each position for accuracy.
+    Each position is the average of 100 ms of readings.
 
 ### Session detail screens
 
@@ -57,7 +57,7 @@ Power On → Welcome → Preflight → [Update if available]
 | **Segment Details** | Current segment name and parameters | 10 s |
 
 !!! tip
-    In Hands-Free Mode (Ultra), these screens advance automatically. Otherwise, a button press continues.
+    In Hands-Free Mode (Ultra), these screens take 5 s each and training starts by itself. Otherwise it waits for a press of the button.
 
 ### Training screens
 
@@ -89,7 +89,7 @@ The LED turns magenta on the final page to celebrate completion.
 | **E-DTT-1** | "No internet. Check firewall and router." |
 | **Segment Error** | "ERROR" header with reset option |
 
-See the [Error Catalog](/dtt/firmware/error-catalog/) for engineering/internal error details.
+See the [Error Catalog](error-catalog.md) for engineering/internal error details.
 
 ## Button actions by state
 
@@ -104,5 +104,5 @@ See the [Error Catalog](/dtt/firmware/error-catalog/) for engineering/internal e
 
 ## Related references
 
-- [Error Catalog](/dtt/firmware/error-catalog/) — internal/engineering error codes.
+- [Error Catalog](error-catalog.md) — internal/engineering error codes.
 - [Button Controls (user guide)](https://docs.researchanddesire.com/dtt/technical/button-controls/) — end-user button interactions.

@@ -54,7 +54,19 @@ Assemble the Deepthroat Trainer 2026 updated all-in-one case build from the prep
 
 4. Clean and prepare before assembly.
 
-    Gently torch inside of the 3D housing to remove filament strands. Flash the PCB before assembly.
+    Gently torch inside of the 3D housing to remove filament strands.
+
+## Flash the Firmware
+
+A new PCB has no firmware yet. Flash it before assembly. The PCB runs from USB for this and needs no battery.
+
+1. Connect the PCB to a computer with a USB-C cable that carries data.
+
+2. Open the [web flasher](https://docs.researchanddesire.com/dtt/tools/web-flasher) in Chrome or Edge, select **Connect & Flash** and choose the PCB from the list. This installs the official firmware. To run firmware you built yourself, follow [Build your own firmware](https://github.com/researchanddesire/dtt/blob/main/developer-docs/docs/build-your-own.md) instead.
+
+    If Windows does not list the PCB, install the [driver for its USB chip](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers), a CP2102.
+
+3. Wait for the installation to finish, then disconnect the cable.
 
 ## Assembly Steps
 
@@ -127,6 +139,16 @@ Assemble the Deepthroat Trainer 2026 updated all-in-one case build from the prep
 4. Confirm the harness is connected to the screen, sensor, and PCB.
 5. Confirm wires are routed around the peg and pushed away from the button and pinch points.
 6. Confirm the PCB is fastened to the trainer case with the four `0408LTFB` screws.
+
+## First Start
+
+1. Switch the Trainer on. The screen shows the logo and then **Trainer ID**.
+
+2. Hold the button until the QR code for Wi-Fi setup appears. Scan it with a phone and choose your Wi-Fi network.
+
+3. The Trainer restarts, gets its Trainer ID by itself and shows a QR code. Scan it to add the Trainer to your account. You can also skip this and train without an account.
+
+4. Move a hand in front of the sensor during calibration to see that it measures.
 
 ## QC Checklist
 

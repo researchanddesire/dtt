@@ -1,17 +1,17 @@
 name: Documentation
-description: User guides (simple-docs), the assembly guide (assembly-docs) or developer docs (developer-docs / dev-docs)
+description: Something in a guide is wrong, missing or hard to follow
 title: "[Docs] "
 labels: ["documentation"]
 body:
   - type: dropdown
     id: doc-type
     attributes:
-      label: Documentation type
+      label: Which guide?
       options:
-        - User guide → simple-docs
-        - Assembly guide or BOM → dtt/assembly-docs/
-        - Developer docs → dtt/developer-docs/
-        - Cross-product → dev-docs repo
+        - Using the Trainer (docs.researchanddesire.com)
+        - Building a Trainer (ohai.researchanddesire.com)
+        - Building or changing the firmware (this repository)
+        - Something else
     validations:
       required: true
   - type: input
