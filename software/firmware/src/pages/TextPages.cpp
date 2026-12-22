@@ -3,10 +3,79 @@
 #include "qrLink.h"
 #include "qrcode.h"
 #include "textWrap.h"
+#include "titledPage.h"
 #include "services/display.h"
 #include "services/eeprom_service.h"
 
 #define TEXT_PAGES_TAG "TEXT_PAGES"
+
+// Wi-Fi Setup Page
+const TextPage wifiSetupPage = {.header = WIFI,
+                                .url = PAGE_WIFI_URL,
+                                .content = PAGE_WIFI_CONTENT,
+                                .rightFooter = PAGE_WIFI_RIGHT_FOOTER,
+                                .showButton = true,
+                                .center = true};
+
+// Update Device Page
+const TextPage updateDevicePage = {.header = PAGE_UPDATING_HEADER,
+                                   .icon = 282,
+                                   .content = PAGE_UPDATING_CONTENT};
+
+// Pairing Page
+const TextPage pairingPage = {.header = TRAINER_ID_LABEL,
+                              .url = PAGE_PAIRING_URL,
+                              .showTrainerId = true,
+                              .content = PAGE_PAIRING_CONTENT,
+                              .rightFooter = PAGE_PAIRING_RIGHT_FOOTER,
+                              .showButton = true,
+                              .center = true};
+
+// Preflight Page
+const TextPage preflightPage = {
+    .icon = 185, .content = PAGE_PREFLIGHT_CONTENT, .center = true, .y = 10};
+
+// Fetching Settings Page
+const TextPage fetchingSettingsPage = {
+    .icon = 297, .content = PAGE_FETCHING_CONTENT, .timeout = 60000};
+
+// Bad Health Check Page
+const TextPage badHealthCheckPage = {
+    .url = PAGE_BAD_HEALTH_CHECK_URL,
+    .title = PAGE_BAD_HEALTH_CHECK_TITLE,
+    .content = PAGE_BAD_HEALTH_CHECK_CONTENT,
+    .rightFooter = OK_BUTTON,
+    .showButton = true};
+
+// Calibration Pages
+const TextPage calibrationMinPage = {
+    .icon = 297,
+    .content = "Put the tip in your mouth and press the button",
+    .rightFooter = "Press",
+    .showButton = true,
+    .center = true};
+
+const TextPage calibrationMaxPage = {
+    .icon = 297,
+    .content = "Go as deep as you can and press the button",
+    .rightFooter = "Press",
+    .showButton = true,
+    .center = true};
+
+// Final Page
+const TextPage finalPage = {.icon = 297,
+                            .content = PAGE_FINAL_CONTENT,
+                            .rightFooter = PAGE_FINAL_RIGHT_FOOTER,
+                            .showButton = true,
+                            .timeout = 10000};
+
+// Provisioning Page
+const TextPage provisioningPage = {
+    .header = "Provisioning",
+    .content = "Getting your trainer ID...",
+    .timeout = 45000,
+    .center = true,
+    .y = 10};
 
 /**
  * Calculate the total height of all content elements in a TextPage.
@@ -30,16 +99,14 @@ static int calculateContentHeight(const TextPage& page, bool hasIcon) {
     if (page.title.length() > 0) {
         display.setFont(u8g2_font_helvB08_tr);
         const int titleLines = calculateWrappedTextLines(0, page.title.c_str());
-        // Title spacing: 4px gap + height of all wrapped lines
-        calcY += 4 + titleLines * display.getFontAscent();
+        calcY += titledPage::TITLE_GAP + textWrap::blockHeight(titleLines);
     }
     
     // Calculate tagline height if present
     if (page.tagline.length() > 0) {
         display.setFont(u8g2_font_helvR08_tr);
         const int taglineLines = calculateWrappedTextLines(0, page.tagline.c_str());
-        // Tagline spacing: 2px gap + height of all wrapped lines
-        calcY += 2 + taglineLines * display.getFontAscent();
+        calcY += titledPage::TAGLINE_GAP + textWrap::blockHeight(taglineLines);
     }
     
     // Calculate content height if present
@@ -95,8 +162,23 @@ void drawTextPage(TextPage page) {
         clearPage();
         display.setFont(u8g2_font_helvR08_tr);
 
-        const bool hasIcon = page.icon > -1;
-        
+        bool hasIcon = page.icon > -1;
+        if (page.title.length() > 0) {
+            // A long name goes without the icon, or is shortened, before it
+            // pushes the line under it into the footer (titledPage.h).
+            const int taglineLines = calculateWrappedTextLines(0, page.tagline);
+            const int contentLines =
+                calculateWrappedTextLines(page.x, page.content);
+            display.setFont(u8g2_font_helvB08_tr);
+            const auto fitted = titledPage::fit(
+                page.title, hasIcon, taglineLines, contentLines,
+                display.getDisplayWidth(), [](const String& text) -> int {
+                    return display.getStrWidth(text.c_str());
+                });
+            hasIcon = fitted.icon;
+            page.title = fitted.title;
+        }
+
         // Calculate starting Y position (centered if requested)
         int startY = 8 + page.y;  // Default starting position (below header)
         if (page.center) {
@@ -119,14 +201,14 @@ void drawTextPage(TextPage page) {
             display.getStrWidth(page.title.c_str());
             const int lines =
                 drawWrappedText(0, iconY, page.title.c_str(), true);
-            iconY += 4 + lines * display.getFontAscent();
+            iconY += titledPage::TITLE_GAP + textWrap::blockHeight(lines);
         }
 
         if (page.tagline.length() > 0) {
             display.setFont(u8g2_font_helvR08_tr);
             const int taglineLines =
                 drawWrappedText(0, iconY, page.tagline.c_str(), true);
-            iconY += 2 + taglineLines * display.getFontAscent();
+            iconY += titledPage::TAGLINE_GAP + textWrap::blockHeight(taglineLines);
         }
 
         if (page.content.length() > 0) {
@@ -134,7 +216,7 @@ void drawTextPage(TextPage page) {
             drawWrappedText(page.x, iconY, page.content.c_str(), page.center);
         }
 
-        refreshPage();
+        flushDisplay();
         xSemaphoreGive(displayMutex);
     }
 }
@@ -145,12 +227,12 @@ void drawQRCodePage(TextPage page) {
     if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
         // The code takes the full height, so the page clears the header and
         // footer rows as well. The hint goes on after the clear, beside the
-        // code, or refreshPage would send a footer row without it.
+        // code, or the page would have a footer row without it.
         clearPage(true, true);
         setFooter(page.leftFooter, page.rightFooter);
 
         static QRCode qrcode;
-        constexpr int scale = 2;
+        constexpr int scale = qrLink::MODULE_PIXELS;
 
         // NOLINTBEGIN(modernize-avoid-c-arrays)
         uint8_t qrcodeData[qrcode_getBufferSize(qrLink::SYMBOL_VERSION)];
@@ -195,19 +277,20 @@ void drawQRCodePage(TextPage page) {
         }
 
         // The text keeps its place beside the code whether or not one is drawn.
-        constexpr int codeWidth = qrLink::MODULES * scale;
+        constexpr int codeWidth = qrLink::CODE_WIDTH;
 
         const bool hasIcon = page.icon > -1;
         int textY = 8;
 
         if (page.showTrainerId) {
-            // The ID, room for its descenders and three lines of text fill
-            // rows 8 to 55, so the text ends above the hint.
-            display.setFont(u8g2_font_helvB14_tr);
-            textY += display.getFontAscent();
+            // The ID stands clear of the status icons (rows 0 to 7), and the
+            // three lines of text under it end above the hint.
+            // qrLink::trainerIdX says why the ID needs this font.
+            display.setFont(u8g2_font_helvB10_tr);
+            textY = 22;
             const int idWidth = display.getStrWidth(trainerIdShort.c_str());
-            const int idX = (128 - codeWidth - idWidth) / 2 + codeWidth;
-            display.drawStr(idX, textY, trainerIdShort.c_str());
+            display.drawStr(qrLink::trainerIdX(idWidth), textY,
+                            trainerIdShort.c_str());
             textY += 4;
         } else if (hasIcon) {
             display.setFont(funIconsFont);
@@ -234,7 +317,7 @@ void drawQRCodePage(TextPage page) {
             drawWrappedText(codeWidth + 2, textY, page.content.c_str(),
                             page.center);
         }
-        refreshPage(true, true);
+        flushDisplay();
         xSemaphoreGive(displayMutex);
     }
 }

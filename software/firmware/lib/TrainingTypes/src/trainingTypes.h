@@ -282,6 +282,18 @@ class SegmentBase {
     // const method that must be overridden by the child class
     [[nodiscard]] virtual String valueString() const = 0;
 
+    // The time left as "12.34 s", for the types that count time. The play loop
+    // asks for it on every pass; String(float, decimals) would take a block of
+    // heap and give it back each time.
+    [[nodiscard]] String timeLeftText() const {
+        const int leftMs = params.target - currentValue;
+        const int hundredths = leftMs > 0 ? (leftMs + 5) / 10 : 0;
+        char text[16];
+        snprintf(text, sizeof(text), "%d.%02d s", hundredths / 100,
+                 hundredths % 100);
+        return String(text);
+    }
+
     // Static method to convert distance to display X value
     static int toDisplayX(const float xValue) {
         // Assumes map_Generic and constrain are available in the global

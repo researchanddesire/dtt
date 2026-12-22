@@ -8,5 +8,8 @@ void process_update_complete();
 void process_update_failed();
 void process_segment_failed();
 void process_three_strikes();
+// Has the state monitor (state.cpp) look at the state now, not at its next
+// half-second pass.
+void wakeStateMonitor();
 
 #endif  // STATE_UTILS_H
