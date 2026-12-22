@@ -33,6 +33,7 @@ What happens then:
 - V1 has little room left: its firmware has to fit 1,294,336 bytes. A check compares the size.
 - Code style: `software/.clang-format`.
 - If the firmware behaves differently, update [`developer-docs/`](developer-docs/) in the same pull request.
+- If people will notice the change on the Trainer, add a line under **Unreleased** in [`CHANGELOG.md`](CHANGELOG.md).
 - Keep the flash size, the partition tables and the stored identity of existing Trainers as they are.
 - Never commit passwords, keys, `local.settings.json` or compiled firmware.
 
