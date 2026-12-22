@@ -348,6 +348,21 @@ void test_a_freeform_segment_shows_its_length_and_pace() {
     TEST_ASSERT_EQUAL_STRING("20 min", goalText(Goal::PACE, 1200, NAN).c_str());
 }
 
+// researchanddesire/rad-app#3518: the built-in session is five repetitions, but
+// its page said "1 segment, 5 minutes", and it ended with the placeholder
+// "Default Final Text". The description names the same goal as the segment's own
+// page, and both texts take one line.
+void test_the_built_in_session_says_what_it_plays() {
+    TEST_ASSERT_EQUAL_STRING("1 segment, 5 reps", DEFAULT_SESSION_DESCRIPTION);
+    TEST_ASSERT_EQUAL_STRING(
+        ("1 segment, " + goalText(Goal::REPETITIONS, DEFAULT_SEGMENT_REPS, 0))
+            .c_str(),
+        DEFAULT_SESSION_DESCRIPTION);
+    assertOneLine(DEFAULT_SESSION_DESCRIPTION);
+    TEST_ASSERT_EQUAL_STRING("Good Job", DEFAULT_SESSION_FINAL_TEXT);
+    assertOneLine(DEFAULT_SESSION_FINAL_TEXT);
+}
+
 // A line with the difficulty that would wrap loses the difficulty instead:
 // its second line would sit on the footer row, where it is not seen.
 void test_the_difficulty_is_left_out_when_the_line_would_wrap() {
@@ -642,6 +657,7 @@ int main(int, char**) {
     RUN_TEST(test_a_divider_stays_clear_of_both_hints);
     RUN_TEST(test_counted_segments_show_their_unit);
     RUN_TEST(test_a_freeform_segment_shows_its_length_and_pace);
+    RUN_TEST(test_the_built_in_session_says_what_it_plays);
     RUN_TEST(test_the_difficulty_is_left_out_when_the_line_would_wrap);
     RUN_TEST(test_every_dashboard_segment_line_fits);
     RUN_TEST(test_centred_content_keeps_its_descenders_above_the_footer);
