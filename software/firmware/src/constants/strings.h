@@ -73,6 +73,13 @@ constexpr char PAGE_OFFLINE_CONTENT PROGMEM[] =
 constexpr char PAGE_SETTINGS_STALE_CONTENT PROGMEM[] =
     "Couldn't refresh settings. Using your last session.";
 
+// The provisioning error page (pages/provisionErrorPage.h). The re-link text
+// names the button the owner presses in the dashboard, then the one here.
+constexpr char PAGE_PROVISION_FAILED_HEADER PROGMEM[] = "Provision Failed";
+constexpr char PAGE_RELINK_HEADER PROGMEM[] = "Re-link Trainer";
+constexpr char PAGE_RELINK_CONTENT PROGMEM[] =
+    "Press Re-link in the dashboard, then Retry";
+
 constexpr char PAGE_BAD_HEALTH_CHECK_URL PROGMEM[] = DOCS_URL "/e-dtt-1";
 
 constexpr char PAGE_BAD_HEALTH_CHECK_TITLE PROGMEM[] = "E-DTT-1";

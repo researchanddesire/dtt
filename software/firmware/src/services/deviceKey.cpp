@@ -5,6 +5,7 @@
 #include <esp_ota_ops.h>
 
 #include "constants/Version.h"
+#include "constants/strings.h"
 #include "eeprom_service.h"
 #include "factoryId.h"
 #include "wifiSettings.h"
@@ -75,9 +76,6 @@ void wipe(String &text) {
 }
 
 }  // namespace
-
-const char *const RELINK_MESSAGE =
-    "Press Re-link for this trainer in the dashboard, then Retry";
 
 void loadDeviceKey() {
     uint8_t key[deviceKey::KEY_BYTES] = {};
@@ -198,7 +196,7 @@ DeviceKeyResult requestDeviceKey(const String &heldTrainerId) {
 
 void markRelinkNeeded() {
     dashboardState.needsRelink = true;
-    provisionError = RELINK_MESSAGE;
+    provisionError = PAGE_RELINK_CONTENT;
 }
 
 #ifndef PROVISION

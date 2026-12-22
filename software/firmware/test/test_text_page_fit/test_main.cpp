@@ -10,6 +10,7 @@
 #include "../../src/constants/strings.h"
 #include "../../src/pages/failedPage.h"
 #include "../../src/pages/footerLayout.h"
+#include "../../src/pages/provisionErrorPage.h"
 #include "../../src/pages/segmentDetails.h"
 #include "../../src/pages/textWrap.h"
 #include "helvR08Widths.h"
@@ -79,6 +80,33 @@ void test_the_old_offline_text_did_not_fit() {
 void test_the_offline_header_fits_its_row() {
     TEST_ASSERT_LESS_OR_EQUAL(13 * 8,
                               5 * static_cast<int>(sizeof(PAGE_OFFLINE_HEADER) - 1));
+}
+
+// researchanddesire/rad-app#3516: the re-link instruction took three lines and
+// the Trainer showed only "Press Re-link for this / trainer in the dashboard,".
+void test_the_relink_page_shows_its_whole_instruction() {
+    const auto lines = wrap(PAGE_RELINK_CONTENT);
+    TEST_ASSERT_EQUAL(textWrap::LINES_UNDER_ICON, lines.size());
+    TEST_ASSERT_EQUAL_STRING("Press Re-link in the", lines[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("dashboard, then Retry", lines[1].c_str());
+
+    TEST_ASSERT_EQUAL(3, wrap("Press Re-link for this trainer in the "
+                              "dashboard, then Retry").size());
+}
+
+// The page kept "Re-link Trainer" over any error that came after the first
+// re-link answer, so a server or network fault read as a linking problem.
+void test_only_the_relink_instruction_gets_the_relink_header() {
+    using provisionErrorPage::header;
+    TEST_ASSERT_EQUAL_STRING(PAGE_RELINK_HEADER,
+                             header(std::string(PAGE_RELINK_CONTENT)));
+    for (const char* error :
+         {"", "HTTP 500", "Network error: read Timeout",
+          "Network error, try again", "Timed out", "Save failed",
+          "WiFi disconnected", "WiFi failed after 10 retries"}) {
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(PAGE_PROVISION_FAILED_HEADER,
+                                         header(std::string(error)), error);
+    }
 }
 
 // Every page that draws one of these texts under an icon.
@@ -602,6 +630,8 @@ int main(int, char**) {
     RUN_TEST(test_the_offline_page_text_fits);
     RUN_TEST(test_the_old_offline_text_did_not_fit);
     RUN_TEST(test_the_offline_header_fits_its_row);
+    RUN_TEST(test_the_relink_page_shows_its_whole_instruction);
+    RUN_TEST(test_only_the_relink_instruction_gets_the_relink_header);
     RUN_TEST(test_the_other_icon_page_texts_fit);
     RUN_TEST(test_line_breaks_in_the_text_end_a_line);
     RUN_TEST(test_a_word_wider_than_the_line_keeps_a_line_of_its_own);
