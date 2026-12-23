@@ -10,6 +10,7 @@
 #include "pages/footerLayout.h"
 #include "services/display.h"
 #include "services/displayAreas.h"
+#include "services/rad_ble.h"
 #include "state/state.h"
 
 namespace {
@@ -134,6 +135,8 @@ void headerBarTask(void *pvParameters) {
             scrubDisplay();
             xSemaphoreGive(displayMutex);
         }
+
+        serviceBleAdvertising();
 
         vTaskDelay(100 / portTICK_PERIOD_MS);
     }
