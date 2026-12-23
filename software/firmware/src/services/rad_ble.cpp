@@ -22,6 +22,7 @@
 #include "services/wifi_service.h"
 #include "state/events.hpp"
 #include "state/state.h"
+#include "utils/advertisingKeeper.h"
 #include "utils/update.hpp"
 #include "wifiSettings.h"
 
@@ -1185,6 +1186,9 @@ void pairingWindowChanged(bool open, void*) { blePairingNoteWindow(open); }
 
 ServerCallbacks serverCallbacks;
 
+// Set once Bluetooth is up. Until then a silent radio is no fault.
+std::atomic<bool> advertisingWanted{false};
+
 }  // namespace
 
 radble::Server radBleServer;
@@ -1295,7 +1299,22 @@ bool initRadBle() {
     advertising->setName(deviceName.c_str());
     advertising->addServiceUUID(radBleServer.serviceUuid());
     advertising->enableScanResponse(true);
-    return advertising->start();
+    const bool started = advertising->start();
+    advertisingWanted = true;
+    return started;
+}
+
+void serviceBleAdvertising() {
+    static AdvertisingKeeper keeper;
+
+    if (!advertisingWanted) return;
+    auto* advertising = NimBLEDevice::getAdvertising();
+    const bool alone = NimBLEDevice::getServer()->getConnectedCount() == 0;
+    if (!keeper.due(alone, advertising->isAdvertising(), millis())) return;
+
+    const bool started = advertising->start();
+    Serial.println(started ? "[RAD BLE][DTT] advertising had stopped; started again"
+                           : "[RAD BLE][DTT] advertising has stopped and did not start");
 }
 
 #endif

@@ -29,7 +29,7 @@ Rules that follow from this:
 | `ledsTask` | 1 | 2 | Sleeps until the light changes, then plays the fade at 100 steps a second |
 | `drawButtonTask` | 0 | 1 | Every 10 ms |
 | Network and storage tasks (preflight, settings, results, `notifyTrainingTask`) | 1 | 1 | One job, then they end |
-| `drawBatteryTask` (the header bar) | 0 | 0 | Every 100 ms: page timeouts, status icons, panel refresh |
+| `drawBatteryTask` (the header bar) | 0 | 0 | Every 100 ms: page timeouts, status icons, panel refresh, and Bluetooth that has stopped advertising without a client |
 | `stateMonitor` | 1 | 0 | Every 500 ms, and at once when `play.preflight` is entered |
 
 Play stands above the network and storage tasks because the first segment starts while the dashboard is being told about it. A TLS handshake keeps a core busy for a second or more, and at equal priority it takes every other tick from the play loop.
