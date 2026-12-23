@@ -26,8 +26,8 @@ class ESP32RecursiveMutex {
     // Locks the mutex. If the mutex is already locked by the same task,
     // the function will return immediately instead of blocking.
     void lock() const {
-        // BasicLockable::lock must never return without owning the mutex.
-        // In particular, countdown actions can hold it for several seconds.
+        // BasicLockable::lock must never return without owning the mutex,
+        // however long the action that holds it takes.
         if (xSemaphoreTakeRecursive(mutex, portMAX_DELAY) != pdTRUE)
             std::abort();
     }

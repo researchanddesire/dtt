@@ -15,6 +15,7 @@
 #include "services/button.h"
 #include "services/display.h"
 #include "services/wifi_service.h"
+#include "state/countdown.h"
 #include "state/events.hpp"
 #include "state/utils.h"
 #include "utils/update.hpp"
@@ -457,7 +458,20 @@ constexpr auto drawSegmentDetails = []() {
     });
 };
 
-constexpr auto drawBegin = []() {
+// The header of all the countdown's pages, kept from the first one.
+inline String countdownHeader;
+
+inline void drawCountdownPage(const int icon, const char *content) {
+    drawTextPage(TextPage{
+        .header = countdownHeader,
+        .icon = icon,
+        .content = content,
+        .center = true,
+        .y = 15,
+    });
+}
+
+constexpr auto beginCountdown = []() {
     const auto segment = copySegmentByIdx(session.segments, session.segmentIdx);
     if (!segment.has_value()) {
         ESP_LOGD(ACTIONS_TAG, "Segment not found for idx %d", session.segmentIdx);
@@ -465,43 +479,26 @@ constexpr auto drawBegin = []() {
         return;
     }
 
-    ESP_LOGD(ACTIONS_TAG, "Drawing begin 3");
+    countdownHeader = segmentHeader(*segment);
+    drawCountdownPage(296, STARTING_IN_3);
+    gameCountdown.begin(millis());
+};
 
-    drawTextPage(TextPage{.header = segmentHeader(*segment),
-                          .icon = 296,
-                          .content = STARTING_IN_3,
-                          .center = true,
-                          .y = 15});
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
+constexpr auto drawNextCountdownPage = []() {
+    if (!gameCountdown.turnPage(millis())) return;
+    switch (gameCountdown.page()) {
+        case 1:
+            return drawCountdownPage(284, STARTING_IN_2);
+        case 2:
+            return drawCountdownPage(295, STARTING_IN_1);
+        default:
+            return drawCountdownPage(282, STARTING_IN_0);
+    }
+};
 
-    ESP_LOGD(ACTIONS_TAG, "Drawing 2");
-    drawTextPage(TextPage{
-        .header = segmentHeader(*segment),
-        .icon = 284,
-        .content = STARTING_IN_2,
-        .center = true,
-        .y = 15,
-    });
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
-
-    ESP_LOGD(ACTIONS_TAG, "Drawing 1");
-    drawTextPage(TextPage{
-        .header = segmentHeader(*segment),
-        .icon = 295,
-        .content = STARTING_IN_1,
-        .center = true,
-        .y = 15,
-    });
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
-    drawTextPage(TextPage{
-        .header = segmentHeader(*segment),
-        .icon = 282,
-        .content = STARTING_IN_0,
-        .center = true,
-        .y = 15,
-    });
-    vTaskDelay(1000 / portTICK_PERIOD_MS);
-    process_done(false);
+constexpr auto endCountdown = []() {
+    gameCountdown.end();
+    countdownHeader = String();
 };
 
 constexpr auto applyRequestedSession =

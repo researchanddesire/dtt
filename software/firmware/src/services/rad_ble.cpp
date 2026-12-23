@@ -910,8 +910,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
             handled = stateName().startsWith("play.details") &&
                       stateMachine->process_event(button_long_pressed{});
         else if (path == "target.endSegment")
-            handled = stateName() == "play.idle" &&
-                      stateMachine->process_event(end_segment{});
+            handled = stateMachine->process_event(end_segment{});
 #ifdef BYPASS_PLAY
         else if (path == "target.grade")
             handled = stateName() == "play.idle" &&
