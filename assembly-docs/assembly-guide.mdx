@@ -6,6 +6,8 @@ title: Assembly Guide
 
 Assemble the Deepthroat Trainer 2026 updated all-in-one case build from the prepared PCB, housing, screen, sensor, battery, cable harness, velcro, and screws.
 
+Read [Safety first](/dtt#safety-first) before you start. Warnings appear at the steps where each hazard occurs.
+
 ## Required Parts and Consumables
 
 - DTT PCB
@@ -46,6 +48,10 @@ Assemble the Deepthroat Trainer 2026 updated all-in-one case build from the prep
     </Photo>
     </PhotoGrid>
 
+    <Callout type="warning" title="Static-sensitive board">
+    Touch grounded metal before you handle the PCB, hold it by its edges, and avoid touching components and connector pins.
+    </Callout>
+
 3. Inspect the inside of the trainer case.
 
     <Photo caption="Inside of the trainer case." style={{ maxWidth: "420px", margin: "0.75rem 0 1.5rem 1.5rem" }}>
@@ -55,6 +61,10 @@ Assemble the Deepthroat Trainer 2026 updated all-in-one case build from the prep
 4. Clean and prepare before assembly.
 
     Gently torch inside of the 3D housing to remove filament strands.
+
+    <Callout type="warning" title="Torch safety">
+    Torch the housing while it is empty, before the battery or any electronics go in. Work on a non-flammable surface with good ventilation, keep the flame moving in short passes, and keep it away from the battery, wires, and anything that can burn. Printed plastic softens and can catch fire quickly. Let the housing cool before you handle it.
+    </Callout>
 
 ## Flash the Firmware
 
@@ -73,6 +83,10 @@ A new PCB has no firmware yet. Flash it before assembly. The PCB runs from USB f
 1. Install the screen.
 
     Remove the film from the screen. Bend the ribbon gently inwards. Align the screen with the registration features and glue it into place with hot glue. Ensure the hot glue does not block the button arm.
+
+    <Callout type="warning" title="Hot glue">
+    The glue gun nozzle and fresh glue can burn skin. Rest the gun on its stand between uses and let the glue cool before you touch it.
+    </Callout>
 
     <Photo caption="Screen installed in the case." style={{ maxWidth: "420px", margin: "0.75rem 0 1.5rem 1.5rem" }}>
       <img src="/dtt/assets/display-installed-in-case.png" alt="Screen installed in the trainer case" style={{ width: "100%", height: "auto" }} />
@@ -94,6 +108,10 @@ A new PCB has no firmware yet. Flash it before assembly. The PCB runs from USB f
 3. Install the battery.
 
     Insert the battery writing-side down. Run a bead of glue along the top bar to secure it in place.
+
+    <Callout type="warning" title="LiPo battery">
+    Do not use a battery that is swollen, dented, punctured, or has damaged wires. Do not bend, pierce, or crush it, and keep its connector away from metal tools. Keep the hot glue gun nozzle from touching the battery.
+    </Callout>
 
     <Photo caption="Battery installed writing-side down." style={{ maxWidth: "360px", margin: "0.75rem 0 1.5rem 1.5rem" }}>
       <img src="/dtt/assets/battery-installed-writing-down.png" alt="Battery installed writing-side down in the trainer case" style={{ width: "100%", height: "auto" }} />
@@ -126,6 +144,10 @@ A new PCB has no firmware yet. Flash it before assembly. The PCB runs from USB f
 7. Fasten the PCB to the trainer case.
 
     Use the screwdriver to fasten the PCB to the trainer case.
+
+    <Callout type="warning" title="Check for pinched wires">
+    Before you drive the screws, check that no wire is trapped under the PCB or next to a screw hole. A pinched or cut battery wire can short the battery.
+    </Callout>
 
     <Photo caption="Fasten the PCB to the trainer case." style={{ maxWidth: "420px", margin: "0.75rem 0 1.5rem 1.5rem" }}>
       <img src="/dtt/assets/pcb-fastened-to-case.png" alt="PCB being fastened to the trainer case with a screwdriver" style={{ width: "100%", height: "auto" }} />
