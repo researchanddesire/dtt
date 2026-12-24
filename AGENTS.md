@@ -114,6 +114,12 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   `publicKeyPem` explicitly; the release trust maps in the scripts and
   `FirmwareProvenance.h` must never list it. Never sign test data with a
   release key.
+- `trusted-authorities.yml` compares the certificate authorities the firmware
+  accepts (`software/firmware/certs/trusted-authorities.pem`) with Mozilla's
+  list every Monday. A failed run names what somebody has to look at. Note what
+  has been looked at, with the reason, in
+  `.github/scripts/check_trusted_authorities.py`, which is identical in the
+  LKBX repository.
 - Do not change physical flash sizes or partition offsets for deployed hardware.
 
 ## QR codes on the screen
