@@ -232,7 +232,7 @@ class HTTPClient {
     void end() { if (client) client->stop(); }
     static String errorToString(int) { return "synthetic transport failure"; }
 };
-namespace { extern const uint8_t dashboardCaBundle[] asm("_binary_x509_crt_bundle_start") = {1}; }
+namespace firmware { const uint8_t TRUSTED_AUTHORITIES[] = {1}; }
 // The trainer's device key token (services/deviceKey.h); empty until it has one.
 static std::string deviceTokenFixture;
 bool copyDeviceToken(char (&token)[deviceKey::TOKEN_TEXT_LENGTH + 1]) {

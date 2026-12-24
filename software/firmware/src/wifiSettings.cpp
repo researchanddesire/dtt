@@ -13,6 +13,7 @@
 #include "SPIFFS.h"
 #include "CertificateDateClient.h"
 #include "FirmwareProvenance.h"
+#include "TrustedAuthorities.h"
 #include "esp_flash.h"
 #include "services/deviceKey.h"
 #include "services/pairingPoll.h"
@@ -177,10 +178,9 @@ constexpr size_t MAX_DASHBOARD_RESPONSE_BYTES = 64 * 1024;
 constexpr size_t MAX_DASHBOARD_WIRE_BYTES =
     MAX_DASHBOARD_RESPONSE_BYTES + 8 * 1024;
 constexpr time_t MINIMUM_DASHBOARD_UTC = 1704067200;  // 2024-01-01 UTC
-extern const uint8_t dashboardCaBundle[] asm("_binary_x509_crt_bundle_start");
 
 bool dashboardUtcReady() {
-    // OTA uses the same system clock and CA bundle. Reuse its synchronized
+    // OTA uses the same system clock and authorities. Reuse its synchronized
     // clock when available; never disable certificate checks to recover.
     if (time(nullptr) >= MINIMUM_DASHBOARD_UTC) return true;
     configTime(0, 0, "time.cloudflare.com", "pool.ntp.org");
@@ -330,7 +330,7 @@ int postJson(const String &endpoint, const JsonDocument &doc,
     if (secure) {
         secureClient.reset(
             new DashboardClient<firmware::CertificateDateClient>(timeoutMs));
-        secureClient->setCACertBundle(dashboardCaBundle);
+        secureClient->setCACertBundle(firmware::TRUSTED_AUTHORITIES);
         secureClient->setHandshakeTimeout((timeoutMs + 999) / 1000);
         currentClient = secureClient.get();
         began = http.begin(*secureClient, url);

@@ -9,6 +9,8 @@ from tls_log_size import install as install_tls_log_size
 install_tls_log_size(env)
 from webserver_boundary import install as install_webserver_boundary
 install_webserver_boundary(env)
+from trusted_authorities import install as install_trusted_authorities
+install_trusted_authorities(env)
 
 
 project_dir = Path(env.subst("$PROJECT_DIR"))

@@ -3,6 +3,7 @@
 #if defined(RAD_HIL_VARIANT) && defined(ARDUINO)
 #include <Arduino.h>
 #include <NetworkRequestLock.h>
+#include <TrustedAuthorities.h>
 #include <WiFi.h>
 #include <atomic>
 #include <cstring>
@@ -142,14 +143,13 @@ bool checkInternet() {
     // follow a redirect to a different environment or send device credentials.
 #if defined(RAD_HIL_ARDUINO_HTTP)
     // Reuse the Trainer's existing HTTP stack to retain its small OTA slot.
-    extern const uint8_t bundleStart[] asm("_binary_x509_crt_bundle_start");
 #if defined(RAD_HIL_CERTIFICATE_DATE_CLIENT)
     // Preserve the public Trainer's SDK certificate-date hardening.
     firmware::CertificateDateClient client;
 #else
     WiFiClientSecure client;
 #endif
-    client.setCACertBundle(bundleStart);
+    client.setCACertBundle(firmware::TRUSTED_AUTHORITIES);
     client.setHandshakeTimeout(5);
     HTTPClient http;
     http.setConnectTimeout(5000);

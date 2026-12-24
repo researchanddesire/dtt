@@ -14,6 +14,7 @@
 #include <time.h>
 
 #include "CertificateDateClient.h"
+#include "TrustedAuthorities.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -26,9 +27,6 @@ namespace {
 constexpr std::size_t MAX_RESOLVER_RESPONSE_BYTES = 32768;
 constexpr time_t MINIMUM_VALID_TIME = 1704067200;  // 2024-01-01 UTC
 constexpr unsigned long NTP_TIMEOUT_MS = 10000;
-
-extern const std::uint8_t x509CrtBundleStart[]
-    asm("_binary_x509_crt_bundle_start");
 
 bool utcSynchronized = false;
 
@@ -78,7 +76,7 @@ bool beginFirmwareRequest(HTTPClient &http,
         return false;
     }
     if (!waitForValidUtc(error)) return false;
-    secureClient.setCACertBundle(x509CrtBundleStart);
+    secureClient.setCACertBundle(firmware::TRUSTED_AUTHORITIES);
     secureClient.setHandshakeTimeout((timeoutMs + 999) / 1000);
     http.setConnectTimeout(timeoutMs);
     http.setTimeout(timeoutMs);

@@ -67,6 +67,7 @@ jobs:
       - name: Test certificate dates and the bounded DHCP parser
         run: |
           python test/security_certificate_dates/test_source_behaviour.py
+          python ../scripts/test_trusted_authorities.py
           python test/security_dhcp_parser/test_parser.py
           python ../scripts/test_check_dhcp_patch.py
 
