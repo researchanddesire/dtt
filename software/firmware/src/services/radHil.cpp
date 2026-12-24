@@ -295,11 +295,13 @@ void radHilStart() {
     WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) {
         disconnects.fetch_add(1, std::memory_order_relaxed);
     }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
-    if (xTaskCreate(observeTask, "radHil", 5120, nullptr, 1, nullptr) != pdPASS) {
+    if (xTaskCreate(observeTask, "radHil", 4096, nullptr, 1, nullptr) != pdPASS) {
         emitHealth( "RAD_HEALTH observer task creation failed\n");
         return;
     }
-    if (xTaskCreate(networkTask, "rad-hil-net", 6144, nullptr, 1, nullptr) != pdPASS) {
+    // Kept for the whole boot: what the deepest certificate check takes and a
+    // margin, not the larger stack of the tasks that come and go.
+    if (xTaskCreate(networkTask, "rad-hil-net", 7168, nullptr, 1, nullptr) != pdPASS) {
         emitHealth("RAD_HEALTH network task creation failed\n");
     }
 }

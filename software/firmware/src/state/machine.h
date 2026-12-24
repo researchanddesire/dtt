@@ -28,7 +28,7 @@ struct dtt_state_machine {
             "provisioning.wifiSettings"_s + event<button_pressed>[isWifiConnected<button_pressed>] / espRestart = X,
             "provisioning.wifiSettings"_s + event<wifi_configured> / espRestart = X,
 
-            "provisioning"_s + on_entry<_> / (drawPage(&provisioningPage), startTask(provisionTask, provisionTaskName, &provisionTaskHandle)),
+            "provisioning"_s + on_entry<_> / (drawPage(&provisioningPage), startTask(provisionTask, provisionTaskName, &provisionTaskHandle, taskStacks::secureMultiplier)),
             "provisioning"_s + event<provision_complete> = "update"_s,
             "provisioning"_s + event<provision_failed> = "provisioning.error"_s,
 
@@ -89,7 +89,7 @@ struct dtt_state_machine {
             // Stored identity is blank (erased NVS): fetch it with the device
             // key, or by hardware address, then reboot so preflight runs with a
             // real trainer ID. After a re-link it fetches the device key.
-            "provisioning"_s + on_entry<_> / (drawPage(&provisioningPage), startTask(provisionTask, provisionTaskName, &provisionTaskHandle)),
+            "provisioning"_s + on_entry<_> / (drawPage(&provisioningPage), startTask(provisionTask, provisionTaskName, &provisionTaskHandle, taskStacks::secureMultiplier)),
             "provisioning"_s + event<provision_complete> / espRestart = X,
             "provisioning"_s + event<provision_failed> = "provisioning.error"_s,
             "provisioning"_s + event<timeout_expired> / provisionTimedOut = "provisioning.error"_s,
@@ -97,7 +97,7 @@ struct dtt_state_machine {
             "provisioning.error"_s + on_entry<_> / drawProvisionError,
             "provisioning.error"_s + event<button_pressed> = "provisioning"_s,
 
-            "pairing"_s + on_entry<_> / (drawPage(&pairingPage), startTask(checkIfPairedTask, checkIfPairedTaskName, &checkIfPairedTaskHandle, RUNTIME_TASK_STACK_MULTIPLIER)),
+            "pairing"_s + on_entry<_> / (drawPage(&pairingPage), startTask(checkIfPairedTask, checkIfPairedTaskName, &checkIfPairedTaskHandle, taskStacks::secureMultiplier)),
             "pairing"_s + event<done> = "play.preflight"_s,
             "pairing"_s + event<button_pressed> = "play.preflight"_s,
             "pairing"_s + event<timeout_expired> = "play.preflight"_s,
@@ -122,7 +122,7 @@ struct dtt_state_machine {
             "play.bad_health_check"_s + event<button_pressed> = "play.loadSettings"_s,
             "play.bad_health_check"_s + sml::on_exit<_> / (clear),
 
-            "play.fetchSettings"_s + on_entry<_> / (drawPage(&fetchingSettingsPage), startTask(fetchSettingsTask, fetchSettingsTaskName, &fetchSettingsTaskHandle, RUNTIME_TASK_STACK_MULTIPLIER)),
+            "play.fetchSettings"_s + on_entry<_> / (drawPage(&fetchingSettingsPage), startTask(fetchSettingsTask, fetchSettingsTaskName, &fetchSettingsTaskHandle, taskStacks::secureMultiplier)),
             "play.fetchSettings"_s + event<session_load_ready> / applyLoadedSession,
             "play.fetchSettings"_s + event<session_load_failed> / failSessionLoad,
             "play.fetchSettings"_s + event<done>[isCalibrated<done>] = "play.ready"_s,
