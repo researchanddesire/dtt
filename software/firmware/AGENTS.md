@@ -72,3 +72,9 @@ documentation) are in `../../AGENTS.md`.
 - All firmware tracks expose the read-only boot/`info` identity described in ../../developer-docs/docs/firmware/serial-identity.md.
 - Keep one serial input reader; development screen commands register with it.
 - Report target memory and measured memory separately; a label never authorizes flashing or motion.
+- The staging observer (`src/services/radHil.cpp`) recognises the bench network
+  by the SHA-256 of its name (`src/services/radHilReport.h`,
+  `test_rad_hil_report`) and reports `192.0.2.1` for any usable station address.
+  Keep the bench network's name and the unit's address out of the source and out
+  of the observer's records. After a change of bench network, replace the digest
+  here and in the other firmware repositories.
