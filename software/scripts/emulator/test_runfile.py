@@ -78,6 +78,14 @@ class Summary(unittest.TestCase):
         s = run_of(packed(failures=[{"t": 9000, "task": "wifi", "size": 4096}]))["summary"]
         self.assertEqual((s["verdict"], s["failed_allocs"]), ("fail", 1))
 
+    def test_a_restart_a_scenario_asks_for_passes_and_a_missing_one_fails(self):
+        wants = {"id": "x", "name": "X", "expect": {"restarts": 1}}
+        restarted = {"finished": True, "outcome": "firmware restarted", "restarts": 1}
+        self.assertEqual(run_of(scenario=wants, result=restarted)["summary"]["verdict"], "pass")
+        s = run_of(scenario=wants)["summary"]
+        self.assertEqual(s["verdict"], "fail")
+        self.assertIn("the firmware restarted 0 time(s), the scenario expects 1", s["notes"])
+
     def test_what_the_firmware_prints_when_it_dies_fails_a_finished_run(self):
         for kind in ("panic", "assert", "watchdog", "brownout", "heap corruption", "log allocation"):
             with self.subTest(kind=kind):

@@ -50,6 +50,9 @@ void clearPage(bool includeFooter = false, bool includeHeader = false);
 
 void setHeader(String &text);
 void setFooter(String &left, String &right);
+// A page drew into the footer row after its hint, as the QR code pages do: the
+// next setFooter clears the row even when its hint is the same.
+void footerDrawnOver();
 
 #ifdef VERSIONDEV
 // What the flushes sent since the reader last reset it: frames that changed

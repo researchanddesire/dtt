@@ -271,6 +271,9 @@ void drawQRCodePage(TextPage page) {
                     }
                 }
             }
+            // The page after this one may have the same hint, and would keep
+            // the lowest rows of the code beside it.
+            footerDrawnOver();
         } else {
             ESP_LOGW(TEXT_PAGES_TAG, "QR code not drawn: %u bytes of text",
                      static_cast<unsigned>(url.length()));

@@ -104,7 +104,8 @@ def scrub(obj, needles):
 
 
 # ------------------------------------------------------------------ summary ----
-MILESTONE_LABELS = ("welcome", "training started", "training stopped", "result")
+MILESTONE_LABELS = ("welcome", "training started", "training stopped", "result", "wifi joined", "wifi refused",
+                    "restart")
 SETTLE_MS = 1000     # after a milestone, before free RAM is read for the scenario's `drift`
 WINDOW_MS = 1000     # the median of the 4 Hz samples of this long is one reading
 
@@ -135,8 +136,8 @@ def summarize(d, facts, result, scenario=None, mode="recorded"):
 
     pass        the scenario reached its end and nothing below was seen
     fail        a finding: a panic, abort or assert, a watchdog or brownout
-                reset, a restart, a failed allocation or task creation, or an
-                `expect` of the scenario not met
+                reset, a restart the scenario does not expect, a failed allocation
+                or task creation, or an `expect` of the scenario not met
     incomplete  the scenario did not reach its end (a click was not taken, a
                 limit was reached, the emulator stopped) and there is no finding
     """
@@ -208,11 +209,12 @@ def summarize(d, facts, result, scenario=None, mode="recorded"):
         if kind == "panic" and result.get("panic"):
             continue
         findings.append(f"the firmware printed {count} {kind} line(s)")
-    if s["restarts"]:
-        findings.append(f"the firmware restarted {s['restarts']} time(s)")
+    expect = dict((scenario or {}).get("expect", {}))
+    want_restarts = expect.pop("restarts", 0)
+    if s["restarts"] != want_restarts:
+        findings.append(f"the firmware restarted {s['restarts']} time(s), the scenario expects {want_restarts}")
     if s["failed_allocs"]:
         findings.append(f"{s['failed_allocs']} failed allocation(s) or task creation(s)")
-    expect = (scenario or {}).get("expect", {})
     for key, want in expect.items():
         if key == "milestones":
             lacking = [m for m in want if m not in labels]
