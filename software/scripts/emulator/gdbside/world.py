@@ -16,9 +16,10 @@ QEMU does not model:
   sendBuffer() replaces the panel; updateDisplayArea() replaces only its
   tiles, as on the device. Frames are stored upright (the panel is mounted
   upside down and the firmware draws rotated by 180 degrees).
-- Wi-Fi setup page: no radio, so no phone can load it. `wifi_save` leaves the
-  fields the page's save handler sets, and `connectWifi` answers whether the
-  network took the password. The portal's loop runs as on the device.
+- Wi-Fi setup page: no radio, so no phone can load it. `wifi_save` leaves
+  what the page's save handler leaves, and a router answers each login that
+  follows: it lets the station in or refuses the password. The portal's loop,
+  its decisions (WifiJoin.h) and the driver's storage run as on the device.
 - LED and vibrator: read from the firmware's own variables (`leds`,
   `vibratorInstance`), since RMT output is not emulated.
 - State: staging images print `RAD_STATE <name>` when the state monitor sees
@@ -57,7 +58,9 @@ CHECK_5V_PIN = 14             # board.hpp CHECK_5V_INPUT
 SENSOR_CHANNEL = 4            # GPIO32 on ADC1
 BATTERY_CHANNEL = 6           # GPIO34 on ADC1
 SENSOR_NOISE_RAW = 2
-WL_CONNECTED, WL_CONNECT_FAILED = 3, 4     # wl_status_t
+WL_CONNECTED = 3              # wl_status_t
+NO_HANDSHAKE = 15             # wifi_err_reason_t: how the driver reports a refused password
+LOGIN_MS = 2500               # what the router takes for its answer
 TICK_MS = 50                  # the button task's poll period
 
 REPLACED = {"adc1_get_raw", "__digitalRead"}
@@ -123,7 +126,9 @@ class World:
         self.last_now = 0
         self.last_tick_run = -1e9
         self.restarts = 0
-        self.joins = None             # how the attempt after the last wifi_save ends
+        self.joins = None             # while a saved network is tried: does the router let it in?
+        self.login_at = None          # when the firmware last asked for a login
+        self.join_addr = 0            # WiFiManager's WifiJoin: its step, then its outcome
         self.periodic = []            # fn(now), called from every world tick (the task recorder)
         # sensor: ("hold", cm) | ("ramp", t0, t1, cm0, cm1) | ("strokes", t0, period, tip, deep, count, in_ms, hold_ms, out_ms)
         self.motion = ("hold", EMPTY_CM)
@@ -226,17 +231,48 @@ class World:
 
     def wifi_save(self, joins):
         """A phone saves a network on the setup page: what handleWifiSave() leaves behind."""
-        ssid = b"Home"                # short enough for the String's own buffer: 15 bytes, then length and flag
-        self.inf.write_memory(addr_of("wm._ssid"), ssid.ljust(15, b"\0") + bytes([0x80 | len(ssid)]))
-        self.inf.write_memory(addr_of("wm.connect"), b"\1")
-        self.joins = bool(joins)
-        self.emit("i", self.tick(), what="wifi_save", joins=self.joins)
+        password = b"right-password" if joins else b"wrong-password"
+        for field, text in (("_ssid", b"Home"), ("_pass", password)):
+            # short enough for the String's own buffer: 15 bytes, then length and flag
+            self.inf.write_memory(addr_of(f"wm.{field}"), text.ljust(15, b"\0") + bytes([0x80 | len(text)]))
+        # WifiJoin::ask(): everything is zero but the time and the step, Asked
+        now = self.tick()
+        self.inf.write_memory(addr_of("wm._join"), bytes(int(gdb.parse_and_eval("sizeof(wm._join)"))))
+        self.inf.write_memory(addr_of("wm._join.sinceMs_"), struct.pack("<I", now))
+        self.join_addr = addr_of("wm._join.step_")
+        self.inf.write_memory(self.join_addr, b"\1")
+        self.joins, self.login_at = bool(joins), None
+        self.emit("i", now, what="wifi_save", joins=self.joins)
 
-    def on_connect_wifi(self):
+    def on_wifi_connect(self):
+        if self.joins is None:
+            return None               # a login the driver refuses by itself: it was never started
+        self.login_at = self.tick()
+        return 0
+
+    def on_wifi_disconnect(self):
         if self.joins is None:
             return None
-        self.script.milestone(self, "wifi joined" if self.joins else "wifi refused")
-        return WL_CONNECTED if self.joins else WL_CONNECT_FAILED
+        self.login_at = None
+        return 0
+
+    def router(self, now):
+        """The answer to a login on the setup page, and what the firmware makes of it."""
+        if self.login_at is not None and now - self.login_at >= LOGIN_MS:
+            self.login_at = None
+            if self.joins:
+                # WiFi.status() reads this event group, or the variable before the first event.
+                group = struct.unpack("<I", self.rd(addr_of("_sta_status_group"), 4))[0]
+                self.inf.write_memory(group or addr_of("_sta_status"), struct.pack("<I", WL_CONNECTED))
+                self.joins = None
+                self.script.milestone(self, "wifi joined")
+            else:
+                self.inf.write_memory(addr_of("wm._lostReason"), bytes([NO_HANDSHAKE]))
+        elif self.joins is False:
+            step, outcome = self.rd(self.join_addr, 2)
+            if step == 0 and outcome != 0:
+                self.joins = None
+                self.script.milestone(self, "wifi refused")
 
     def menu_option(self):
         return self.state
@@ -279,6 +315,7 @@ class World:
         self.last_now = now
         self.last_tick_run = now
         self.sample(now)
+        self.router(now)
         self.script.step(self, now)
         for fn in self.periodic:
             fn(now)
@@ -431,7 +468,8 @@ def install(out_dir, script, end_tick, stub_specs, wall_s=0, sink=None):
         returning("u8g2_SendBuffer", W.on_send_buffer)
     except gdb.error:
         pass  # firmware that sends only changed tiles has no whole-screen send
-    returning("WiFiManager::connectWifi", W.on_connect_wifi)
+    returning("esp_wifi_connect", W.on_wifi_connect)
+    returning("esp_wifi_disconnect", W.on_wifi_disconnect)
     Hook(addr_of("esp_restart") + 3, W.on_restart, name="esp_restart")       # noreturn: it has no retw
     missing = []
     try:

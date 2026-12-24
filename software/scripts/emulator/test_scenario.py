@@ -128,19 +128,20 @@ class BuiltInScenarios(unittest.TestCase):
     def test_wifi_setup_tries_a_wrong_password_then_the_right_one(self):
         w = FakeWorld()
         p = scenario.Player(load("wifi-setup"))
-        play(p, w, {1000: "welcome", 5500: "state wifiSettings", 10550: "wifi refused", 15650: "wifi joined",
-                    15700: "restart"}, 60000)
+        # two logins with the wrong password, 1.5 s after it was saved and a second apart
+        play(p, w, {1000: "welcome", 5500: "state wifiSettings", 18000: "wifi refused", 27000: "wifi joined",
+                    28500: "restart"}, 60000)
         self.assertTrue(p.finished)
         self.assertEqual(w.presses(), [(4000, 1), (5300, 0)])
-        self.assertEqual([(t, what) for t, kind, what in w.log if kind == "w"], [(10500, False), (15550, True)])
+        self.assertEqual([(t, what) for t, kind, what in w.log if kind == "w"], [(10500, False), (23000, True)])
 
     def test_wifi_setup_does_not_wait_forever_for_the_restart(self):
         w = FakeWorld()
         p = scenario.Player(load("wifi-setup"))
-        play(p, w, {1000: "welcome", 5500: "state wifiSettings", 10550: "wifi refused", 15650: "wifi joined"}, 60000)
+        play(p, w, {1000: "welcome", 5500: "state wifiSettings", 18000: "wifi refused", 27000: "wifi joined"}, 60000)
         self.assertFalse(p.finished)
         self.assertEqual(w.outcome, "gave up")
-        self.assertIn((30700, "gave up waiting for restart"), w.events())
+        self.assertIn((42050, "gave up waiting for restart"), w.events())
 
     def test_training_session_follows_the_pages_to_the_final_one(self):
         w = FakeWorld()

@@ -11,6 +11,7 @@
 #include "../../src/pages/failedPage.h"
 #include "../../src/pages/footerLayout.h"
 #include "../../src/pages/provisionErrorPage.h"
+#include "../../src/pages/qrLink.h"
 #include "../../src/pages/segmentDetails.h"
 #include "../../src/pages/textWrap.h"
 #include "../../src/pages/titledPage.h"
@@ -825,6 +826,56 @@ void test_the_closed_setup_page_says_what_helps() {
     TEST_ASSERT_EQUAL_STRING("to start again", lines[1].c_str());
 }
 
+// --- Pages with a code: a title and a text beside it (drawQRCodePage) ---
+
+namespace {
+
+// Where drawQRCodePage puts them: the title two columns right of the text,
+// and the first of them two rows under the header row.
+constexpr int BESIDE_CODE = DISPLAY_WIDTH - qrLink::CODE_WIDTH;
+constexpr int BESIDE_CODE_TOP = textWrap::PAGE_TOP + 2;
+
+void assertFitsBesideCode(const char* title, const char* text) {
+    int titleLines = 0;
+    textWrap::forEachLine(std::string(title), BESIDE_CODE - 4,
+                          helvB08::strWidth, [&](const std::string& line) {
+                              ++titleLines;
+                              TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
+                                  BESIDE_CODE - 4, helvB08::strWidth(line),
+                                  title);
+                          });
+    int textLines = 0;
+    textWrap::forEachLine(std::string(text), BESIDE_CODE - 2,
+                          helvR08::strWidth, [&](const std::string& line) {
+                              ++textLines;
+                              TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
+                                  BESIDE_CODE - 2, helvR08::strWidth(line),
+                                  text);
+                          });
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(
+        textWrap::FOOTER_TOP - textWrap::TEXT_DESCENT,
+        BESIDE_CODE_TOP +
+            titledPage::contentHeight(false, titleLines, 0, textLines),
+        title);
+}
+
+}  // namespace
+
+// While the Trainer joins the network that was saved on the phone, and when it
+// can't. The code stays on the page, for a phone that was dropped.
+void test_the_setup_page_says_how_the_network_went() {
+    assertFitsBesideCode(PAGE_WIFI_JOINING_TITLE, PAGE_WIFI_JOINING_CONTENT);
+    assertFitsBesideCode(PAGE_WIFI_WRONG_PASSWORD_TITLE,
+                         PAGE_WIFI_AGAIN_CONTENT);
+    assertFitsBesideCode(PAGE_WIFI_NOT_FOUND_TITLE, PAGE_WIFI_AGAIN_CONTENT);
+    assertFitsBesideCode(PAGE_WIFI_NOT_JOINED_TITLE, PAGE_WIFI_AGAIN_CONTENT);
+}
+
+void test_the_bad_health_check_page_fits_beside_its_code() {
+    assertFitsBesideCode(PAGE_BAD_HEALTH_CHECK_TITLE,
+                         PAGE_BAD_HEALTH_CHECK_CONTENT);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -864,5 +915,7 @@ int main(int, char**) {
     RUN_TEST(test_every_dashboard_name_and_tagline_fits);
     RUN_TEST(test_the_final_message_fits_under_its_title);
     RUN_TEST(test_the_closed_setup_page_says_what_helps);
+    RUN_TEST(test_the_setup_page_says_how_the_network_went);
+    RUN_TEST(test_the_bad_health_check_page_fits_beside_its_code);
     return UNITY_END();
 }

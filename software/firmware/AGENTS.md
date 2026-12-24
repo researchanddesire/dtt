@@ -39,6 +39,7 @@ documentation) are in `../../AGENTS.md`.
 - Validate dashboard and BLE sessions with `SessionValidation.h` before parsing or persisting them. Keep its bounds in step with what rad-app's `get-settings` sends; a rejected page leaves the device on its cached session.
 - Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments (staging, production and their migration bridges) reject embedded Wi-Fi and identity defines, `PROVISION`, and the plain-HTTP defines `VERSIONDEV`, `DTT_ALLOW_LOCAL_HTTP` and `DTT_MIGRATION_LAB_INSECURE_HTTP`; `provision`, `provision-repair` and `provision-staging` reject the plain-HTTP defines.
 - The setup portal saves only a form posted with its per-session token, sends no cross-origin headers, and never takes static address settings.
+- A network saved on the setup page is tried before it is stored (`lib/WifiJoin`, `WiFiManager::serviceJoin`). Until the Trainer is on it, the Wi-Fi driver holds it in RAM only; when it cannot join, the phone page and the screen say why and the network it had stays stored. `WifiJoin.h` is the same class as in the OSSM and RADR firmware: change all three together. `test_wifi_join` and `test/native_wifi_portal` hold these rules.
 
 ## PR hardware validation
 
