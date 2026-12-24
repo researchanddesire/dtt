@@ -15,8 +15,8 @@ What it is for:
   share, failed allocations, and a summary with a verdict. `compare` puts two runs side by side.
 - **Every pull request.** The `Emulator runs` workflow builds the pull request's commit, plays the
   scenarios and uploads `emulator-runs-<sha>` (run files and `index.json`) with a summary table. It
-  fails when a run finds a panic, a restart, a failed allocation or a scenario that does not get
-  where it should.
+  fails when a run finds a panic, a restart the scenario does not expect, a failed allocation or a
+  scenario that does not get where it should.
 - **Live runs.** `serve` boots the firmware and takes button, sensor and power input over WebSocket
   while it streams the same records.
 
@@ -132,6 +132,7 @@ Built-in scenarios (`scenarios/*.scenario.json`):
 | `boot-home` | power on with no Wi-Fi saved, skip the welcome page, load the built-in session, calibrate a toy (tip at 16 cm, deepest at 4 cm), rest on the session page until the firmware reports `ready` | about 26 s |
 | `training-session` | the same, then a long press starts the built-in session: countdown, five repetitions with a toy that follows the target window, the grade page, the final page | about 69 s |
 | `wifi-setup` | hold the button on the welcome page, save a network from a phone with a wrong password (the setup page stays open), then with the right one: the Trainer restarts by itself | about 22 s |
+| `wifi-setup-unused` | open the setup page and leave it alone: the setup network closes after five minutes, the page says so, and a press of the button starts the Trainer again | about 5 min 20 s |
 | `stored-session` | power on with a session of 100 segments in the cache (the largest page the dashboard sends), load it, end on the first calibration page | about 20 s |
 | `session-soak` | a stored session of one segment played four times without a restart; free RAM is read on the session page of every round | about 3 min 50 s |
 
