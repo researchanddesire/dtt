@@ -30,6 +30,10 @@ struct FooterRow {
         buffer.clear();
         hint.forget();
     }
+    void drawCodeIntoRow() {
+        buffer += " and the code";
+        hint.forget();
+    }
     void flushDisplay() { screen = buffer; }
 };
 
@@ -67,6 +71,21 @@ void test_a_cleared_row_draws_the_same_hint_again() {
 
     hint.forget();
     TEST_ASSERT_TRUE(hint.needsDrawing(NONE, NONE));
+}
+
+// The QR code reaches into the footer row beside the hint. The page after the
+// Wi-Fi setup's code has the same hint, and kept the code's lowest rows.
+void test_the_code_leaves_the_row_with_the_next_page() {
+    FooterRow row;
+    row.clearPageWithFooter();
+    row.setFooter(NONE, "Restart");
+    row.drawCodeIntoRow();
+    row.flushDisplay();
+    TEST_ASSERT_EQUAL_STRING("|Restart and the code", row.screen.c_str());
+
+    row.setFooter(NONE, "Restart");
+    row.flushDisplay();
+    TEST_ASSERT_EQUAL_STRING("|Restart", row.screen.c_str());
 }
 
 // researchanddesire/rad-app#3420: the QR code pages set the hint and then
@@ -114,6 +133,7 @@ int main(int, char **) {
     RUN_TEST(test_an_unchanged_hint_is_drawn_once);
     RUN_TEST(test_a_changed_hint_is_drawn);
     RUN_TEST(test_a_cleared_row_draws_the_same_hint_again);
+    RUN_TEST(test_the_code_leaves_the_row_with_the_next_page);
     RUN_TEST(test_a_hint_set_before_the_clear_is_lost);
     RUN_TEST(test_a_qr_page_keeps_its_hint);
     RUN_TEST(test_a_qr_page_drawn_again_keeps_its_hint);

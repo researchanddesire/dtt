@@ -52,6 +52,15 @@ constexpr char EMPTY_STRING PROGMEM[] = "";
 constexpr char PAGE_WIFI_URL PROGMEM[] = "WIFI:T:WPA;S:Trainer Setup;P:;;";
 constexpr char PAGE_WIFI_CONTENT PROGMEM[] = "Connect to\n'Trainer Setup'";
 constexpr char PAGE_WIFI_RIGHT_FOOTER PROGMEM[] = "Restart";
+// The setup network has closed: nobody used it for five minutes.
+constexpr char PAGE_WIFI_CLOSED_TITLE PROGMEM[] = "Setup closed";
+#ifdef PROVISION
+// The factory build's button restarts it only once it is online.
+constexpr char PAGE_WIFI_CLOSED_CONTENT PROGMEM[] = "Power cycle to retry";
+#else
+constexpr char PAGE_WIFI_CLOSED_CONTENT PROGMEM[] =
+    "Press the button\nto start again";
+#endif
 
 constexpr char PAGE_UPDATING_HEADER PROGMEM[] = "Updating";
 constexpr char PAGE_UPDATING_CONTENT PROGMEM[] =

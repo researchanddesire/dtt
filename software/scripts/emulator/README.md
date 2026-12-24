@@ -15,8 +15,8 @@ What it is for:
   share, failed allocations, and a summary with a verdict. `compare` puts two runs side by side.
 - **Every pull request.** The `Emulator runs` workflow builds the pull request's commit, plays the
   scenarios and uploads `emulator-runs-<sha>` (run files and `index.json`) with a summary table. It
-  fails when a run finds a panic, a restart, a failed allocation or a scenario that does not get
-  where it should.
+  fails when a run finds a panic, a restart the scenario does not expect, a failed allocation or a
+  scenario that does not get where it should.
 - **Live runs.** `serve` boots the firmware and takes button, sensor and power input over WebSocket
   while it streams the same records.
 
@@ -131,11 +131,13 @@ Built-in scenarios (`scenarios/*.scenario.json`):
 | --- | --- | --- |
 | `boot-home` | power on with no Wi-Fi saved, skip the welcome page, load the built-in session, calibrate a toy (tip at 16 cm, deepest at 4 cm), rest on the session page until the firmware reports `ready` | about 26 s |
 | `training-session` | the same, then a long press starts the built-in session: countdown, five repetitions with a toy that follows the target window, the grade page, the final page | about 69 s |
+| `wifi-setup` | hold the button on the welcome page, save a network from a phone with a wrong password (the setup page stays open), then with the right one: the Trainer restarts by itself | about 22 s |
+| `wifi-setup-unused` | open the setup page and leave it alone: the setup network closes after five minutes, the page says so, and a press of the button starts the Trainer again | about 5 min 20 s |
 | `stored-session` | power on with a session of 100 segments in the cache (the largest page the dashboard sends), load it, end on the first calibration page | about 20 s |
 | `session-soak` | a stored session of one segment played four times without a restart; free RAM is read on the session page of every round | about 3 min 50 s |
 
 With no Wi-Fi the firmware plays its built-in recovery session (five repetitions, target window of
-3 cm moving at 2 cm/s), which is why the first two scenarios work without a dashboard. The session
+3 cm moving at 2 cm/s), which is why `boot-home` and `training-session` work without a dashboard. The session
 page is the Trainer's resting page before play: `RAD_HEALTH` reports `ready` there.
 
 ### Stored sessions
@@ -185,7 +187,8 @@ its shape with the other products' emulators; the Trainer has nothing to put in 
   - the debugger stopped in the firmware's panic handler (an exception, an abort, a failed assert,
     a stack overflow), or the serial log shows one;
   - a watchdog or brownout reset in the serial log;
-  - a restart: a second boot banner, or the tick counter going back;
+  - a restart the scenario does not ask for with `"expect": {"restarts": 1}`: a call of `esp_restart`,
+    a second boot banner, or the tick counter going back;
   - a failed internal allocation (`heap_caps_alloc_failed`) or a task that could not be created;
   - the staging observer's own alarm lines (`RAD_HEALTH log allocation failed`, `task creation failed`);
   - an `expect` of the scenario that was not met: a milestone not reached, no `ready` heartbeat, a
@@ -205,7 +208,7 @@ verdict other than pass.
 
 `boot-home`, `training-session` and `session-soak` expect at least 65,000 B of free internal RAM, a
 largest block of at least 60,000 B and no stack more than 90 % used. Measured in the emulator on staging (2026-12-18, five
-runs of the first two): 85,652 to 93,964 B lowest free, 84,572 to 92,812 B smallest largest block, fullest stack 66 %
+runs of `boot-home` and `training-session`): 85,652 to 93,964 B lowest free, 84,572 to 92,812 B smallest largest block, fullest stack 66 %
 (`serialIdentity`). The soak's lows on staging cefe9bb are 83,812 B free and a largest block of
 81,568 B. The floors are emulator floors: they catch a build that takes 20 KB more, not a
 build that is short of RAM on hardware.
@@ -274,7 +277,9 @@ runs its actions at the given milliseconds after the milestone.
   `"up"`), `sensor` (the toy's distance in cm, held), `sensor_ramp` (`{"to": cm, "ms": n}`),
   `strokes` (`{"count", "tip_cm", "deep_cm", "period_ms"}` and optionally `in_ms`, `hold_ms`,
   `out_ms`: in from the tip to the deepest point, held, out, at rest for the remainder of the
-  period), `power` (`"usb"` or `"battery"`), `battery` (cell voltage), `end`. `"times": 2` (with
+  period), `power` (`"usb"` or `"battery"`), `battery` (cell voltage), `wifi_save` (`"joins"` or
+  `"fails"`: a phone saves a network on the setup page and the Trainer can or cannot join it, reported
+  as milestone `wifi joined` or `wifi refused`), `end`. `"times": 2` (with
   `gap_ms`) makes a press a double press. `retry_until` repeats a click the firmware did not take, up
   to four times, 3 s apart (`retry_ms`).
 - Give every page change its own step, with `retry_until` on the press before it. A page that never
@@ -463,13 +468,13 @@ token in `GITHUB_TOKEN`.
 | RMT (the three LEDs) | `CFastLED::show` returns at once; the world reads the `leds` array |
 | LEDC (vibrator PWM) | QEMU accepts the writes; the world reads the power the firmware asked for |
 | Bluetooth controller | `fake_hci.py` answers HCI commands: the NimBLE host and the RAD BLE service start and advertise; no connections |
-| Wi-Fi radio | `esp_wifi_start` returns success; the station never connects, so there is no dashboard request, MQTT session, TLS handshake or pairing |
+| Wi-Fi radio | `esp_wifi_start` returns success; the station never connects, so there is no dashboard request, MQTT session, TLS handshake or pairing. Only the setup page's attempt to join a network has a scripted end (`wifi_save`) |
 | Coprocessor state at start | the firmware copies floats in a static constructor before the scheduler runs; QEMU's CPU starts with its coprocessors off where the chip has them on, so the debugger enables the FPU at `start_cpu0` |
 | Timer-group watchdogs | switched off |
 | eFuse | blank: the device id is `000000000000`, no device key |
 
-So BLE commands, Wi-Fi, the dashboard's sessions, results upload, OTA and pairing cannot be scripted
-yet, and the RAM they take is not in a run. A session's result is saved to the offline queue
+So BLE commands, a Wi-Fi connection, the dashboard's sessions, results upload, OTA and pairing cannot be
+scripted yet, and the RAM they take is not in a run. A session's result is saved to the offline queue
 (`UPQ`) and never sent.
 
 **No Trainer ID.** With blank eFuses and no network the firmware has no Trainer ID and no dashboard
@@ -486,7 +491,12 @@ RAM, a short dip while the firmware starts, differed by up to 8 KB between runs 
 not taken (which is why clicks can be retried).
 
 **A restart ends the run.** The timeline cannot continue across a reboot, so a panic or restart stops
-the run with verdict `fail`.
+the run. Its verdict is `fail`, unless the scenario waits for the restart (milestone `restart`) and
+expects it.
+
+**The setup page has no phone.** The access point is not on the air, so `wifi_save` writes what the
+page's save handler would leave (`wm._ssid`, `wm.connect`) and answers `WiFiManager::connectWifi`. The
+form, its token and the web server are covered by `test/native_wifi_portal`.
 
 **Names come from the ELF.** A firmware change that renames `u8g2_UpdateDisplayArea` (or
 `u8g2_SendBuffer`, in builds that have it), `leds`, `vibratorInstance`, the functions in `stubs-dtt.json` and

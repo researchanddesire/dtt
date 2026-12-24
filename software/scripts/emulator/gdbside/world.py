@@ -16,6 +16,9 @@ QEMU does not model:
   sendBuffer() replaces the panel; updateDisplayArea() replaces only its
   tiles, as on the device. Frames are stored upright (the panel is mounted
   upside down and the firmware draws rotated by 180 degrees).
+- Wi-Fi setup page: no radio, so no phone can load it. `wifi_save` leaves the
+  fields the page's save handler sets, and `connectWifi` answers whether the
+  network took the password. The portal's loop runs as on the device.
 - LED and vibrator: read from the firmware's own variables (`leds`,
   `vibratorInstance`), since RMT output is not emulated.
 - State: staging images print `RAD_STATE <name>` when the state monitor sees
@@ -54,6 +57,7 @@ CHECK_5V_PIN = 14             # board.hpp CHECK_5V_INPUT
 SENSOR_CHANNEL = 4            # GPIO32 on ADC1
 BATTERY_CHANNEL = 6           # GPIO34 on ADC1
 SENSOR_NOISE_RAW = 2
+WL_CONNECTED, WL_CONNECT_FAILED = 3, 4     # wl_status_t
 TICK_MS = 50                  # the button task's poll period
 
 REPLACED = {"adc1_get_raw", "__digitalRead"}
@@ -119,6 +123,7 @@ class World:
         self.last_now = 0
         self.last_tick_run = -1e9
         self.restarts = 0
+        self.joins = None             # how the attempt after the last wifi_save ends
         self.periodic = []            # fn(now), called from every world tick (the task recorder)
         # sensor: ("hold", cm) | ("ramp", t0, t1, cm0, cm1) | ("strokes", t0, period, tip, deep, count, in_ms, hold_ms, out_ms)
         self.motion = ("hold", EMPTY_CM)
@@ -219,6 +224,20 @@ class World:
             self.battery_v = float(battery_v)
         self.emit("i", self.tick(), what="power", usb=self.usb, battery_v=round(self.battery_v, 2))
 
+    def wifi_save(self, joins):
+        """A phone saves a network on the setup page: what handleWifiSave() leaves behind."""
+        ssid = b"Home"                # short enough for the String's own buffer: 15 bytes, then length and flag
+        self.inf.write_memory(addr_of("wm._ssid"), ssid.ljust(15, b"\0") + bytes([0x80 | len(ssid)]))
+        self.inf.write_memory(addr_of("wm.connect"), b"\1")
+        self.joins = bool(joins)
+        self.emit("i", self.tick(), what="wifi_save", joins=self.joins)
+
+    def on_connect_wifi(self):
+        if self.joins is None:
+            return None
+        self.script.milestone(self, "wifi joined" if self.joins else "wifi refused")
+        return WL_CONNECTED if self.joins else WL_CONNECT_FAILED
+
     def menu_option(self):
         return self.state
 
@@ -254,12 +273,8 @@ class World:
 
     def on_tick(self, now):
         if now + 1000 < self.last_now:
-            # The tick went back: the firmware restarted. The timeline cannot
-            # continue, so the run ends here.
-            self.restarts += 1
-            self.emit("e", self.last_now, msg="firmware restarted", tick_after=now)
-            print(f"[world] firmware restarted at {self.last_now} ms", flush=True)
-            self.end("firmware restarted")
+            # The tick went back: the firmware restarted without esp_restart (a reset).
+            self.note_restart("the tick counter went back")
             return
         self.last_now = now
         self.last_tick_run = now
@@ -276,6 +291,18 @@ class World:
             self.emit("v", now, wall=round(wall - self.wall_start, 1),
                       speed=round((now - self.speed_tick) / (wall - self.speed_wall)))
             self.speed_wall, self.speed_tick = wall, now
+
+    def note_restart(self, why):
+        """The timeline cannot continue across a restart, so the run ends here."""
+        self.restarts += 1
+        self.emit("e", self.last_now, msg="firmware restarted", why=why)
+        print(f"[world] firmware restarted at {self.last_now} ms ({why})", flush=True)
+        self.script.milestone(self, "restart")
+        self.end("firmware restarted")
+
+    def on_restart(self):
+        self.last_now = self.tick()
+        self.note_restart("esp_restart")
 
     # -- recording -----------------------------------------------------------
     def sample(self, now):
@@ -404,6 +431,8 @@ def install(out_dir, script, end_tick, stub_specs, wall_s=0, sink=None):
         returning("u8g2_SendBuffer", W.on_send_buffer)
     except gdb.error:
         pass  # firmware that sends only changed tiles has no whole-screen send
+    returning("WiFiManager::connectWifi", W.on_connect_wifi)
+    Hook(addr_of("esp_restart") + 3, W.on_restart, name="esp_restart")       # noreturn: it has no retw
     missing = []
     try:
         Hook(addr_of("printf") + 3, W.on_printf)
