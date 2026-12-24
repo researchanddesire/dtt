@@ -814,6 +814,17 @@ void test_the_final_message_fits_under_its_title() {
     TEST_ASSERT_LESS_OR_EQUAL(54, titledPageLastBaseline(false, 1, 3, 0));
 }
 
+// rad-app#3773: the page the setup network leaves after five minutes. The
+// button restarts the Trainer there, so the text names the button.
+void test_the_closed_setup_page_says_what_helps() {
+    assertTitledPageShows(PAGE_WIFI_CLOSED_TITLE, "", PAGE_WIFI_CLOSED_CONTENT);
+    TEST_ASSERT_EQUAL(1, wrapTitle(PAGE_WIFI_CLOSED_TITLE).size());
+    const auto lines = wrap(PAGE_WIFI_CLOSED_CONTENT);
+    TEST_ASSERT_EQUAL(2, lines.size());
+    TEST_ASSERT_EQUAL_STRING("Press the button", lines[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("to start again", lines[1].c_str());
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_widths_match_the_page_font);
@@ -852,5 +863,6 @@ int main(int, char**) {
     RUN_TEST(test_a_name_longer_than_the_page_ends_with_an_ellipsis);
     RUN_TEST(test_every_dashboard_name_and_tagline_fits);
     RUN_TEST(test_the_final_message_fits_under_its_title);
+    RUN_TEST(test_the_closed_setup_page_says_what_helps);
     return UNITY_END();
 }

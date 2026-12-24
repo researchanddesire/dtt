@@ -377,6 +377,151 @@ SAVE_CONSTANTS = (
 )
 
 
+# The Trainer's own side of a setup: its page task, what it does when the
+# network was saved, and the rows of its state table (rad-app#3773). The
+# wearer's phone is a list of saves; the portal is the vendored one above.
+FINISH_HARNESS = r"""
+#include <cstdio>
+#include <cstring>
+#include <vector>
+#include "boost/sml.hpp"
+#define RAD_SERVER "https://dashboard.researchanddesire.com"
+#include "constants/strings.h"
+#include "state/events.hpp"
+namespace sml = boost::sml;
+using namespace sml;
+
+struct String : std::string {
+    using std::string::string;
+    String() = default;
+    String(std::string value) : std::string(std::move(value)) {}
+    String substring(size_t from, size_t to = npos) const {
+        return substr(from, to == npos ? npos : to - from);
+    }
+};
+struct TextPage { String url, title, content, rightFooter; };
+const TextPage wifiSetupPage{PAGE_WIFI_URL, "", PAGE_WIFI_CONTENT,
+                             PAGE_WIFI_RIGHT_FOOTER};
+std::vector<TextPage> codePages, textPages;
+void drawQRCodePage(const TextPage &page) { codePages.push_back(page); }
+void drawTextPage(const TextPage &page) { textPages.push_back(page); }
+void esp_fill_random(void *data, size_t size) { std::memset(data, 0x5a, size); }
+constexpr int pdMS_TO_TICKS(int ms) { return ms; }
+void vTaskDelay(int ms) { delay(ms); }
+constexpr int WIFI_MANAGER_PORTAL_TIMEOUT = 300;
+
+struct Restart {};
+constexpr auto espRestart = []() { throw Restart{}; };
+constexpr auto drawPage = [](const TextPage *) { return []() {}; };
+constexpr auto startTask = [](auto...) { return []() {}; };
+void processWifiTask(void *) {}
+constexpr char processWifiTaskName[] = "wifi";
+void *processWifiTaskHandle = nullptr;
+constexpr int RUNTIME_TASK_STACK_MULTIPLIER = 8;
+
+struct Machine {
+    auto operator()() const {
+        return make_transition_table(
+            *"init.idle"_s + event<button_long_pressed> = "wifiSettings"_s,
+            "provisioning.wifiSettings"_s = X,
+            @ROWS@
+            "update"_s = X
+        );
+    }
+};
+sml::sm<Machine> *stateMachine = nullptr;
+
+struct Save { uint32_t atMs; bool rightPassword; uint32_t takesMs; };
+struct Setup : WiFiManager {
+    std::vector<Save> saves;
+    void setSaveConfigCallback(std::function<void()> callback) {
+        _savewificallback = std::move(callback);
+    }
+    void startConfigPortal(const char *, const char *) {
+        configPortalActive = true;
+        connect = false;
+        _configPortalAbsoluteStart = clockMs;
+    }
+    bool getConfigPortalActive() const { return configPortalActive; }
+    void stopConfigPortal() { shutdownConfigPortal(); }
+    void process() {
+        if (!configPortalActive) return;
+        if (!saves.empty() && clockMs >= saves.front().atMs) {
+            connect = true;
+            connectAdvance = saves.front().takesMs;
+            connectResult = saves.front().rightPassword ? WL_CONNECTED
+                                                        : WL_CONNECT_FAILED;
+            saves.erase(saves.begin());
+        }
+        processConfigPortal();
+    }
+} wm;
+"""
+
+FINISH_CASES = r"""
+// Runs the page's task until it ends or the Trainer restarts.
+bool restartsDuringSetup(std::vector<Save> saves) {
+    wm.saves = std::move(saves);
+    wm._enableCaptivePortal = true;
+    @CALLBACK@
+    stateMachine->process_event(button_long_pressed{});
+    assert(stateMachine->is("wifiSettings"_s));
+    try {
+        runWifiSetup();
+    } catch (const Restart &) {
+        return true;
+    }
+    return false;
+}
+
+bool restartsOnAPress() {
+    try {
+        stateMachine->process_event(button_pressed{});
+    } catch (const Restart &) {
+        return true;
+    }
+    return false;
+}
+
+void setupIsClosed() {
+    assert(clockMs >= 300000 && !wm.configPortalActive);
+    assert(textPages.size() == 1);
+    assert(textPages[0].title == PAGE_WIFI_CLOSED_TITLE);
+    assert(textPages[0].content == PAGE_WIFI_CLOSED_CONTENT);
+    assert(textPages[0].url.empty());
+    assert(textPages[0].rightFooter == "Restart");
+    assert(restartsOnAPress());
+}
+
+int main(int argc, char **argv) {
+    assert(argc == 2);
+    sml::sm<Machine> machine;
+    stateMachine = &machine;
+    switch (std::atoi(argv[1])) {
+    case 0:  // the right password
+        assert(restartsDuringSetup({{60000, true, 4000}}));
+        assert(codePages.size() == 1 && textPages.empty());
+        assert(clockMs < 70000);
+        break;
+    case 1:  // a wrong one first: the network stays open for another try
+        assert(restartsDuringSetup({{60000, false, 10000}, {120000, true, 4000}}));
+        assert(codePages.size() == 1 && textPages.empty());
+        assert(clockMs > 120000 && clockMs < 130000);
+        break;
+    case 2:  // nobody uses it
+        assert(!restartsDuringSetup({}));
+        setupIsClosed();
+        break;
+    case 3:  // saved so late that the five minutes ran out on the way
+        assert(!restartsDuringSetup({{297000, true, 4000}}));
+        setupIsClosed();
+        break;
+    default: assert(false);
+    }
+}
+"""
+
+
 def compile_harness(directory, name, text):
     source = directory / f"{name}.cpp"
     source.write_text(text)
@@ -384,6 +529,7 @@ def compile_harness(directory, name, text):
     subprocess.run(
         ["c++", "-std=c++17", "-fsanitize=address,undefined",
          "-fno-omit-frame-pointer", "-I", str(ROOT / "lib/WiFiManager"),
+         "-I", str(ROOT / "include"), "-I", str(ROOT / "src"),
          str(source), "-o", str(binary)],
         check=True, capture_output=True, text=True,
     )
@@ -410,6 +556,19 @@ class PortalSafetyTests(unittest.TestCase):
             + method(source, "void WiFiManager::handleWifi(boolean scan)")
             + method(source, "void WiFiManager::handleWifiSave()")
             + SAVE_CASES)
+        service = (ROOT / "src/services/wifi_service.cpp").read_text(encoding="utf-8")
+        machine = (ROOT / "src/state/machine.h").read_text(encoding="utf-8")
+        rows = machine[machine.index('"wifiSettings"_s + on_entry<_>'):]
+        rows = rows[:rows.index('"update"_s + on_entry<_>')]
+        callback = service[service.index("wm.setSaveConfigCallback("):]
+        callback = callback[:callback.index("\n    });") + 8]
+        cls.finish_binary = compile_harness(
+            directory, "finish",
+            HARNESS
+            + method(source, "uint8_t WiFiManager::processConfigPortal()")
+            + FINISH_HARNESS.replace("@ROWS@", rows)
+            + method(service, "void runWifiSetup()")
+            + FINISH_CASES.replace("@CALLBACK@", callback))
 
     @classmethod
     def tearDownClass(cls):
@@ -483,12 +642,28 @@ class PortalSafetyTests(unittest.TestCase):
         self.assertFalse("Access-Control-Allow-Origin" in headers,
                          "the setup portal sends no cross-origin headers")
 
+    def test_the_trainer_restarts_once_its_network_is_saved(self):
+        self.run_finish_case(0)
+
+    def test_a_wrong_password_keeps_the_setup_open(self):
+        self.run_finish_case(1)
+
+    def test_an_unused_setup_closes_and_a_press_starts_again(self):
+        self.run_finish_case(2)
+
+    def test_a_save_that_came_too_late_closes_the_setup(self):
+        self.run_finish_case(3)
+
     def run_case(self, case):
         subprocess.run([str(self.binary), str(case)], check=True,
                        capture_output=True, text=True)
 
     def run_save_case(self, case):
         subprocess.run([str(self.save_binary), str(case)], check=True,
+                       capture_output=True, text=True)
+
+    def run_finish_case(self, case):
+        subprocess.run([str(self.finish_binary), str(case)], check=True,
                        capture_output=True, text=True)
 
 

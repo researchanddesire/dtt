@@ -158,8 +158,8 @@ void runWifiSetup() {
     setupPage.url = "";
     setupPage.content = "";
     if (isInCorrectState()) {
-        setupPage.title = "Setup closed";
-        setupPage.content = "Power cycle to retry";
+        setupPage.title = PAGE_WIFI_CLOSED_TITLE;
+        setupPage.content = PAGE_WIFI_CLOSED_CONTENT;
         drawTextPage(setupPage);
     }
 }
