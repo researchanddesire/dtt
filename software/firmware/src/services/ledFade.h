@@ -14,7 +14,7 @@
 namespace ledFade {
 
 struct Light {
-    uint8_t hue = 0;         // FastLED's hue circle: 0 red, 96 green, 160 blue
+    uint8_t hue = 0;         // ledColour's hue circle: 0 red, 96 green, 160 blue
     uint8_t brightness = 0;  // 0 is off
 
     constexpr bool operator==(const Light &other) const {

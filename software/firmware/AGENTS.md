@@ -58,6 +58,7 @@ documentation) are in `../../AGENTS.md`.
 - A page draws its whole picture into the buffer and calls `flushDisplay()`. Never send tiles from a page, blank the panel between pages, or release `displayMutex` with half a picture in the buffer.
 - Send pictures only through `services/panelBus.cpp`. `services/display_diff.h` is the OSSM firmware's file; change both together.
 - Keep the play, sensor and light tasks above the network and storage tasks, and keep heap work out of a play frame.
+- The LEDs need no library: `src/services/leds.cpp` sends them over RMT channel 0 with the memory of channels 0 and 1, which nothing else may use. FastLED 3.10.10 would have taken 19 KB more of the V1 image, whose slot is nearly full.
 - Never read hardware (battery, charger, sensor), the flash or the network with `trainingMutex` held: both play loops take it on every pass.
 - Measure a change to drawing or task priorities on hardware with a development build (`PLAY_RATE`): the emulator has no bus timing.
 
