@@ -66,10 +66,16 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 
 - Releases live only in Supabase. Never publish firmware through GitHub Pages,
   S3, or committed binaries.
-- `publish_firmware.yml` runs on firmware pushes to `main`, and only from `main`: the
-  control plane allocates the version, the rad-version-control app commits the
-  bump, CI builds V1, V2, and the migration bridge, and signed immutable
-  artifacts are published as `validating` releases.
+- `publish_firmware.yml` runs on firmware pushes to `main`, and only from
+  `main`, in three jobs, so that no runner that installed packages or ran the
+  build ever signs, publishes or pushes. `version`: the control plane allocates
+  the version and the rad-version-control app commits the bump. `build` tests
+  and builds V1, V2, and the migration bridge from that commit and hands on the
+  images with a list of their SHA-256. `publish` installs nothing, checks the
+  images against the hash the build reported, signs them and publishes immutable
+  `validating` releases. Started again after it broke off ("Re-run failed
+  jobs"), it completes the three releases with the files that are already
+  stored; a release the dashboard has marked as failed needs a new version.
 - A release becomes update-eligible only after its artifacts and every
   required validation record verify. Never bypass a gate.
 - `publish_immutable_firmware.py` publishes every release with its signed
@@ -91,7 +97,9 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   so it records no deployments. A job that reads the App key runs only from
   `main`, declares one of these environments and mints its token with named
   `permission-*` inputs; pull-request workflows never read it. Each step gets
-  only the secrets it uses: PlatformIO steps see `RAD_PUBLIC_KEY` alone.
+  only the secrets it uses. A job that installs packages or runs PlatformIO
+  refers to `RAD_PUBLIC_KEY` alone, in the step that builds; every published
+  image contains it.
   Org-level: `RAD_VERSION_CONTROL_APP_ID`, `RAD_VERSION_CONTROL_PRIVATE_KEY`
   (until it moves to these environments), and `SUPABASE_ACCESS_TOKEN`.
 
@@ -103,8 +111,11 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 - CI scans source and history with gitleaks; keep the credential rule in
   `.gitleaks.toml`. Allowlist only verified false positives, with a comment.
 - Pin every workflow action by full commit SHA with its version in a comment,
-  and tools by exact version (PlatformIO as in `pr-firmware.yml`). Pass inputs
-  and step outputs to scripts through `env:`, never `${{ }}` inside `run:`.
+  and tools by exact version. Every workflow installs PlatformIO and its
+  dependencies from `.github/requirements/platformio.txt`, by version and hash;
+  change the version in `platformio.in` and make the list again with the command
+  in its first lines. Pass inputs and step outputs to scripts through `env:`,
+  never `${{ }}` inside `run:`.
   `public-checks.yml` runs actionlint, zizmor (`.github/zizmor.yml`) and
   `.github/scripts/test_workflow_secrets.py`; Dependabot proposes new pins
   into `staging`.
@@ -123,7 +134,7 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 
 ## Hardware validation
 
-- PRs into `staging` or `main` that change the firmware directory, or the validation tooling (`software/scripts/hil/`, `pr-firmware.yml`, `hardware-run.yml`, `.github/scripts/hil_evidence.py`), build every hardware variant and run the exact staging bundle for the PR merge SHA on the shared Test Rig. Other PRs skip both; `Build validation` and `Hardware validation` then pass without work.
+- PRs into `staging` or `main` that change the firmware directory, or the validation tooling (`software/scripts/hil/`, `pr-firmware.yml`, `hardware-run.yml`, `.github/scripts/hil_evidence.py`, and `.github/requirements/` with the versions and hashes of the build tools), build every hardware variant and run the exact staging bundle for the PR merge SHA on the shared Test Rig. Other PRs skip both; `Build validation` and `Hardware validation` then pass without work.
 - `PR target policy`, `Build validation` and `Hardware validation` are required on `staging` and `main`.
 - The rig records the product's camera for the whole run; `Hardware evidence` comments on the PR with each device's video and result, pass or fail, and the result of every named step of the run, so a failure says which part failed. A picture decides one thing only: an OSSM run fails when nothing ever appeared on its controller's screen, unless the rig's host-only camera settings waive that for a screen that is out of order.
 - When dashboard admission is enabled, PRs and merged firmware candidates share one priority queue. The rig finishes the active run before starting the next. Hold fixtures through `rig_lock`. A reviewed PR can still preempt a manual bench session. Its OSSM guard checks, including latch recovery before flashing, still apply.
