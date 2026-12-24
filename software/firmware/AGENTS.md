@@ -50,6 +50,7 @@ documentation) are in `../../AGENTS.md`.
 - Never infer product identity or flash capacity from a COM port or advertising name.
 - Follow ../scripts/hil/README.md for enrollment, shared-device locks, and rollout.
 - Keep Wi-Fi credentials, fixture identities, and raw device logs outside the repository.
+- Whatever a run writes to its evidence or its console goes through `software/scripts/hil/public.py` (`test_public.py`): anyone can download the evidence of a public repository, so it names a unit by its variant, never by an address, an ID, a camera's serial number or a command line.
 - A missing device or incomplete three-minute observation must fail validation.
 
 ## Screen, light and play loop
