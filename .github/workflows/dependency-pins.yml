@@ -9,9 +9,8 @@ name: Upstream dependency pins
 # run is the alert.
 
 on:
-  schedule:
-    - cron: '41 6 * * 1'   # Mondays
-  workflow_dispatch:
+  push:
+    branches: ['tmp/dependency-watch']
 
 permissions:
   contents: read
