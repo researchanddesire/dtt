@@ -108,6 +108,14 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   `public-checks.yml` runs actionlint, zizmor (`.github/zizmor.yml`) and
   `.github/scripts/test_workflow_secrets.py`; Dependabot proposes new pins
   into `staging`.
+- Keep every pin in `software/firmware/platformio.ini` exact: a registry
+  version or a full commit hash. `dependency-pins.yml` compares them with the
+  latest upstream releases every Monday. It fails when a pin is behind a newer
+  release of its own line (same major version), and when Espressif has
+  published a security advisory for ESP-IDF after the day the workflow names
+  (`--advisories-read`). Read a new advisory against the pinned SDK and this
+  firmware's settings, backport what applies, then move the day; the result of
+  the reading belongs in the private issue, not here.
 - `.github/scripts/firmware_provenance_test_vector.json` is signed by a
   throwaway key (kid `rd-fw-test-vector-2026-11-04`, private half destroyed),
   never a release key, and is identical to the LKBX copy. Tests trust its
