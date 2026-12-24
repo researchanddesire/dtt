@@ -1,8 +1,13 @@
 [
   {
+    "function": "rmt_fill_tx_items",
+    "returns": 0,
+    "stands_in_for": "RMT (the three RGB LEDs), whose registers QEMU does not keep; the colour is read from the firmware's `leds` array instead"
+  },
+  {
     "function": "CFastLED::show",
     "returns": null,
-    "stands_in_for": "RMT (the three RGB LEDs); the colour is read from the firmware's `leds` array instead"
+    "stands_in_for": "the same in builds that still have FastLED"
   },
   {
     "function": "u8x8_byte_arduino_hw_i2c",

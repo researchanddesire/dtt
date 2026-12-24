@@ -42,6 +42,14 @@ A task that owns memory does its work in a function that returns, and only then 
 
 A press acts when the button is let go. A second press within 400 ms counts as the same one, so it does not skip the page that has just appeared. Builds with Bluetooth pairing listen for a double press on the welcome screen, and only there does a press wait 400 ms for a second one.
 
+## The light
+
+The three LEDs always show one colour. `setLed()` asks for it as a hue and a brightness, with the length of the fade, and `ledsTask` plays the fade.
+
+- `services/ledFade.h` works out the light at each step.
+- `services/ledColour.h` turns a light into the LEDs' bytes and pulses. The colours are the ones FastLED gave before the firmware drove the LEDs itself; `test_led_fade` compares every hue at every brightness.
+- `services/leds.cpp` writes the whole frame (72 pulses and an end mark) into the RMT peripheral's memory and starts it. That takes two of its memory blocks, those of channels 0 and 1. No interrupt feeds the frame, so nothing can hold it up halfway, and no task waits for it.
+
 ## Measuring
 
 Development builds print a line a second during play:
