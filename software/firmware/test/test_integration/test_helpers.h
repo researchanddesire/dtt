@@ -39,7 +39,7 @@ static void initHardwareBeforeStateMachine() {
 
     initBoard();
     initEEPROM();
-    initFastLEDs();
+    initLeds();
     initDisplay();
     initHeaderBar();
     initUploadQueue();
@@ -68,7 +68,7 @@ static void initHardware() {
 
     initBoard();
     initEEPROM();
-    initFastLEDs();
+    initLeds();
     initDisplay();
     initHeaderBar();
     initUploadQueue();

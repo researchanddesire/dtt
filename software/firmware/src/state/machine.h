@@ -104,6 +104,9 @@ struct dtt_state_machine {
             "pairing"_s + sml::on_exit<_> / (clear),
 
             "wifiSettings"_s + on_entry<_> / (drawPage(&wifiSetupPage), startTask(processWifiTask, processWifiTaskName, &processWifiTaskHandle, RUNTIME_TASK_STACK_MULTIPLIER)),
+            // The Trainer has joined the network that was typed in on the phone,
+            // and starts again with it (test/native_wifi_portal).
+            "wifiSettings"_s + event<wifi_configured> / espRestart = X,
             "wifiSettings"_s + event<button_pressed> / espRestart = X,
             "wifiSettings"_s + event<done> / espRestart = X,
 

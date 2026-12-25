@@ -150,6 +150,8 @@ void clearPage(const bool includeFooter, const bool includeHeader) {
     }
 }
 
+void footerDrawnOver() { footerOnScreen.forget(); }
+
 static int strWidth(const String& s) { return display.getStrWidth(s.c_str()); }
 
 int drawWrappedText(const int x, const int y, const String& text,

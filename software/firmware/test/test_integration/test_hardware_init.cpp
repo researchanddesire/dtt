@@ -57,7 +57,7 @@ static void test_vibrator_ledc_configured() {
                              "LEDC channel 0 accepts writes without crash");
 }
 
-// --- Test 4: FastLED ---
+// --- Test 4: LEDs ---
 
 static void test_leds_initialized() {
     setLed(96, 255, 0);  // GREEN hue = 96, full brightness, instant

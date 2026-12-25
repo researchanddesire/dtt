@@ -60,7 +60,7 @@ void setup() {
     initEEPROM();
     loadDeviceKey();
 #ifndef PROVISION
-    initFastLEDs();
+    initLeds();
 #endif
     initDisplay();
     initHeaderBar();

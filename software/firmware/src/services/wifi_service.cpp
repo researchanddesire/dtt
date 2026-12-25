@@ -108,6 +108,33 @@ void initWifi() {
 }
 
 namespace {
+const char* joinProblem(WifiJoin::Outcome outcome) {
+    switch (outcome) {
+        case WifiJoin::Outcome::WrongPassword:
+            return PAGE_WIFI_WRONG_PASSWORD_TITLE;
+        case WifiJoin::Outcome::NotFound:
+            return PAGE_WIFI_NOT_FOUND_TITLE;
+        case WifiJoin::Outcome::NotJoined:
+            return PAGE_WIFI_NOT_JOINED_TITLE;
+        default:
+            return nullptr;
+    }
+}
+
+// Puts beside the code how it goes with the network that was saved on the
+// phone, in the place of the setup network's password. The code stays: a
+// phone that was dropped comes back with it.
+void drawWifiJoinPage(TextPage page) {
+    if (wm.joining()) {
+        page.title = PAGE_WIFI_JOINING_TITLE;
+        page.content = PAGE_WIFI_JOINING_CONTENT;
+    } else if (const char* problem = joinProblem(wm.joinOutcome())) {
+        page.title = problem;
+        page.content = PAGE_WIFI_AGAIN_CONTENT;
+    }
+    drawQRCodePage(page);
+}
+
 // vTaskDelete() never returns: the setup page, with its QR text, is owned by
 // a function that does.
 void runWifiSetup() {
@@ -140,12 +167,19 @@ void runWifiSetup() {
     memset(password, 0, sizeof(password));
     memset(entropy, 0, sizeof(entropy));
     const uint32_t startedAt = millis();
+    bool joining = false;
+    WifiJoin::Outcome outcome = WifiJoin::Outcome::None;
     wm.process();
 
     while (isInCorrectState() && wm.getConfigPortalActive() &&
-           static_cast<uint32_t>(millis() - startedAt) <
-               WIFI_MANAGER_PORTAL_TIMEOUT * 1000UL) {
+           (wm.joining() || static_cast<uint32_t>(millis() - startedAt) <
+                                WIFI_MANAGER_PORTAL_TIMEOUT * 1000UL)) {
         wm.process();
+        if (wm.joining() != joining || wm.joinOutcome() != outcome) {
+            joining = wm.joining();
+            outcome = wm.joinOutcome();
+            drawWifiJoinPage(setupPage);
+        }
         vTaskDelay(pdMS_TO_TICKS(50));
     }
 
@@ -158,8 +192,8 @@ void runWifiSetup() {
     setupPage.url = "";
     setupPage.content = "";
     if (isInCorrectState()) {
-        setupPage.title = "Setup closed";
-        setupPage.content = "Power cycle to retry";
+        setupPage.title = PAGE_WIFI_CLOSED_TITLE;
+        setupPage.content = PAGE_WIFI_CLOSED_CONTENT;
         drawTextPage(setupPage);
     }
 }

@@ -17,6 +17,9 @@ DEFAULT_MILESTONES = [
     ("startSaveResultsTask", "result"),
     ("'(anonymous namespace)::emitHealth'", "_health"),
 ]
+# Reported by the world itself: the end of the attempt to join the network a phone saved,
+# and a restart of the firmware (the run ends there).
+WORLD_MILESTONES = ("wifi joined", "wifi refused", "restart")
 # The state machine's states are milestones too: `state <name>`, as the staging
 # image prints them (RAD_STATE), for example `state play.details.session`.
 STATE_PREFIX = "state "
@@ -32,7 +35,7 @@ PRESS_MS = 150            # live "press": the button task reads the pin every 50
 LONG_MS = 1300            # live "long"
 PRESS_GAP_MS = 150        # between the presses of a double press
 ACTION_KEYS = {"at", "label", "chapter", "press", "times", "gap_ms", "button", "sensor", "sensor_ramp",
-               "strokes", "power", "battery", "end", "retry_until", "retry_ms", "retries"}
+               "strokes", "power", "battery", "wifi_save", "end", "retry_until", "retry_ms", "retries"}
 STEP_KEYS = {"after", "nth", "once", "label", "chapter", "timeout_ms", "do"}
 BOOT_KEYS = {"primed", "stored_session"}
 STORED_SESSION_MAX = 100  # segments: the dashboard's page size (sessions.MAX_SEGMENTS)
@@ -52,7 +55,7 @@ def validate(sc):
             raise ScenarioError(f"{key!r} must be a non-empty string")
     if not all(c.isalnum() or c in "-_" for c in sc["id"]):
         raise ScenarioError("'id' may hold letters, digits, '-' and '_' only")
-    labels = {label for _, label in DEFAULT_MILESTONES}
+    labels = {label for _, label in DEFAULT_MILESTONES} | set(WORLD_MILESTONES)
     for m in sc.get("milestones", []):
         if not isinstance(m, dict) or not isinstance(m.get("symbol"), str) or not isinstance(m.get("label"), str):
             raise ScenarioError("each milestone needs a 'symbol' and a 'label'")
@@ -88,6 +91,8 @@ def validate(sc):
                 raise ScenarioError(f"{here}: power is 'usb' or 'battery'")
             if "battery" in act and not isinstance(act["battery"], (int, float)):
                 raise ScenarioError(f"{here}: battery is a cell voltage")
+            if "wifi_save" in act and act["wifi_save"] not in ("joins", "fails"):
+                raise ScenarioError(f"{here}: wifi_save is 'joins' or 'fails'")
             if "button" in act and act["button"] not in ("down", "up"):
                 raise ScenarioError(f"{here}: button is 'down' or 'up'")
             if "retry_until" in act and ("press" not in act or not known(act["retry_until"])):
@@ -184,6 +189,8 @@ class Player:
         elif "power" in act or "battery" in act:
             fn = (lambda a: lambda: w.set_power(usb=(a["power"] == "usb") if "power" in a else None,
                                                 battery_v=a.get("battery")))(act)
+        elif "wifi_save" in act:
+            fn = lambda: w.wifi_save(act["wifi_save"] == "joins")
         elif "button" in act:
             if act["button"] == "down":
                 self._add(at - ARM_LEAD_MS, lambda: w.arm_button(True), keep=True)
@@ -231,6 +238,8 @@ class Player:
             self.seen += 1
             if self.seen >= self.steps[self.cursor].get("nth", 1):
                 self._fire(w, now, self.steps[self.cursor])
+                if label == "restart":
+                    self.step(w, now)         # the firmware is gone: what is due now is all that can run
 
     def step(self, w, now):
         if self.live is not None:

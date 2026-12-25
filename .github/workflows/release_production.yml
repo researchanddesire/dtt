@@ -20,11 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: firmware-production
     env:
-      FIRMWARE_PUBLISH_TOKEN: ${{ secrets.FIRMWARE_PUBLISH_TOKEN }}
-      # A secret of this protected environment only, never of the repository
-      # or organization, so only jobs deploying to this environment read it.
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.FIRMWARE_ALIAS_SUPABASE_TOKEN }}
       SUPABASE_PROJECT_ID: acjajruwevyyatztbkdf
+    # Secrets are passed only to the steps that use them.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -37,11 +34,16 @@ jobs:
           version: 2.122.1
 
       - name: Verify Supabase alias access
+        env:
+          # A secret of this protected environment only, never of the repository
+          # or organization, so only jobs deploying to this environment read it.
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.FIRMWARE_ALIAS_SUPABASE_TOKEN }}
         run: supabase storage ls "ss:///dtt-firmware/" --experimental
 
       - name: Download and verify immutable release
         id: release
         env:
+          FIRMWARE_PUBLISH_TOKEN: ${{ secrets.FIRMWARE_PUBLISH_TOKEN }}
           RELEASE_ID: ${{ inputs.release_id }}
         run: |
           if ! [[ "$RELEASE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
@@ -58,6 +60,8 @@ jobs:
           test -f firmware/version.json
 
       - name: Replace production and latest Supabase aliases
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.FIRMWARE_ALIAS_SUPABASE_TOKEN }}
         run: |
           for ALIAS in production v/latest; do
             supabase storage rm "ss:///dtt-firmware/$ALIAS/firmware.bin" "ss:///dtt-firmware/$ALIAS/partitions.bin" \
