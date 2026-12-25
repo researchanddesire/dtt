@@ -48,6 +48,7 @@ documentation) are in `../../AGENTS.md`.
 - Validate dashboard and BLE sessions with `SessionValidation.h` before parsing or persisting them. Keep its bounds in step with what rad-app's `get-settings` sends; a rejected page leaves the device on its cached session.
 - Never log trainer IDs, request or response bodies, or Wi-Fi credentials. Release environments (staging, production and their migration bridges) reject embedded Wi-Fi and identity defines, `PROVISION`, and the plain-HTTP defines `VERSIONDEV`, `DTT_ALLOW_LOCAL_HTTP` and `DTT_MIGRATION_LAB_INSECURE_HTTP`; `provision`, `provision-repair` and `provision-staging` reject the plain-HTTP defines.
 - The setup portal saves only a form posted with its per-session token, sends no cross-origin headers, and never takes static address settings.
+- A network saved on the setup page is tried before it is stored (`lib/WifiJoin`, `WiFiManager::serviceJoin`). Until the Trainer is on it, the Wi-Fi driver holds it in RAM only; when it cannot join, the phone page and the screen say why and the network it had stays stored. `WifiJoin.h` is the same class as in the OSSM and RADR firmware: change all three together. `test_wifi_join` and `test/native_wifi_portal` hold these rules.
 
 ## PR hardware validation
 
@@ -67,6 +68,7 @@ documentation) are in `../../AGENTS.md`.
 - A page draws its whole picture into the buffer and calls `flushDisplay()`. Never send tiles from a page, blank the panel between pages, or release `displayMutex` with half a picture in the buffer.
 - Send pictures only through `services/panelBus.cpp`. `services/display_diff.h` is the OSSM firmware's file; change both together.
 - Keep the play, sensor and light tasks above the network and storage tasks, and keep heap work out of a play frame.
+- The LEDs need no library: `src/services/leds.cpp` sends them over RMT channel 0 with the memory of channels 0 and 1, which nothing else may use. FastLED 3.10.10 would have taken 19 KB more of the V1 image, whose slot is nearly full.
 - Never read hardware (battery, charger, sensor), the flash or the network with `trainingMutex` held: both play loops take it on every pass.
 - Measure a change to drawing or task priorities on hardware with a development build (`PLAY_RATE`): the emulator has no bus timing.
 

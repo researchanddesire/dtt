@@ -7,6 +7,8 @@ using ledFade::Fade;
 using ledFade::Light;
 using ledFade::Request;
 
+void runColourTests();  // colour.cpp
+
 void setUp() {}
 void tearDown() {}
 
@@ -100,5 +102,6 @@ int main(int, char **) {
     RUN_TEST(test_red_and_blue_fade_without_passing_green);
     RUN_TEST(test_a_new_request_goes_on_from_the_light_shown);
     RUN_TEST(test_a_fade_survives_the_clock_wrapping);
+    runColourTests();
     return UNITY_END();
 }

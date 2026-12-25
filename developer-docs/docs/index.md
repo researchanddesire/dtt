@@ -16,7 +16,7 @@ States, sensors and limits, as a person using the Trainer meets them, are in the
 | State machine | Boost.SML (`include/boost/sml.hpp`) |
 | Display | 128×64 OLED (SSD1306), U8g2 |
 | Distance sensor | Sharp GP2Y0A51SK0F, infrared |
-| Lights | Three addressable RGB LEDs, FastLED |
+| Lights | Three addressable RGB LEDs, driven over RMT (`src/services/leds.cpp`) |
 | Comms | HTTPS to the dashboard, WiFi (WiFiManager). Bluetooth (NimBLE) only in the V2 development and staging builds |
 
 ## Build

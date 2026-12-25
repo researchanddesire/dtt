@@ -84,7 +84,7 @@ None of it is lost when new firmware is flashed. Erasing the flash removes all o
 
 ## WiFi setup
 
-Holding the button on the start page opens the WiFi network `Trainer Setup`. Its password is new every time and is in the QR code on the screen. The setup page at `192.168.4.1` saves the network, and the Trainer restarts. The setup network closes after five minutes.
+Holding the button on the start page opens the WiFi network `Trainer Setup`. Its password is new every time and is in the QR code on the screen. The setup page at `192.168.4.1` tries the network that is typed in there, for 30 seconds at most (`lib/WifiJoin`). Once the Trainer is on it, it stores the network and restarts. If it cannot connect, the phone and the screen say why, the setup page stays open for another try, and the network stored before is kept. The setup network closes after five minutes.
 
 ## Updates
 

@@ -19,7 +19,7 @@ Power On → Welcome → Preflight → [Update if available]
 | State / Screen | Timeout | Behavior on timeout |
 |----------------|---------|---------------------|
 | **Welcome** | 15 s | Auto-advances to preflight |
-| **Wi-Fi Setup portal** | 5 min | Setup network closes and the page says "Setup closed" |
+| **Wi-Fi Setup portal** | 5 min | Setup network closes and the page says "Setup closed". A press of the button restarts the Trainer |
 | **Session Details** | 10 s | Advances to next screen |
 | **Toy Details** | 10 s | Advances to next screen |
 | **Segment Details** | 10 s | Goes back to Session Details |

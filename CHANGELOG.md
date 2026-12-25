@@ -21,6 +21,7 @@ For help using the Trainer, see the [user guide](https://docs.researchanddesire.
 
 - **Smoother play.** A segment keeps its pace while the Trainer talks to the dashboard, pages follow each other without a dark screen, and a press counts when you let the button go.
 - The Trainer connects to the dashboard in a little over half the time.
+- **Wi-Fi setup says how it went.** Your phone and the Trainer show when it is connecting, and if it can't, whether the password is wrong or the network was not found. You can try again at once, and the network it had before stays until the new one works. Then the Trainer restarts by itself.
 - A freeform segment shows its length and pace, such as "20 s @ 30 RPM".
 - Texts and long names fit on the screen, and the QR code pages show what the button does.
 - The built-in session says "1 segment, 5 reps" and ends with "Good Job".

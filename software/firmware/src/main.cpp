@@ -61,7 +61,7 @@ void setup() {
     loadDeviceKey();
     forgetReplacedRelease();
 #ifndef PROVISION
-    initFastLEDs();
+    initLeds();
 #endif
     initDisplay();
     initHeaderBar();

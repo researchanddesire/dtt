@@ -1,0 +1,26 @@
+{
+  "schema": "rad-scenario/1",
+  "id": "wifi-setup-unused",
+  "name": "Wi-Fi setup left alone",
+  "description": "Hold the button on the welcome page to open the setup page and leave it alone. After five minutes the setup network closes and the page says that a press starts again. The press restarts the Trainer.",
+  "boot": {"primed": true},
+  "limits": {"firmware_ms": 360000, "wall_s": 2400},
+  "expect": {
+    "restarts": 1,
+    "ram_free_min_at_least": 65000,
+    "stack_peak_pct_at_most": 90,
+    "milestones": ["welcome", "state wifiSettings", "restart"]
+  },
+  "steps": [
+    {"after": "welcome", "chapter": "Welcome", "timeout_ms": 30000, "do": [
+      {"at": 3000, "press": 1300, "label": "button held: Wi-Fi setup", "retry_until": "state wifiSettings"}
+    ]},
+    {"after": "state wifiSettings", "chapter": "Setup page", "timeout_ms": 330000, "do": [
+      {"at": 301000, "chapter": "Setup closed"},
+      {"at": 310000, "press": 150, "label": "button pressed: start again", "retry_until": "restart"}
+    ]},
+    {"after": "restart", "do": [
+      {"at": 0, "end": true}
+    ]}
+  ]
+}
