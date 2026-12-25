@@ -1,5 +1,6 @@
 #ifndef GUARDS_HPP
 #define GUARDS_HPP
+#include "countdown.h"
 #include "events.hpp"
 #include "wifiSettings.h"
 #include "services/blePairing.h"
@@ -46,6 +47,9 @@ constexpr auto preflightPending =
     [](const Event &) -> bool { return dashboardState.preflightPending; };
 
 #ifndef PROVISION
+
+constexpr auto isCountdownOver =
+    [](const countdown_step &) { return gameCountdown.over(millis()); };
 
 constexpr auto completedTrainingWorker = [](const training_worker_finished& event) {
     TrainingGuard guard(trainingMutex);

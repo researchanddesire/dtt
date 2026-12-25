@@ -204,8 +204,12 @@ struct dtt_state_machine {
 
             "play"_s + on_entry<_> / (clear, next),
             "play"_s + event<done> = "play.begin"_s,
-            "play.begin"_s + on_entry<_> / (drawBegin),
-            "play.begin"_s + event<done> = "play.idle"_s,
+            "play.begin"_s + on_entry<_> / beginCountdown,
+            "play.begin"_s + sml::on_exit<_> / endCountdown,
+            "play.begin"_s + event<countdown_step>[isCountdownOver] = "play.idle"_s,
+            "play.begin"_s + event<countdown_step> / drawNextCountdownPage,
+            "play.begin"_s + event<recalibrate> = "play.calibration.min"_s,
+            "play.begin"_s + event<end_segment> / clear = "play.details.segment"_s,
             "play.begin"_s + event<fail> / recoverMissingSegment = "play.details.session"_s,
 
             "play.idle"_s + on_entry<_> / (clear, startTrainingRun),
