@@ -47,7 +47,7 @@ The accessory port uses a 4‑conductor TRRS (3.5 mm) jack with the characterist
 Refer to the diagram for conductor positions and ground reference. The PWM signal is present on the first ring (R1).
 
 <figure markdown>
-  <img src="/dtt/img/image (5).webp" alt="Accessory port TRRS pinout diagram showing the 4-conductor configuration" />
+  <img src="../img/accessory-port-pinout.webp" alt="Accessory port TRRS pinout diagram showing the 4-conductor configuration" />
   <figcaption>TRRS pinout diagram for the accessory port</figcaption>
 </figure>
 

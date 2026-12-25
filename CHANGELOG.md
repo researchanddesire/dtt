@@ -3,11 +3,46 @@
 What changed in the Deepthroat Trainer firmware, written for the person using the Trainer. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest version first.
 
 - Each entry is a firmware version built from the `main` branch of this repository. The date is the day the version was built.
+- **Unreleased** lists what the next version brings.
 - Versions are rolled out through the [R+D dashboard](https://dashboard.researchanddesire.com), which offers your Trainer the newest version available to it, so a version listed here may reach your Trainer some days later, or not at all if a newer one replaces it first.
 - Version numbers missing from the list were never built from `main`.
 - Changes to the hardware files, assembly guide and build tooling are not listed here; see the [commit history](https://github.com/researchanddesire/dtt/commits/main).
 
 For help using the Trainer, see the [user guide](https://docs.researchanddesire.com/dtt/).
+
+## Unreleased
+
+### Added
+
+- **Build your own firmware.** One command builds the firmware from this repository and puts it on your own Trainer. It shows "Community build" above the Trainer ID when it starts, and no release replaces it. The web flasher brings the official firmware back. See [Build your own firmware](developer-docs/docs/build-your-own.md).
+- **A key of its own.** Each Trainer gets its own key from the dashboard and proves with it who it is. When the dashboard no longer accepts the key, the Trainer shows Re-link Trainer until you approve it under My Devices.
+
+### Changed
+
+- **Smoother play.** A segment keeps its pace while the Trainer talks to the dashboard, pages follow each other without a dark screen, and a press counts when you let the button go.
+- The Trainer connects to the dashboard in a little over half the time.
+- **Wi-Fi setup says how it went.** Your phone and the Trainer show when it is connecting, and if it can't, whether the password is wrong or the network was not found. You can try again at once, and the network it had before stays until the new one works. Then the Trainer restarts by itself.
+- A freeform segment shows its length and pace, such as "20 s @ 30 RPM".
+- Texts and long names fit on the screen, and the QR code pages show what the button does.
+- The built-in session says "1 segment, 5 reps" and ends with "Good Job".
+- The Wi-Fi and battery icons are redrawn.
+
+### Fixed
+
+- Phones could not read the pairing QR code, and on some Trainers the Trainer ID covered part of it.
+- A Trainer that had been on for some hours could refuse to start a segment and lose its calibration.
+- The Trainer keeps the calibration you made when it loads the next session.
+
+### Security
+
+- An update over Wi-Fi is installed only when it is signed by R+D for that Trainer.
+- The Wi-Fi setup page takes settings only from the page the Trainer itself has opened.
+
+## 2.0.109 - 2026-12-19
+
+### Fixed
+
+- The Trainer lost a little memory with every session it loaded, until it was restarted.
 
 ## 2.0.108 - 2026-11-25
 

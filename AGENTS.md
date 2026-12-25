@@ -1,8 +1,14 @@
 # Open-Source Deepthroat Trainer (DTT)
 
 Firmware/software uses MPL-2.0 and hardware uses CERN-OHL-S v2; retain LICENSE,
-LICENSES, and third-party notices. This is the canonical DTT repository;
-`__legacy_DT_Trainer` and `__legacy_DT_Trainer-OSS` are retired and read-only.
+LICENSES, and third-party notices. `researchanddesire/dtt` (formerly
+`Open-Source-Deepthroat-Trainer_DTT`; GitHub redirects the old name) is the
+canonical DTT repository; `__legacy_DT_Trainer` and `__legacy_DT_Trainer-OSS`
+are retired and read-only.
+
+It is public. Keep internal details out of it: host and network names, device
+identifiers, support tickets and customer cases. Internal issues go to
+`researchanddesire/rad-app`.
 
 ## Layout
 
@@ -12,7 +18,8 @@ LICENSES, and third-party notices. This is the canonical DTT repository;
   tooling; `software/dev/` holds local development settings and services.
 - `hardware/` holds the CAD assembly, PCB source, and manufacturing outputs.
 - `assembly-docs/` (build guide, published by the docs hub), `docs/` (user
-  guides), and `developer-docs/` (engineering) document the device.
+  guides), and `developer-docs/` (engineering, read on GitHub) document the
+  device.
 - `.github/` holds CI for the whole repository, with its scripts in
   `.github/scripts/`.
 
@@ -49,6 +56,7 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 - Drafts are validated like ready pull requests: `pr-firmware.yml` runs when a pull request opens and on every push, not when it is marked ready. Each push to a firmware draft takes a turn on the shared Test Rig, so push a draft when you want it validated.
 - On every push to `main` and once a day, `hotfix-sync.yml` merges `main` back into `staging` directly as `rad-version-control[bot]` (main wins documentation and the firmware version). It opens a non-draft `main` → `staging` PR only when staging changed the same code.
 - Firmware versions are allocated only for merges into `main`: `publish_firmware.yml` runs `.github/scripts/allocate_version.sh` (identical in every firmware repository), commits `AUTO: Version bump main <version>` to `Version.h` and `version.json` as `rad-version-control[bot]`, then builds, signs and publishes the candidate. Staging merges allocate nothing. Never hand-edit the version.
+- `CHANGELOG.md` tells the person using the Trainer what changed. A change they notice adds its line under **Unreleased** in the same pull request. Before a promotion, rename that heading on `staging` to the version `main` gets next and the date.
 - `rad-version-control[bot]` bypasses every branch ruleset so version bumps and syncs push directly.
 - Squash feature and fix PRs into one focused commit with a concise, imperative title. Merge `staging` → `main` promotions and `main` → `staging` sync PRs with a merge commit; never squash or rebase them.
 - Documentation is the exception: see Documentation below.
@@ -134,6 +142,11 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
   `FirmwareProvenance.h` must never list it. Never sign test data with a
   release key.
 - Do not change physical flash sizes or partition offsets for deployed hardware.
+- `software/scripts/test_public_tree.py` checks what someone outside R+D runs
+  into first: files stored with Git LFS, links to files that do not exist, and
+  build commands that name a profile that is not in `platformio.ini`.
+- A file from someone else goes into the table in `LICENSE` with its origin and
+  license, in the same change that adds it.
 
 ## QR codes on the screen
 
@@ -144,6 +157,7 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 
 - PRs into `staging` or `main` that change the firmware directory, or the validation tooling (`software/scripts/hil/`, `pr-firmware.yml`, `hardware-run.yml`, `.github/scripts/hil_evidence.py`, and `.github/requirements/` with the versions and hashes of the build tools), build every hardware variant and run the exact staging bundle for the PR merge SHA on the shared Test Rig. Other PRs skip both; `Build validation` and `Hardware validation` then pass without work.
 - `PR target policy`, `Build validation` and `Hardware validation` are required on `staging` and `main`.
+- A PR from a fork never reaches the rig; its `Hardware validation` stays red with a message that says so. After reviewing it, a maintainer brings it in with the contributor's own commits: `git fetch https://github.com/<user>/dtt.git <branch>`, push that commit to a branch of this repository, and open the PR from there. Read the build hooks, scripts and workflows it changes before you push: they run on our machines.
 - The rig records the product's camera for the whole run; `Hardware evidence` comments on the PR with each device's video and result, pass or fail, and the result of every named step of the run, so a failure says which part failed. A picture decides one thing only: an OSSM run fails when nothing ever appeared on its controller's screen, unless the rig's host-only camera settings waive that for a screen that is out of order.
 - When dashboard admission is enabled, PRs and merged firmware candidates share one priority queue. The rig finishes the active run before starting the next. Hold fixtures through `rig_lock`. A reviewed PR can still preempt a manual bench session. Its OSSM guard checks, including latch recovery before flashing, still apply.
 - Merging a firmware change into `main` allocates the next version and publishes a signed candidate through `publish_firmware.yml`; staging merges do not.
@@ -203,5 +217,5 @@ A firmware merge into `main` does not reach customer devices by itself. It alloc
 - Keep the OLED ribbon clear of the battery and its insulation outside the cell.
   Update STEP and preview images with native CAD changes.
 - Preserve hardware source assets unless an intentional reviewed change is
-  required. Keep LFS payloads available and verify their content hashes when
-  updating their pointer files.
+  required. Store them as plain Git files: in a ZIP download from GitHub a Git
+  LFS file is only a pointer.

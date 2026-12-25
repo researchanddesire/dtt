@@ -13,7 +13,11 @@ install_webserver_boundary(env)
 
 project_dir = Path(env.subst("$PROJECT_DIR"))
 build_sha = os.getenv("RELEASE_BUILD_SHA", os.getenv("GITHUB_SHA", "unknown"))
-if str(env.get("PIOENV", "")).startswith("migration-"):
+if str(env.get("PIOENV", "")).startswith("community"):
+    # It says so wherever it names its build, also when it was made from a
+    # released commit or by the checks here.
+    build_sha = "community"
+elif str(env.get("PIOENV", "")).startswith("migration-"):
     sys.path.insert(0, str(project_dir.parent / "scripts"))
     from migration_build_identity import migration_build_identity
 
