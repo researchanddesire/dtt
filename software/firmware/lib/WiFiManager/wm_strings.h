@@ -61,9 +61,19 @@ const char HTTP_FORM_LABEL[] PROGMEM = "<label for='{i}'>{t}</label>";
 const char HTTP_SCAN_LINK[] PROGMEM =
     "<br/><form action='/wifi?refresh=1' method='POST'><button name='refresh' "
     "value='1'>Refresh</button></form>";
-const char HTTP_SAVED[] PROGMEM =
-    "<div class='msg'>Saving Credentials<br/>Trying to connect ESP to "
-    "network.<br />If it fails reconnect to AP to try again</div>";
+// The answer to Save. While the Trainer tries the network ({n}), the page
+// asks every three seconds how it went; then it says why it did not work, in
+// the words of the Trainer's own screen.
+const char HTTP_JOINING[] PROGMEM =
+    "<meta http-equiv='refresh' content='3;url=/wifijoin'>"
+    "<div class='msg P'><strong>Connecting</strong><br/>The Trainer is "
+    "joining <b>{n}</b>. This can take half a minute. Trainer Setup closes "
+    "once it is connected.</div>";
+const char HTTP_NOT_JOINED[] PROGMEM =
+    "<div class='msg D'><strong>{t}</strong><br/>{v}</div>";
+const char HTTP_JOIN_AGAIN[] PROGMEM =
+    "<form action='/wifi' method='get'><button>Choose the network "
+    "again</button></form>";
 const char HTTP_END[] PROGMEM = "</div></body></html>";
 
 const char HTTP_STATUS_ON[] PROGMEM =
@@ -153,10 +163,21 @@ const char S_GET[] PROGMEM = "GET";
 const char S_POST[] PROGMEM = "POST";
 const char S_NA[] PROGMEM = "Unknown";
 const char S_passph[] PROGMEM = "********";
-const char S_titlewifisaved[] PROGMEM = "Credentials saved";
-const char S_titlewifisettings[] PROGMEM = "Settings saved";
 const char S_titlewifi[] PROGMEM = "Config DTT";
 const char S_nonetworks[] PROGMEM = "No networks found. Refresh to scan again.";
+const char S_nonetwork[] PROGMEM = "No network";
+const char S_nonetworkhelp[] PROGMEM = "Pick one, or type its name.";
+const char S_wrongpassword[] PROGMEM = "Wrong password";
+const char S_wrongpasswordhelp[] PROGMEM =
+    "Check the password and save it again.";
+const char S_notfoundnetwork[] PROGMEM = "Network not found";
+const char S_notfoundnetworkhelp[] PROGMEM =
+    "Move the Trainer closer to the router, or pick another network. The "
+    "Trainer needs 2.4 GHz Wi-Fi.";
+const char S_notjoined[] PROGMEM = "Can't connect";
+const char S_notjoinedhelp[] PROGMEM =
+    "Check the password, or move the Trainer closer to the router. The "
+    "Trainer needs WPA2 or WPA3.";
 const char S_staticip[] PROGMEM = "Static IP";
 const char S_staticgw[] PROGMEM = "Static gateway";
 const char S_staticdns[] PROGMEM = "Static DNS";

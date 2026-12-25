@@ -41,9 +41,11 @@
 
 #include <DNSServer.h>
 
+#include <atomic>
 #include <memory>
 
 #include "PortalSafety.h"
+#include "WifiJoin.h"
 
 // Include wm strings vars
 // Pass in strings env override via WM_STRINGS_FILE
@@ -150,7 +152,6 @@ class WiFiManager {
     bool disconnect();
 
     // called when wifi settings have been changed and connection was successful
-    // ( or setBreakAfterConfig(true) )
     void setSaveConfigCallback(const std::function<void()>& func);
 
     // sets timeout before AP,webserver loop ends and exits even if there has
@@ -172,9 +173,6 @@ class WiFiManager {
     // are bugs in esp waitforconnectloop
     void setSaveConnectTimeout(unsigned long seconds);
 
-    // lets you disable automatically connecting after save from webportal
-    void setSaveConnect(bool connect = true);
-
     // set min quality percentage to include in scan, defaults to 8% if not
     // specified
     void setMinimumSignalQuality(int quality = 8);
@@ -188,10 +186,6 @@ class WiFiManager {
     // sets config for a static IP with DNS
     void setSTAStaticIPConfig(const IPAddress& ip, const IPAddress& gw, const IPAddress& sn,
                               const IPAddress& dns);
-
-    // if this is set, it will exit after config, even if connection is
-    // unsuccessful.
-    void setBreakAfterConfig(boolean shouldBreak);
 
     // if this is set, portal will be blocking and wait until save or exit,
     // is false user must manually `process()` to handle config portal,
@@ -311,6 +305,11 @@ class WiFiManager {
     // check if web portal is active (true)
     bool getWebPortalActive() const;
 
+    // The network that was saved on the setup page: whether it is still being
+    // tried, and how the last try ended (WifiJoin.h).
+    bool joining() const { return _join.running(); }
+    WifiJoin::Outcome joinOutcome() const { return _join.outcome(); }
+
     // to preload autoconnect for test fixtures or other uses that skip esp sta
     // config
     bool preloadWiFi(const String& ssid, const String& pass);
@@ -365,6 +364,13 @@ class WiFiManager {
     // This portal session's save form token; empty while no portal runs.
     char _saveToken[portal_safety::SAVE_TOKEN_LENGTH + 1] = {};
 
+    // The network that was saved on the setup page. Until the station is on it
+    // the driver holds it in RAM only, and _ownNetwork is the one it replaces.
+    WifiJoin _join;
+    std::unique_ptr<wifi_config_t> _ownNetwork;
+    // Why the station lost its network. The Wi-Fi event task sets it.
+    std::atomic<uint8_t> _lostReason{WifiJoin::kNoReason};
+
     // options flags
     unsigned long _configPortalTimeout =
         0;  // ms close config portal loop if set (depending on
@@ -378,11 +384,8 @@ class WiFiManager {
     WiFiMode_t _usermode = WIFI_STA;  // Default user mode
     String _wifissidprefix =
         FPSTR(S_ssidpre);      // auto apname prefix prefix+chipid
-    int _cpclosedelay = 2000;  // delay before wifisave, prevents captive portal
-                               // from closing to fast.
     bool _cleanConnect = false;   // disconnect before connect in connectwifi,
                                   // increases stability on connects
-    bool _connectonsave = true;   // connect to wifi when saving creds
     bool _disableSTA = false;     // disable sta when starting ap, always
     bool _disableSTAConn = true;  // disable sta when starting ap, if sta is not
                                   // connected ( stability )
@@ -421,8 +424,6 @@ class WiFiManager {
     boolean _removeDuplicateAPs = true;  // remove dup aps from wifiscan
     boolean _showPassword = false;  // show or hide saved password on wifi form,
                                     // might be a security issue!
-    boolean _shouldBreakAfterConfig =
-        false;  // stop configportal on save failure
     boolean _configPortalIsBlocking =
         true;                             // configportal enters blocking loop
     boolean _enableCaptivePortal = true;  // enable captive portal redirection
@@ -519,11 +520,16 @@ class WiFiManager {
     void handleRoot();
     void handleWifi(boolean scan);
     void handleWifiSave();
+    void handleWifiJoin();
     void handleRequest();
 
     boolean captivePortal();
     boolean configPortalHasTimeout();
     uint8_t processConfigPortal();
+    bool serviceJoin();
+    bool startLogin();
+    bool storeNewNetwork();
+    void putOwnNetworkBack();
     void stopCaptivePortal();
 
     // wifi platform abstractions
@@ -594,7 +600,6 @@ class WiFiManager {
     void reportStatus(String &page);
 
     // flags
-    boolean connect = false;
     boolean abort = false;
     boolean configPortalActive = false;
 

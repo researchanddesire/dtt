@@ -131,7 +131,7 @@ Built-in scenarios (`scenarios/*.scenario.json`):
 | --- | --- | --- |
 | `boot-home` | power on with no Wi-Fi saved, skip the welcome page, load the built-in session, calibrate a toy (tip at 16 cm, deepest at 4 cm), rest on the session page until the firmware reports `ready` | about 26 s |
 | `training-session` | the same, then a long press starts the built-in session: countdown, five repetitions with a toy that follows the target window, the grade page, the final page | about 69 s |
-| `wifi-setup` | hold the button on the welcome page, save a network from a phone with a wrong password (the setup page stays open), then with the right one: the Trainer restarts by itself | about 22 s |
+| `wifi-setup` | hold the button on the welcome page, save a network from a phone with a wrong password (the Trainer says so and the setup page stays open), then with the right one: the Trainer restarts by itself | about 30 s |
 | `wifi-setup-unused` | open the setup page and leave it alone: the setup network closes after five minutes, the page says so, and a press of the button starts the Trainer again | about 5 min 20 s |
 | `stored-session` | power on with a session of 100 segments in the cache (the largest page the dashboard sends), load it, end on the first calibration page | about 20 s |
 | `session-soak` | a stored session of one segment played four times without a restart; free RAM is read on the session page of every round | about 3 min 50 s |
@@ -468,7 +468,7 @@ token in `GITHUB_TOKEN`.
 | RMT (the three LEDs) | `rmt_fill_tx_items` (`CFastLED::show` in builds that still have FastLED) returns at once; the world reads the `leds` array |
 | LEDC (vibrator PWM) | QEMU accepts the writes; the world reads the power the firmware asked for |
 | Bluetooth controller | `fake_hci.py` answers HCI commands: the NimBLE host and the RAD BLE service start and advertise; no connections |
-| Wi-Fi radio | `esp_wifi_start` returns success; the station never connects, so there is no dashboard request, MQTT session, TLS handshake or pairing. Only the setup page's attempt to join a network has a scripted end (`wifi_save`) |
+| Wi-Fi radio | `esp_wifi_start` returns success; the station never connects, so there is no dashboard request, MQTT session, TLS handshake or pairing. Only the logins of the setup page get an answer (`wifi_save`): `esp_wifi_connect` and `esp_wifi_disconnect` then return success, and the end of a login is written where the core and WiFiManager keep it (`WiFi.status()`, `wm._lostReason`) |
 | Coprocessor state at start | the firmware copies floats in a static constructor before the scheduler runs; QEMU's CPU starts with its coprocessors off where the chip has them on, so the debugger enables the FPU at `start_cpu0` |
 | Timer-group watchdogs | switched off |
 | eFuse | blank: the device id is `000000000000`, no device key |
@@ -495,8 +495,10 @@ the run. Its verdict is `fail`, unless the scenario waits for the restart (miles
 expects it.
 
 **The setup page has no phone.** The access point is not on the air, so `wifi_save` writes what the
-page's save handler would leave (`wm._ssid`, `wm.connect`) and answers `WiFiManager::connectWifi`. The
-form, its token and the web server are covered by `test/native_wifi_portal`.
+page's save handler would leave (`wm._ssid`, `wm._pass`, and `wm._join` as `WifiJoin::ask()` leaves
+it) and answers each login 2.5 s after `esp_wifi_connect`. The driver's settings and its storage in
+flash are its own. The form, its token, the page a phone sees meanwhile and the web server are covered
+by `test/native_wifi_portal`.
 
 **Names come from the ELF.** A firmware change that renames `u8g2_UpdateDisplayArea` (or
 `u8g2_SendBuffer`, in builds that have it), `leds`, `vibratorInstance`, the functions in `stubs-dtt.json` and

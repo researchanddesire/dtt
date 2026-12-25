@@ -312,7 +312,7 @@ void drawQRCodePage(TextPage page) {
             display.getStrWidth(page.title.c_str());
             const int lines =
                 drawWrappedText(codeWidth + 4, textY, page.title.c_str(), true);
-            textY += 4 + lines * display.getFontAscent();
+            textY += titledPage::TITLE_GAP + textWrap::blockHeight(lines);
         }
 
         if (page.content.length() > 0) {

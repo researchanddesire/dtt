@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <new>
 
 #include "PortalSafety.h"
 
@@ -25,6 +26,15 @@
 
 #ifdef ESP32
 uint8_t WiFiManager::_lastconxresulttmp = WL_IDLE_STATUS;
+
+static_assert(WifiJoin::kOwnLeaving == WIFI_REASON_ASSOC_LEAVE &&
+                  WifiJoin::kBadMic == WIFI_REASON_MIC_FAILURE &&
+                  WifiJoin::kNoHandshake ==
+                      WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT &&
+                  WifiJoin::kNoNetwork == WIFI_REASON_NO_AP_FOUND &&
+                  WifiJoin::kLoginFailed == WIFI_REASON_AUTH_FAIL &&
+                  WifiJoin::kHandshakeTimeout == WIFI_REASON_HANDSHAKE_TIMEOUT,
+              "The Wi-Fi driver numbers its reasons in another way");
 #endif
 
 /**
@@ -276,7 +286,7 @@ bool WiFiManager::startAP() const {
  */
 void WiFiManager::startWebPortal() {
     if (configPortalActive || webPortalActive) return;
-    connect = abort = false;
+    abort = false;
     setupConfigPortal();
     webPortalActive = true;
 }
@@ -353,6 +363,7 @@ void WiFiManager::setupHTTPServer() {
     server->on(WM_G(R_root), std::bind(&WiFiManager::handleRoot, this));
     server->on(WM_G(R_wifi), std::bind(&WiFiManager::handleWifi, this, true));
     server->on(WM_G(R_wifisave), std::bind(&WiFiManager::handleWifiSave, this));
+    server->on(WM_G(R_wifijoin), std::bind(&WiFiManager::handleWifiJoin, this));
     server->onNotFound(std::bind(&WiFiManager::handleNotFound, this));
 
     server->begin();  // Web server start
@@ -404,8 +415,8 @@ boolean WiFiManager::startConfigPortal(char const* apName,
 
     // Keep the station network out of captive setup. Address binding alone is
     // insufficient on stacks that accept a local AP address on another netif.
-    // connectWifi temporarily enables STA while this task waits for a save;
-    // it does not serve HTTP requests during that connection attempt.
+    // Trying a saved network switches STA on for a while; processConfigPortal
+    // serves no HTTP request once that network has given it an address.
     {
 // this fixes most ap problems, however, simply doing mode(WIFI_AP) does not
 // work if sta connection is hanging, must `wifi_station_disconnect`
@@ -418,11 +429,13 @@ boolean WiFiManager::startConfigPortal(char const* apName,
 
     // init configportal globals to known states
     configPortalActive = true;
-    bool result = connect = abort =
-        false;  // loop flags, connect true success, abort true break
+    bool result = abort = false;  // loop flag, abort true break
 
     _configPortalStart = millis();
     _configPortalAbsoluteStart = _configPortalStart;
+
+    _join.cancel();
+    WiFi_autoReconnect();  // the station's events say why a login fails
 
     // start access point
 
@@ -451,7 +464,7 @@ boolean WiFiManager::startConfigPortal(char const* apName,
 boolean WiFiManager::process() {
     if (webPortalActive || (configPortalActive && !_configPortalIsBlocking)) {
         // if timed out or abort, break
-        if (configPortalHasTimeout() || abort) {
+        if ((configPortalHasTimeout() && !_join.running()) || abort) {
             webPortalActive = false;
             shutdownConfigPortal();
 
@@ -474,78 +487,109 @@ boolean WiFiManager::process() {
  * @return {[type]} [description]
  */
 uint8_t WiFiManager::processConfigPortal() {
-    if (configPortalActive) {
-        // DNS handler
-        dnsServer->processNextRequest();
+    // The station's network stays out of the setup: nothing is served once it
+    // is on the network that was saved.
+    const bool joined = _join.running() && WiFi.status() == WL_CONNECTED;
+    if (!joined && !configPortalHasTimeout()) {
+        if (configPortalActive) {
+            // DNS handler
+            dnsServer->processNextRequest();
+        }
+
+        // HTTP handler
+        server->handleClient();
     }
 
-    // HTTP handler
-    server->handleClient();
+    if (serviceJoin()) {
+        if (_savewificallback != nullptr) {
+            _savewificallback();  // @CALLBACK
+        }
+        if (_disableConfigPortal) shutdownConfigPortal();
+        return WL_CONNECTED;  // CONNECT SUCCESS
+    }
 
-    if (configPortalHasTimeout()) {
-        connect = false;
+    // A network that was saved in time is still tried to its end, half a
+    // minute at most (WifiJoin::kLimitMs). It takes no other one meanwhile.
+    if (configPortalHasTimeout() && !_join.running()) {
         shutdownConfigPortal();
         return WL_CONNECT_FAILED;
     }
 
-    // Waiting for save...
-    if (connect) {
-        connect = false;
-
-        if (_enableCaptivePortal) {
-            uint32_t closeDelay = _cpclosedelay;
-            if (configPortalActive && _configPortalTimeout > 0)
-                closeDelay = std::min(
-                    closeDelay,
-                    portal_safety::remaining(_configPortalAbsoluteStart,
-                                             _configPortalTimeout, millis()));
-            delay(closeDelay);
-        }
-        if (configPortalHasTimeout()) {
-            shutdownConfigPortal();
-            return WL_CONNECT_FAILED;
-        }
-
-        // skip wifi if no ssid
-        if (_ssid == "") {
-        } else {
-            // attempt sta connection to submitted _ssid, _pass
-            uint8_t res =
-                connectWifi(_ssid, _pass, _connectonsave) == WL_CONNECTED;
-            // A connection completing at/after expiry must not authorize a
-            // late save callback. Keep the STA association while closing AP.
-            if (configPortalHasTimeout()) {
-                shutdownConfigPortal();
-                return WL_CONNECT_FAILED;
-            }
-            if (res || (!_connectonsave)) {
-                if (_savewificallback != nullptr) {
-                    _savewificallback();  // @CALLBACK
-                }
-                if (!_connectonsave) return WL_IDLE_STATUS;
-                if (_disableConfigPortal) shutdownConfigPortal();
-                return WL_CONNECTED;  // CONNECT SUCCESS
-            }
-            // Do not let a failed attempt associate later while the captive
-            // HTTP server resumes handling requests. Deadline shutdown above
-            // deliberately leaves STA enabled for association/recovery.
-            if (configPortalActive) WiFi_enableSTA(false);
-        }
-
-        if (_shouldBreakAfterConfig) {
-            // do save callback
-            // @todo this is more of an exiting callback than a save, clarify
-            // when this should actually occur confirm or verify data was saved
-            // to make this more accurate callback
-            if (!configPortalHasTimeout() && _savewificallback != nullptr) {
-                _savewificallback();  // @CALLBACK
-            }
-            if (_disableConfigPortal) shutdownConfigPortal();
-            return WL_CONNECT_FAILED;  // CONNECT FAIL
-        }
-    }
-
     return WL_IDLE_STATUS;
+}
+
+/**
+ * One step towards the network that was saved on the setup page (WifiJoin.h).
+ * @return true once the station is on it and it is stored
+ */
+bool WiFiManager::serviceJoin() {
+    switch (_join.next(WiFi.status() == WL_CONNECTED,
+                       _lostReason.exchange(WifiJoin::kNoReason), millis())) {
+        case WifiJoin::Act::Begin:
+            if (!startLogin()) _lostReason = WIFI_REASON_UNSPECIFIED;
+            break;
+        case WifiJoin::Act::Leave:
+            WiFi_Disconnect();
+            break;
+        case WifiJoin::Act::Keep:
+            if (!storeNewNetwork()) log_e("The new network was not stored");
+            return true;
+        case WifiJoin::Act::GiveUp:
+            if (_ownNetwork) WiFi_Disconnect();
+            break;
+        case WifiJoin::Act::Nothing:
+            break;
+    }
+    if (_ownNetwork && !_join.running()) putOwnNetworkBack();
+    return false;
+}
+
+// False when the driver takes no login now.
+bool WiFiManager::startLogin() {
+    // It takes a network only while the station is on.
+    if (!WiFi_enableSTA(true)) return false;
+    if (!_ownNetwork) {
+        std::unique_ptr<wifi_config_t> own(new (std::nothrow) wifi_config_t);
+        if (!own || esp_wifi_get_config(WIFI_IF_STA, own.get()) != ESP_OK ||
+            esp_wifi_set_storage(WIFI_STORAGE_RAM) != ESP_OK) {
+            return false;
+        }
+        _ownNetwork = std::move(own);
+        // WifiJoin counts the tries, not the core.
+        WiFi.setAutoReconnect(false);
+    }
+    // Without its login, whose answer is the state after the last one.
+    WiFi.begin(_ssid.c_str(), _pass.c_str(), 0, nullptr, false);
+    return esp_wifi_connect() == ESP_OK;
+}
+
+// The station is on the new network: from now on it is the Trainer's own.
+bool WiFiManager::storeNewNetwork() {
+    _ownNetwork.reset();
+    WiFi.setAutoReconnect(true);
+    wifi_config_t config{};
+    if (esp_wifi_get_config(WIFI_IF_STA, &config) != ESP_OK ||
+        esp_wifi_set_storage(WIFI_STORAGE_FLASH) != ESP_OK) {
+        return false;
+    }
+    // Given the network it already has in RAM, the driver compares the flash
+    // with it by name only, and a new password for the same name would be
+    // left out. So one value has to differ. This is the weakest signal that
+    // counts, and nothing can be received at either of the two.
+    config.sta.threshold.rssi = config.sta.threshold.rssi == -127 ? -126 : -127;
+    return esp_wifi_set_config(WIFI_IF_STA, &config) == ESP_OK;
+}
+
+// If the driver does not take it now, the next pass asks again.
+void WiFiManager::putOwnNetworkBack() {
+    if (esp_wifi_set_config(WIFI_IF_STA, _ownNetwork.get()) != ESP_OK ||
+        esp_wifi_set_storage(WIFI_STORAGE_FLASH) != ESP_OK) {
+        return;
+    }
+    _ownNetwork.reset();
+    WiFi.setAutoReconnect(true);
+    // Nothing must associate later, while the setup page is served.
+    WiFi_enableSTA(false);
 }
 
 /**
@@ -636,9 +680,8 @@ uint8_t WiFiManager::connectWifi(const String& ssid, const String& pass,
         // NOTE: this also catches preload() _defaultssid @todo rework
         if (ssid != "") {
             wifiConnectNew(ssid, pass, connect);
-            // @todo connect=false seems to disconnect sta in begin() so not
-            // sure if _connectonsave is useful at all skip wait if not
-            // connecting if(connect){
+            // @todo connect=false seems to disconnect sta in begin(), skip
+            // wait if not connecting if(connect){
             if (_saveTimeout > 0) {
                 connRes = waitForConnectResult(
                     _saveTimeout);  // use default save timeout for saves to
@@ -1170,34 +1213,71 @@ void WiFiManager::handleWifiSave() {
     }
     handleRequest();
 
-    // SAVE/connect here
+    // Another network than a moment ago: that login ends.
+    if (_ownNetwork) WiFi_Disconnect();
+
     _ssid = server->arg(F("s")).c_str();
     _pass = server->arg(F("p")).c_str();
 
     if (_ssid == "" && _pass != "") {
-        _ssid = WiFi_SSID(true);  // password change, placeholder ssid, @todo
-                                  // compare pass to old?, confirm ssid is clean
+        _ssid = WiFi_SSID(true);  // password change, placeholder ssid
     }
+    // The core takes no longer ones, and would log in to the network it has.
+    _ssid.remove(sizeof(wifi_sta_config_t::ssid));
+    _pass.remove(sizeof(wifi_sta_config_t::password));
 
     // The form offers no static addressing: the trainer takes its address
     // and DNS servers from DHCP, so address fields in a request are ignored.
 
-    String page;
-
     if (_ssid == "") {
-        page =
-            getHTTPHead(FPSTR(S_titlewifisettings));  // @token titleparamsaved
+        _join.cancel();
     } else {
-        page = getHTTPHead(FPSTR(S_titlewifisaved));  // @token titlewifisaved
-        page += FPSTR(HTTP_SAVED);
+        _join.ask(_pass.length(), millis());
+    }
+    handleWifiJoin();
+}
+
+/**
+ * HTTPD CALLBACK how it goes with the network that was saved. The page asks
+ * again by itself until that is known.
+ */
+void WiFiManager::handleWifiJoin() {
+    handleRequest();
+    String str;
+    if (_join.running()) {
+        str = FPSTR(HTTP_JOINING);
+        str.replace(FPSTR(T_n), htmlEntities(_ssid));
+    } else {
+        const char* title = S_nonetwork;
+        const char* text = S_nonetworkhelp;
+        switch (_join.outcome()) {
+            case WifiJoin::Outcome::WrongPassword:
+                title = S_wrongpassword;
+                text = S_wrongpasswordhelp;
+                break;
+            case WifiJoin::Outcome::NotFound:
+                title = S_notfoundnetwork;
+                text = S_notfoundnetworkhelp;
+                break;
+            case WifiJoin::Outcome::NotJoined:
+                title = S_notjoined;
+                text = S_notjoinedhelp;
+                break;
+            case WifiJoin::Outcome::None:
+            case WifiJoin::Outcome::Joined:
+                break;
+        }
+        str = FPSTR(HTTP_NOT_JOINED);
+        str.replace(FPSTR(T_t), FPSTR(title));
+        str.replace(FPSTR(T_v), FPSTR(text));
+        str += FPSTR(HTTP_JOIN_AGAIN);
     }
 
+    String page = getHTTPHead(_title);
+    page += str;
     page += FPSTR(HTTP_END);
-
+    server->sendHeader(F("Cache-Control"), F("no-store"));
     HTTPSend(page);
-
-    connect =
-        true;  // signal ready to connect/reset process in processConfigPortal
 }
 
 /**
@@ -1380,14 +1460,6 @@ void WiFiManager::setSaveConnectTimeout(unsigned long seconds) {
 }
 
 /**
- * Set save portal connect on save option,
- * if false, will only save credentials not connect
- * @access public
- * @param {[type]} bool connect [description]
- */
-void WiFiManager::setSaveConnect(bool connect) { _connectonsave = connect; }
-
-/**
  * [setAPStaticIPConfig description]
  * @access public
  * @param {[type]} IPAddress ip [description]
@@ -1441,17 +1513,8 @@ void WiFiManager::setMinimumSignalQuality(int quality) {
 }
 
 /**
- * [setBreakAfterConfig description]
- * @access public
- * @param {[type]} boolean shouldBreak [description]
- */
-void WiFiManager::setBreakAfterConfig(boolean shouldBreak) {
-    _shouldBreakAfterConfig = shouldBreak;
-}
-
-/**
  * setSaveConfigCallback, set a save config callback after closing configportal
- * @note calls only if wifi is saved or changed, or setBreakAfterConfig(true)
+ * @note calls only if wifi is saved or changed
  * @access public
  * @param {[type]} void (*func)(void)
  */
@@ -2008,7 +2071,10 @@ String WiFiManager::WiFi_SSID(bool persistent) const {
     if (persistent) {
         wifi_config_t conf;
         esp_wifi_get_config(WIFI_IF_STA, &conf);
-        return String(reinterpret_cast<const char*>(conf.sta.ssid));
+        // The driver ends a name of full length without a zero.
+        char ssid[sizeof(conf.sta.ssid) + 1] = {};
+        memcpy(ssid, conf.sta.ssid, sizeof(conf.sta.ssid));
+        return String(ssid);
     }
     if (WiFiGenericClass::getMode() == WIFI_MODE_NULL) {
         return String();
@@ -2044,6 +2110,9 @@ void WiFiManager::WiFiEvent(WiFiEvent_t event, system_event_info_t info) {
     }
 
     if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+        if (WifiJoin::tells(info.wifi_sta_disconnected.reason)) {
+            _lostReason = info.wifi_sta_disconnected.reason;
+        }
         if (info.wifi_sta_disconnected.reason == WIFI_REASON_AUTH_EXPIRE ||
             info.wifi_sta_disconnected.reason == WIFI_REASON_AUTH_FAIL) {
             _lastconxresulttmp =
