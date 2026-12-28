@@ -1279,6 +1279,8 @@ bool initRadBle() {
             .otaVerifyHandler = nullptr,
             // Unpaired links are refused by the library before this point.
             .authorizeHandler = nullptr,
+            // The trainer has no motor to stop when a lease runs out.
+            .leaseStopHandler = nullptr,
         },
         .context = nullptr,
     };
