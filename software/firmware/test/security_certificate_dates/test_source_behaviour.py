@@ -48,6 +48,25 @@ class CertificateDateTests(unittest.TestCase):
         self.assertNotIn("mbedtls_x509_time_is_future(", header)
         self.assertNotIn("setInsecure(", header)
 
+    def test_the_load_in_parts_leaves_the_dates_to_the_sdk(self):
+        library = ROOT / "lib/FirmwareUpdateProtocol/src"
+        updater = (library / "FirmwareUpdateRuntime.cpp").read_text()
+        parts = (library / "ArtifactInstall.h").read_text()
+        install = updater.split("bool installStreamedArtifact(", 1)[1].split("#else", 1)[0]
+        steps = [install.index(step) for step in (
+            "#if defined(CONFIG_MBEDTLS_DYNAMIC_BUFFER)",
+            "static_assert(SDK_VERIFIES_CERTIFICATE_DATES,",
+            'artifact.url.rfind("https://", 0) != 0',
+            "if (!waitForValidUtc(error)) return false;",
+            "installInParts(artifact, updateCommand, partsError)",
+        )]
+        self.assertEqual(steps, sorted(steps))
+        self.assertIn("config_.crt_bundle_attach = esp_crt_bundle_attach;", parts)
+        self.assertNotIn("skip_cert_common_name_check", parts)
+        settings = (ROOT / "sdkconfig.staging-v2.defaults").read_text().splitlines()
+        self.assertIn("CONFIG_MBEDTLS_DYNAMIC_BUFFER=y", settings)
+        self.assertIn("CONFIG_MBEDTLS_HAVE_TIME_DATE=y", settings)
+
 
 if __name__ == "__main__":
     unittest.main()
