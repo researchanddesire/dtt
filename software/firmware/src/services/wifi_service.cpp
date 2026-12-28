@@ -4,6 +4,7 @@
 #include <WiFi.h>
 #include <esp_system.h>
 
+#include "TaskStackSizes.h"
 #include "deviceKey.h"
 #include "pages/TextPages.h"
 #include "state/state.h"
@@ -103,7 +104,7 @@ void initWifi() {
 
             vTaskDelete(nullptr);
         },
-        preflightChecksTaskName, 10 * configMINIMAL_STACK_SIZE, nullptr, 1,
+        preflightChecksTaskName, taskStacks::startChecks, nullptr, 1,
         &preflightChecksTaskHandle, 1);
 }
 

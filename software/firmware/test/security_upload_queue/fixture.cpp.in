@@ -12,7 +12,7 @@
 #include "services/json_file_verifier.h"
 using String = std::string;
 constexpr int WL_CONNECTED=1, pdTRUE=1, pdPASS=1, portMAX_DELAY=100;
-constexpr int configMINIMAL_STACK_SIZE=1024;
+namespace taskStacks { constexpr unsigned secure=10240; }
 constexpr unsigned kMinFreeHeapForFlush=24000;
 int mutexStorage;
 void* queueMutex=&mutexStorage;
