@@ -1,0 +1,19 @@
+{
+  "kind": "3dp",
+  "name": "DTT v2 rear cover",
+  "source": "Rear-Cover-Black.step",
+  "qty": 10,
+  "order": false,
+  "options": {
+    "process": "sla",
+    "material": "black_resin",
+    "color": "black"
+  },
+  "features": {
+    "volume_cm3": 7.4,
+    "area_cm2": 110.68,
+    "size_x_mm": 70.0,
+    "size_y_mm": 42.0,
+    "size_z_mm": 11.9
+  }
+}

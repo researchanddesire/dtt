@@ -10,7 +10,9 @@ LICENSES, and third-party notices. This is the canonical DTT repository;
   firmware project: run `pio` there and follow `software/firmware/AGENTS.md`
   for firmware rules. `software/scripts/` holds development, release and rig
   tooling; `software/dev/` holds local development settings and services.
-- `hardware/` holds the CAD assembly, PCB source, and manufacturing outputs.
+- The hardware is the DTT v2, in Backplane's layout: `boards/dtt_v2/` (rev 5
+  KiCad project, its `production/` outputs) and `mech/` (the case). Earlier
+  hardware revisions live only in git history.
 - `assembly-docs/` (build guide, published by the docs hub), `docs/` (user
   guides), and `developer-docs/` (engineering) document the device.
 - `.github/` holds CI for the whole repository, with its scripts in
@@ -104,19 +106,17 @@ LICENSES, and third-party notices. This is the canonical DTT repository;
 
 ## PCB source and manufacturing
 
-- Edit `hardware/pcb/kicad-rev4/217A_dttrainer_rev4/` as the rev4 KiCad source.
-- Run its `export_production.py` to regenerate `hardware/pcb/production/`.
-  The exporter also updates the assembly-docs KiCanvas board asset.
-- Read `DESIGN.md` before pad, mask, or zone changes. Zones contain saved fills;
-  mask openings are explicit graphics, including a board-level opening under U1.
-- Keep the seven documented clearance findings visible; do not suppress them.
-- OSHW lettering uses editable 1.2 mm text with 0.20 mm strokes.
-- Keep device BOM assemblies separate from generated PCB component BOM rows.
+- Edit `boards/dtt_v2/` in KiCad 10 as the PCB source.
+- Run its `export_production.py` to regenerate `boards/dtt_v2/production/`;
+  CI runs it with `--check` and fails when the sources changed since.
+- Keep SW1's locating-hole and U4's antenna-keepout DRC findings visible; do
+  not suppress them.
 
 ## CAD
 
-- Keep the OLED ribbon clear of the battery and its insulation outside the cell.
-  Update STEP and preview images with native CAD changes.
+- `mech/build_dtt_v2_assembly.py` builds the case from the board's STEP
+  export; rerun it and `render_dtt_v2.py` with native CAD changes so the STEP
+  files and images stay current.
 - Preserve hardware source assets unless an intentional reviewed change is
   required. Keep LFS payloads available and verify their content hashes when
   updating their pointer files.
