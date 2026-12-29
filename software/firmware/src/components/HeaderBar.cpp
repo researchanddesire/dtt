@@ -8,8 +8,11 @@
 #include "WiFi.h"
 #include "input.h"
 #include "pages/footerLayout.h"
+#include "pages/welcome/page.h"
+#include "services/chargerWatch.h"
 #include "services/display.h"
 #include "services/displayAreas.h"
+#include "services/leds.h"
 #include "services/rad_ble.h"
 #include "state/state.h"
 
@@ -43,6 +46,7 @@ StatusIcons currentIcons() {
                       : GLYPH_WIFI_OFF;
     // The readings can take over 100 ms: never with the display mutex held.
     const bool charging = checkIfCharging();
+    chargerWatch.reading(charging);
     result.battery = batteryGlyph(charging, getBatteryVoltage());
     return result;
 }
@@ -101,6 +105,22 @@ void drawStatus(const bool iconsCleared, const bool timeoutCleared) {
 void countDownTimeout(const long elapsedMs) {
     long left = timeout;
     if (left <= 0) return;
+#ifndef PROVISION
+    // Left to charge, the welcome page waits for a press. Its countdown stands
+    // at the full time, which looks like the button ring of any page that
+    // waits, and starts from there once the cable is out. The light goes off:
+    // the page may be up all night.
+    static bool waited = false;
+    const bool waits =
+        chargerWatch.waitsForPress() && stateMachine->is("init.idle"_s);
+    if (waits && !waited) setLed(LED_LOGO_BLUE, 0, 1500);
+    waited = waits;
+    if (waits) {
+        // A page that came up in the meantime keeps its own limit.
+        timeout.compare_exchange_strong(left, WELCOME_TIMEOUT_MS);
+        return;
+    }
+#endif
     const long next = std::max(0L, left - elapsedMs);
     // A page that set its own limit in the meantime keeps it.
     if (timeout.compare_exchange_strong(left, next) && next == 0)

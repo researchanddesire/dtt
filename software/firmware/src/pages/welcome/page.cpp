@@ -83,7 +83,7 @@ void runWelcome() {
             flushDisplay();
             xSemaphoreGive(displayMutex);
         }
-        timeout = 15000;
+        timeout = WELCOME_TIMEOUT_MS;
     }
 }
 }  // namespace

@@ -2,7 +2,9 @@
 flash image's SPIFFS partition before the boot, so the firmware loads it from
 its cache as it does offline on hardware (`/session.json`).
 
-A scenario asks for one with `"boot": {"stored_session": {"segments": 10}}`.
+A scenario asks for one with `"boot": {"stored_session": {"segments": 10}}`,
+and with `"hands_free": true` or `"calibrated": true` beside the count for a
+session that goes on by itself or a toy that is calibrated already.
 Nothing changes in the firmware: the file is one a Trainer writes itself after
 `get-settings`. The image is made with ESP-IDF's own `spiffsgen.py`, which the
 staging-v2 build installs with the framework; `build` makes the images of the
@@ -22,6 +24,7 @@ MAX_SEGMENTS = 100            # the dashboard's page size (firmware SESSION_PAGE
 PARTITION_TABLE = 0x8000
 SPIFFS_SUBTYPE = 0x82
 START_CM, END_CM = 18, 10     # what the dashboard sends for an 18 cm toy without a calibration
+TIP_CM, DEEP_CM = 16, 4       # a calibrated toy: the range the other scenarios calibrate by hand
 TYPES = ("repetition", "endurance", "freeform", "bounce")
 NAMES = {"repetition": "Steady repetitions", "endurance": "Hold at depth", "freeform": "Free practice",
          "bounce": "Short bounces"}
@@ -35,12 +38,12 @@ def _id(*parts):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "dtt-emulator/" + "/".join(str(p) for p in parts)))
 
 
-def document(segments):
+def document(segments, hands_free=False, calibrated=False):
     """A `get-settings` page with `segments` segments (1 to 100): the fields
     and sizes of a real page, texts made up. The first segment is the built-in
     session's own (five repetitions, window of 3 cm at 2 cm/s), so a scenario
     written for the built-in session plays it unchanged. The toy is not
-    calibrated: the Trainer asks for a calibration, as it does offline. The
+    calibrated unless asked: the Trainer asks for a calibration, as it does offline. The
     segments' positions are the placeholders the dashboard sends for such a
     toy (its length, and 8 cm less), not the range a scenario calibrates: a
     page loaded again in the same run trains on the Trainer's calibration, and
@@ -64,21 +67,22 @@ def document(segments):
         "description": "A balanced session that warms up slowly and then alternates holds with repetitions.",
         "finalText": "Well done. Rest, drink some water and come back tomorrow.", "tagline": "Warm up, hold, repeat",
         "iconId": None, "iconSetId": "588", "segmentCount": segments, "pageIdx": 0,
-        "durationMinutes": max(5, 2 * segments), "segments": items, "handsFreeMode": False,
+        "durationMinutes": max(5, 2 * segments), "segments": items, "handsFreeMode": hands_free,
         "toy": {"id": _id(segments, "toy"), "name": "Practice toy", "tagline": "Medium, 18 cm",
-                "calibration": {"isCalibrated": False, "minCm": None, "maxCm": None, "calibratedAt": None}},
+                "calibration": {"isCalibrated": calibrated, "minCm": DEEP_CM if calibrated else None,
+                                "maxCm": TIP_CM if calibrated else None,
+                                "calibratedAt": "2026-01-01T00:00:00Z" if calibrated else None}},
         "icon": {"set": "streamline", "set_id": 588},
     }
 
 
-def text(segments):
-    return json.dumps(document(segments), separators=(",", ":"))
+def text(segments, **options):
+    return json.dumps(document(segments, **options), separators=(",", ":"))
 
 
 def wanted(scenario):
-    """The stored session a scenario boots with: its segment count, or None."""
-    stored = (scenario or {}).get("boot", {}).get("stored_session")
-    return stored["segments"] if stored else None
+    """The stored session a scenario boots with, as the arguments of document(), or None."""
+    return (scenario or {}).get("boot", {}).get("stored_session")
 
 
 def spiffs_partition(flash):
@@ -107,17 +111,17 @@ def generator():
     return None
 
 
-def image_path(build_dir, segments):
+def image_path(build_dir, segments, **options):
     """Named after the session's text too, so a changed document is never served from an older image."""
-    digest = hashlib.sha256(text(segments).encode()).hexdigest()[:8]
+    digest = hashlib.sha256(text(segments, **options).encode()).hexdigest()[:8]
     return os.path.join(build_dir, f"stored-session-{segments}-{digest}.spiffs.bin")
 
 
-def image(build_dir, segments, flash):
+def image(build_dir, segments, flash, **options):
     """The SPIFFS image holding the session, kept in the build folder. Made on
     first use; the settings are the firmware's (sdkconfig: 256 B pages, 4096 B
     blocks, 32 B names, 4 B of metadata, magic with length)."""
-    out = image_path(build_dir, segments)
+    out = image_path(build_dir, segments, **options)
     if os.path.exists(out):
         return out
     tool = generator()
@@ -127,7 +131,7 @@ def image(build_dir, segments, flash):
     _, size = spiffs_partition(flash)
     with tempfile.TemporaryDirectory() as folder:
         with open(os.path.join(folder, "session.json"), "w", encoding="utf-8") as f:
-            f.write(text(segments))
+            f.write(text(segments, **options))
         done = subprocess.run([sys.executable, tool, str(size), folder, out + ".tmp", "--page-size", "256",
                                "--block-size", "4096", "--obj-name-len", "32", "--meta-len", "4",
                                "--use-magic", "--use-magic-len"], capture_output=True, text=True)
@@ -151,13 +155,13 @@ def flash_with(flash, spiffs_image, dest):
     return dest
 
 
-def builtin_sizes(folder):
-    """Segment counts of the stored sessions the scenarios in a folder boot with."""
-    sizes = set()
+def builtin(folder):
+    """The stored sessions the scenarios in a folder boot with, each once."""
+    found = []
     for name in sorted(os.listdir(folder)):
         if name.endswith(".scenario.json"):
             with open(os.path.join(folder, name), encoding="utf-8") as f:
-                count = wanted(json.load(f))
-            if count:
-                sizes.add(count)
-    return sorted(sizes)
+                stored = wanted(json.load(f))
+            if stored and stored not in found:
+                found.append(stored)
+    return found

@@ -3,6 +3,7 @@
 #include "events.hpp"
 #include "wifiSettings.h"
 #include "services/blePairing.h"
+#include "services/chargerWatch.h"
 
 template <typename Event = done>
 constexpr auto isWifiConnected =
@@ -86,9 +87,17 @@ template <typename Event = done>
 constexpr auto hasSeenSessionDetails =
     [](const Event &) -> bool { return session.hasSeenSessionDetails; };
 
+// Plugged in, and nobody has pressed the button since.
 template <typename Event = done>
-constexpr auto isHandsFreeMode =
-    [](const Event &) -> bool { return session.handsFreeMode; };
+constexpr auto isLeftToCharge =
+    [](const Event &) -> bool { return chargerWatch.waitsForPress(); };
+
+// A hands-free session goes on without a press, but not while the Trainer is
+// left to charge.
+template <typename Event = done>
+constexpr auto startsByItself = [](const Event &) -> bool {
+    return session.handsFreeMode && !chargerWatch.waitsForPress();
+};
 
 template <typename Event = done>
 constexpr auto isCalibrated = [](const Event &) -> bool {

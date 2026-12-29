@@ -134,6 +134,7 @@ Built-in scenarios (`scenarios/*.scenario.json`):
 | `wifi-setup` | hold the button on the welcome page, save a network from a phone with a wrong password (the Trainer says so and the setup page stays open), then with the right one: the Trainer restarts by itself | about 30 s |
 | `wifi-setup-unused` | open the setup page and leave it alone: the setup network closes after five minutes, the page says so, and a press of the button starts the Trainer again | about 5 min 20 s |
 | `stored-session` | power on with a session of 100 segments in the cache (the largest page the dashboard sends), load it, end on the first calibration page | about 20 s |
+| `on-charger` | plugged in with a hands-free session and a calibrated toy in the cache: nobody touches the Trainer for 45 s and it stays on the welcome page, then a press starts the session and hands-free goes on to the exercise | about 1 min 15 s |
 | `session-soak` | a stored session of one segment played four times without a restart; free RAM is read on the session page of every round | about 3 min 50 s |
 
 With no Wi-Fi the firmware plays its built-in recovery session (five repetitions, target window of
@@ -152,7 +153,9 @@ made-up texts (`sessions.py`). The first segment is the recovery session's own, 
 later rounds of the same boot keep it and go from the load to the session page. The page's segments
 carry the positions the dashboard sends for a toy without a calibration (the toy's 18 cm, and 8 cm
 less), which are placeholders: every round trains on the range calibrated on the Trainer, and the
-strokes of `session-soak` only count while a page loaded again keeps that range.
+strokes of `session-soak` only count while a page loaded again keeps that range. `"hands_free": true`
+beside the count switches hands-free mode on, and `"calibrated": true` gives the toy a calibration
+(16 to 4 cm), so nothing is asked before the first exercise.
 
 The firmware is not touched: the file is one a Trainer writes itself, in a SPIFFS image made with
 ESP-IDF's `spiffsgen.py` (installed with the `staging-v2` build's framework; `SPIFFSGEN` names
@@ -290,7 +293,8 @@ runs its actions at the given milliseconds after the milestone.
   between 1.5 and 21.5 cm. The sensor reads 22 cm with nothing in front of it.
 - `expect` turns the run into a verdict: `milestones` (each must be reached), `ready`, and any number
   of the summary with `_at_least` or `_at_most` (`ram_free_min_at_least`, `stack_peak_pct_at_most`,
-  `ram_free_end_at_least`, `ram_free_drift_at_most`).
+  `ram_free_end_at_least`, `ram_free_drift_at_most`). `"not_before": {"<milestone>": ms}` fails a run
+  that reaches a milestone earlier than that firmware time.
 - `boot`: `"primed": false` records the first start of a new image; `"stored_session": {"segments": n}`
   boots with a session in the cache ("Stored sessions" above).
 - `drift` finds RAM that does not come back in a scenario that does the same thing several times:
@@ -394,7 +398,7 @@ run files are named after the firmware's commit; `emulator.tools` in a run file 
 
 ```bash
 gh workflow run emulator-runs.yml --repo researchanddesire/dtt --ref staging \
-    -f ref=<branch|tag|sha> -f scenarios="boot-home training-session stored-session session-soak" -f tasks=false
+    -f ref=<branch|tag|sha> -f scenarios="boot-home training-session stored-session on-charger session-soak" -f tasks=false
 ```
 
 or Actions, `Emulator runs`, "Run workflow". `--ref` is the branch whose tooling is used; `ref` is

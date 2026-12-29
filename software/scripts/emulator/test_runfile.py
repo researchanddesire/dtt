@@ -112,6 +112,13 @@ class Summary(unittest.TestCase):
         self.assertEqual(s["verdict"], "fail")
         self.assertIn("milestones not reached: state play.final", s["notes"])
 
+    def test_a_milestone_that_came_too_early_fails(self):
+        for name, ms, verdict in (("state play.loadSettings", 6000, "pass"), ("state play.loadSettings", 7000, "fail"),
+                                  ("training started", 7000, "pass")):       # never reached: not too early
+            with self.subTest(name=name, ms=ms):
+                wants = {"id": "x", "name": "X", "expect": {"not_before": {name: ms}}}
+                self.assertEqual(run_of(scenario=wants)["summary"]["verdict"], verdict)
+
     def test_ready_is_expected_from_the_heartbeat(self):
         wants = {"id": "x", "name": "X", "expect": {"ready": True}}
         s = run_of(scenario=wants, facts={"tasks_recorded": True, "boots": 1, "ready": False})["summary"]
