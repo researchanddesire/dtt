@@ -39,6 +39,7 @@ ACTION_KEYS = {"at", "label", "chapter", "press", "times", "gap_ms", "button", "
 STEP_KEYS = {"after", "nth", "once", "label", "chapter", "timeout_ms", "do"}
 BOOT_KEYS = {"primed", "stored_session"}
 STORED_SESSION_MAX = 100  # segments: the dashboard's page size (sessions.MAX_SEGMENTS)
+STORED_SESSION_KEYS = {"segments", "hands_free", "calibrated"}
 DRIFT_KEYS = {"at", "settle_ms", "skip"}
 
 
@@ -106,9 +107,14 @@ def validate(sc):
         raise ScenarioError(f"boot may hold {sorted(BOOT_KEYS)} only")
     if "stored_session" in boot:
         stored = boot["stored_session"]
-        count = stored.get("segments") if isinstance(stored, dict) and set(stored) == {"segments"} else None
+        if isinstance(stored, dict) and set(stored) <= STORED_SESSION_KEYS and all(
+                isinstance(stored.get(key, False), bool) for key in STORED_SESSION_KEYS - {"segments"}):
+            count = stored.get("segments")
+        else:
+            count = None
         if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= STORED_SESSION_MAX:
-            raise ScenarioError(f"boot.stored_session needs 'segments', 1 to {STORED_SESSION_MAX}")
+            raise ScenarioError(f"boot.stored_session needs 'segments', 1 to {STORED_SESSION_MAX}, and may "
+                                "hold 'hands_free' and 'calibrated', true or false")
     if "drift" in sc:
         drift = sc["drift"]
         if not isinstance(drift, dict) or set(drift) - DRIFT_KEYS or not known(drift.get("at")):
@@ -118,6 +124,10 @@ def validate(sc):
         skip = drift.get("skip", 1)
         if not isinstance(skip, int) or isinstance(skip, bool) or skip < 0:
             raise ScenarioError("drift.skip is the number of first visits to leave out")
+    early = sc.get("expect", {}).get("not_before", {})
+    if not isinstance(early, dict) or not all(known(label) and isinstance(ms, (int, float)) and ms > 0
+                                              for label, ms in early.items()):
+        raise ScenarioError("expect.not_before names milestones, each with a firmware time in ms")
     limits = sc.get("limits", {})
     for key in ("firmware_ms", "wall_s"):
         if key in limits and (not isinstance(limits[key], (int, float)) or limits[key] <= 0):

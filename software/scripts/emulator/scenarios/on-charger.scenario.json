@@ -1,0 +1,25 @@
+{
+  "schema": "rad-scenario/1",
+  "id": "on-charger",
+  "name": "Plugged in to charge",
+  "description": "Power on over USB with a hands-free session and a calibrated toy in the cache, the case that used to start an exercise with nobody there. For 45 seconds nobody touches the Trainer: it has to stay on the welcome page and report itself ready there. Then somebody presses the button, and the hands-free session goes on by itself to its first exercise while the Trainer charges.",
+  "boot": {"primed": true, "stored_session": {"segments": 1, "hands_free": true, "calibrated": true}},
+  "limits": {"firmware_ms": 120000, "wall_s": 2400},
+  "expect": {
+    "stack_peak_pct_at_most": 90,
+    "ready": true,
+    "not_before": {"state play.loadSettings": 45000, "training started": 45000},
+    "milestones": ["welcome", "state play.loadSettings", "state play.details.session", "training started"]
+  },
+  "steps": [
+    {"after": "welcome", "chapter": "Plugged in, nobody there", "timeout_ms": 70000, "do": [
+      {"at": 0, "power": "usb", "label": "on USB power"},
+      {"at": 300, "sensor": 16, "label": "toy at rest with its tip at 16 cm"},
+      {"at": 45000, "press": 150, "label": "button pressed", "chapter": "Somebody starts it", "retry_until": "state play.loadSettings"}
+    ]},
+    {"after": "state play.loadSettings", "timeout_ms": 40000, "do": []},
+    {"after": "training started", "chapter": "Exercise", "label": "the exercise has started", "do": [
+      {"at": 3000, "end": true}
+    ]}
+  ]
+}

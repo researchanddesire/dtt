@@ -221,6 +221,12 @@ def summarize(d, facts, result, scenario=None, mode="recorded"):
             if lacking:
                 findings.append("milestones not reached: " + ", ".join(lacking))
             continue
+        if key == "not_before":
+            for name, ms in want.items():
+                at = next((e["t"] for e in events if e["msg"] == name), None)
+                if at is not None and at < ms:
+                    findings.append(f"{name} was reached at {at / 1000:.1f} s, expected not before {ms / 1000:.1f} s")
+            continue
         if key == "ready":
             if s["ready"] != bool(want):
                 findings.append(f"expected a RAD_HEALTH heartbeat with ready {str(bool(want)).lower()}")

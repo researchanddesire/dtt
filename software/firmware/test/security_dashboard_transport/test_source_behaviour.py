@@ -122,6 +122,31 @@ class SourceBehaviourTests(unittest.TestCase):
         self.assertLess(apply.index("validateSessionDocument"), apply.index("persistSessionDocument"))
         self.assertLess(apply.index("persistSessionDocument"), apply.index("sessionFromJson"))
 
+    def test_every_task_with_a_secure_connection_has_room_for_the_certificate_check(self):
+        # The servers' certificates decide how much stack the check takes, and
+        # their providers can replace them without a firmware release.
+        sizes = (ROOT / "src/services/TaskStackSizes.h").read_text(encoding="utf-8")
+        self.assertGreaterEqual(int(re.search(r"secureMultiplier = (\d+);", sizes).group(1)), 10)
+        self.assertIn("startChecks = secure + configMINIMAL_STACK_SIZE;", sizes)
+        machine = (ROOT / "src/state/machine.h").read_text(encoding="utf-8")
+        for task in ("provisionTask", "checkIfPairedTask", "fetchSettingsTask"):
+            with self.subTest(task=task):
+                starts = machine.count(f"startTask({task},")
+                sizes = re.findall(rf"startTask\({task}, \w+, &\w+, ([\w:]+)\)", machine)
+                self.assertGreater(starts, 0)
+                self.assertEqual(sizes, ["taskStacks::secureMultiplier"] * starts)
+        for path, name, size in (("src/services/wifi_service.cpp", "preflightChecksTaskName", "startChecks"),
+                                 ("src/state/actions.hpp", "updateTaskName", "secure"),
+                                 ("src/pages/play/page.cpp", "notifyTrainingTaskName", "secure"),
+                                 ("src/wifiSettings.cpp", "saveResultsTaskName", "secure"),
+                                 ("src/wifiSettings.cpp", "calibrationUploadTaskName", "secure")):
+            with self.subTest(task=name):
+                source = (ROOT / path).read_text(encoding="utf-8")
+                self.assertRegex(source, rf"{name},\s+taskStacks::{size},")
+        observer = (ROOT / "src/services/radHil.cpp").read_text(encoding="utf-8")
+        stack = re.search(r'xTaskCreate\(networkTask, "rad-hil-net", (\d+),', observer)
+        self.assertGreaterEqual(int(stack.group(1)), 7168)
+
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--prepare-reply-dependency"]:

@@ -79,6 +79,44 @@ class TrainingLifecycleTests(unittest.TestCase):
         self.assertNotIn('done{}', bypass)
 
 
+class ChargerTests(unittest.TestCase):
+    """A Trainer that was only plugged in never starts an exercise (rad-app#4100)."""
+
+    def test_nothing_starts_by_itself_on_the_charger_until_a_press(self):
+        header = (ROOT / "src/components/HeaderBar.cpp").read_text(encoding="utf-8")
+        countdown = between(header, "void countDownTimeout(", "\n}\n") + "\n}\n"
+        source = (HERE / "charger_fixture.cpp.in").read_text(encoding="utf-8")
+        source = source.replace("// ACTUAL_COUNTDOWN", countdown)
+        with tempfile.TemporaryDirectory(prefix="dtt-charger-") as temp:
+            directory = Path(temp)
+            # The state table's own files; the fixture stands in for the rest of what they include.
+            for name in ("state/machine.h", "state/guards.hpp", "state/events.hpp"):
+                (directory / name).parent.mkdir(exist_ok=True)
+                (directory / name).write_text((ROOT / "src" / name).read_text(encoding="utf-8"), encoding="utf-8")
+            (directory / "services").mkdir()
+            for name in ("state/actions.hpp", "services/handles.h", "services/blePairing.h", "wifiSettings.h"):
+                (directory / name).write_text("", encoding="utf-8")
+            cpp = directory / "test.cpp"
+            cpp.write_text(source, encoding="utf-8")
+            for pairing in (0, 1):      # V1 and the build with Bluetooth
+                with self.subTest(pairing=pairing):
+                    binary = directory / f"charger-{pairing}"
+                    command = [os.environ.get("CXX", "c++"), "-std=c++17", f"-DDTT_RAD_BLE_REQUIRES_PAIRING={pairing}",
+                               "-I", str(directory), "-I", str(ROOT / "include"), "-I", str(ROOT / "src"),
+                               "-I", str(ROOT / "lib/TrainingTypes/src"), str(cpp), "-o", str(binary)]
+                    built = subprocess.run(command, capture_output=True, text=True)
+                    self.assertEqual(built.returncode, 0, built.stderr[-4000:])
+                    result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=60)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn("assertions passed", result.stdout)
+
+    def test_the_header_bar_and_every_press_tell_the_watch(self):
+        header = (ROOT / "src/components/HeaderBar.cpp").read_text(encoding="utf-8")
+        self.assertIn("chargerWatch.reading(charging);", between(header, "StatusIcons currentIcons()", "\n}\n"))
+        button = (ROOT / "src/services/button.cpp").read_text(encoding="utf-8")
+        for name in ("onButtonClick", "onButtonDoubleClick", "onButtonLongPressStart"):
+            self.assertIn("chargerWatch.pressed();", between(button, f"void {name}() {{", "\n}\n"))
+
 
 if __name__ == "__main__":
     unittest.main()
