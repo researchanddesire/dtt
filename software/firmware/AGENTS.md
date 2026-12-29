@@ -53,6 +53,7 @@ documentation) are in `../../AGENTS.md`.
 - Follow ../scripts/hil/README.md for enrollment, shared-device locks, and rollout.
 - Keep Wi-Fi credentials, fixture identities, and raw device logs outside the repository.
 - A missing device or incomplete three-minute observation must fail validation.
+- The rig's Trainers are on USB power, so they rest on the welcome page and must report ready there (`src/state/state.cpp`). Nothing may start an exercise by itself while a Trainer is left to charge (`src/services/chargerWatch.h`): a time limit that leads to one needs the `startsByItself` guard.
 
 ## Screen, light and play loop
 

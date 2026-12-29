@@ -17,6 +17,7 @@
 #include "input.h"
 #include "services/blePairing.h"
 #include "services/board.hpp"
+#include "services/chargerWatch.h"
 #include "services/leds.h"
 #include "services/rad_ble_events.h"
 #include "services/wifi_service.h"
@@ -715,6 +716,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
 
 #if DTT_RAD_BLE_BENCH_SURFACE
     if (operation == "input.emit" || operation == "event.emit") {
+        chargerWatch.pressed();
         bool handled = false;
         const String event = args["event"] | "click";
         if (path == "button.main") {
@@ -820,6 +822,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
 
 #ifndef PROVISION
     if (operation == "session.apply" && path == "session.definition") {
+        chargerWatch.pressed();
         if (!args["session"].is<JsonObjectConst>())
             return radble::Result::failure("invalid_value", "A complete session object is required");
         // An app that runs the trainer itself names itself here. Its session
@@ -883,6 +886,7 @@ radble::Result handleCommand(JsonObjectConst request, void*) {
 #endif
 
     if (operation == "target.set") {
+        chargerWatch.pressed();
         bool handled = false;
 #ifndef PROVISION
         if (path == "target.recalibrate")

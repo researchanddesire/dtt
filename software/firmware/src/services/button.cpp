@@ -5,6 +5,7 @@
 
 #include "services/blePairing.h"
 #include "services/board.hpp"
+#include "services/chargerWatch.h"
 #include "state/state.h"
 
 #define BUTTON_TAG "BUTTON"
@@ -75,6 +76,7 @@ void onButtonLongPressStart();
 }
 
 void onButtonClick() {
+    chargerWatch.pressed();
     const uint32_t now = millis();
     const bool repeated = clicked && now - lastClickAt < REPEAT_GUARD_MS;
     clicked = true;
@@ -84,10 +86,12 @@ void onButtonClick() {
     stateMachine->process_event(button_pressed{});
 }
 void onButtonDoubleClick() {
+    chargerWatch.pressed();
     ESP_LOGI(BUTTON_TAG, "Button double clicked");
     stateMachine->process_event(button_double_pressed{});
 }
 void onButtonLongPressStart() {
+    chargerWatch.pressed();
     ESP_LOGI(BUTTON_TAG, "Button long press started");
     stateMachine->process_event(button_long_pressed{});
 }

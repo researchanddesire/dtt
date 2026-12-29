@@ -58,7 +58,9 @@ struct dtt_state_machine {
             "init.idle"_s + event<request_pairing> = "wifiSettings"_s,
             "init.idle"_s + event<force_update> = "update"_s,
             "init.idle"_s + event<button_pressed> = "init.preflight"_s,
-            "init.idle"_s + event<timeout_expired> = "init.preflight"_s,
+            // Left to charge, the Trainer stays here until somebody presses the
+            // button (services/chargerWatch.h).
+            "init.idle"_s + event<timeout_expired>[!isLeftToCharge<timeout_expired>] = "init.preflight"_s,
 
 #if !DTT_RAD_BLE_REQUIRES_PAIRING
             "init.idle"_s + sml::on_exit<_> / (clear),
@@ -171,7 +173,7 @@ struct dtt_state_machine {
             "play.details.session"_s + event<session_replace_requested> / applyRequestedSession,
             "play.details.session"_s + event<controller_changed> = "play.details.session"_s,
             "play.details.session"_s + event<button_long_pressed> = "play"_s,
-            "play.details.session"_s + event<timeout_expired>[isHandsFreeMode<timeout_expired>] = "play"_s,
+            "play.details.session"_s + event<timeout_expired>[startsByItself<timeout_expired>] = "play"_s,
             "play.details.session"_s + event<button_pressed>[hasSeenSessionDetails<button_pressed>] = "play"_s,
             "play.details.session"_s + event<button_pressed>[hasToy<button_pressed>] = "play.details.toy"_s,
             "play.details.session"_s + event<button_pressed> = "play.details.segment"_s,
@@ -197,8 +199,8 @@ struct dtt_state_machine {
             #ifdef AUTOPLAY_FOR_VIDEO
             "play.details.segment"_s + event<timeout_expired> = "play"_s,
             #else
-            "play.details.segment"_s + event<timeout_expired>[isHandsFreeMode<timeout_expired>] = "play"_s,
-            "play.details.segment"_s + event<timeout_expired>[!isHandsFreeMode<timeout_expired>] = "play.details.session"_s,
+            "play.details.segment"_s + event<timeout_expired>[startsByItself<timeout_expired>] = "play"_s,
+            "play.details.segment"_s + event<timeout_expired> = "play.details.session"_s,
             #endif
             "play.details.segment"_s + event<force_update> = "update"_s,
 
