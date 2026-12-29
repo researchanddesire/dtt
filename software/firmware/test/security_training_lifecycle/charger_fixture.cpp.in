@@ -1,0 +1,300 @@
+// The whole state table of the Trainer (src/state/machine.h) with its real
+// guards, and the header bar's real countdowns. What the tasks of the firmware
+// do between two pages is played by settle().
+#include <algorithm>
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <functional>
+#include <iostream>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <TrainingLifecycle.h>
+#include "boost/sml.hpp"
+#include "pages/welcome/page.h"
+#include "services/chargerWatch.h"
+#include "state/countdown.h"
+#include "state/events.hpp"
+namespace sml = boost::sml;
+using namespace sml;
+
+// The world the guards read.
+uint32_t clockMs = 0;
+uint32_t millis() { return clockMs; }
+constexpr int WL_CONNECTED = 3;
+bool online = false;
+struct WiFiClass { static int status() { return online ? WL_CONNECTED : 0; } };
+bool healthCheckPassed = false;
+struct { bool isPaired = true, hasUpdate = false, needsRelink = false, preflightPending = false; } dashboardState;
+struct { bool isEmpty() const { return false; } } trainerId;
+bool blePairingAvailableFromButton() { return true; }
+std::recursive_mutex trainingMutex;
+using TrainingGuard = std::lock_guard<std::recursive_mutex>;
+TrainingLifecycle trainingLifecycle;
+enum class TrainingState { START, END };
+struct Segment { TrainingState state = TrainingState::START; struct { bool enabled = false; } passFail; };
+std::shared_ptr<Segment> currentSegment;
+struct Toy { struct { bool isCalibrated = true; } calibration; };
+struct Session {
+    int segmentIdx = 0, segmentCount = 2;
+    std::optional<Toy> toy = Toy{};
+    bool hasSeenSessionDetails = false, handsFreeMode = true, isCalibrated = false;
+} session;
+Segment definition;
+const Segment *getSegmentByIdx(int) { return &definition; }
+bool isSegmentLoaded(int) { return true; }
+bool sessionLoadComplete = false;
+
+// The pages: only their time limit matters here.
+std::atomic<long> timeout{0};
+int light = -1;
+constexpr int LED_LOGO_BLUE = 150;
+void setLed(int, int brightness, int) { light = brightness; }
+unsigned exercises = 0;
+uint32_t generation = 0;
+
+template <class Event> void send(const Event &event);
+template <long LIMIT> constexpr auto page = []() { timeout = LIMIT; };
+void drawWelcomeTask(void *) {}
+constexpr auto nothing = []() {};
+constexpr auto clear = []() { timeout = 0; };
+constexpr auto next = []() { send(done{}); };
+constexpr auto startTask = [](auto...) { return []() {}; };
+constexpr auto drawPage = [](auto...) { return []() {}; };
+constexpr auto preflightCheck = []() { if (!dashboardState.preflightPending) send(preflight_done{}); };
+constexpr auto beginSessionLoad = []() { sessionLoadComplete = false; };
+constexpr auto drawLoadSettingsPage = page<10000>;
+constexpr auto drawSessionDetails = page<5000>;
+constexpr auto drawToyDetails = page<5000>;
+constexpr auto drawSegmentDetails = []() { session.hasSeenSessionDetails = true; timeout = 5000; };
+constexpr auto drawGradeOrFailure = page<7000>;
+constexpr auto drawFinalPage = page<10000>;
+constexpr auto drawThreeStrikesScreen = page<5000>;
+constexpr auto beginCountdown = []() { gameCountdown.begin(millis()); };
+constexpr auto drawNextCountdownPage = []() { gameCountdown.turnPage(millis()); };
+constexpr auto endCountdown = []() { gameCountdown.end(); };
+constexpr auto evaluatePassFail = next;
+constexpr auto startTrainingRun = []() {
+    ++exercises;
+    generation = trainingLifecycle.begin();
+    trainingLifecycle.prepareSensor(generation);
+    trainingLifecycle.activate(generation);
+    currentSegment = std::make_shared<Segment>();
+};
+constexpr auto stopTraining = nothing;
+constexpr auto incrementSegmentIdx = []() { ++session.segmentIdx; };
+constexpr auto clearSegmentIndex = []() { session.segmentIdx = 0; };
+constexpr auto restartTraining = []() { session.segmentIdx = 0; session.hasSeenSessionDetails = false; send(done{}); };
+constexpr auto applyLoadedSession = [](const session_load_ready &) {
+    session.hasSeenSessionDetails = false;
+    sessionLoadComplete = true;
+    send(done{});
+};
+constexpr auto espRestart = nothing, stopDoublePress = nothing, openBluetoothPairing = nothing,
+    forgetBluetoothDevices = nothing, closeBluetoothPairing = nothing, updateDevice = nothing,
+    provisionTimedOut = nothing, drawProvisionError = nothing, disconnectWifi = nothing,
+    runPlayPreflight = nothing, failSessionLoad = nothing, recoverMissingSegment = nothing,
+    captureMinPosition = nothing, captureMaxPosition = nothing, drawCalibrationProblem = nothing,
+    saveCompletedResult = nothing;
+constexpr auto retrySegment = next;
+constexpr auto applyRequestedSession = [](const session_replace_requested &) {};
+// Handed to startTask and drawPage only.
+constexpr int welcomeTaskName = 0, welcomeTaskHandle = 0, blePairingTask = 0, blePairingTaskName = 0,
+    blePairingTaskHandle = 0, BLE_PAIRING_TASK_STACK_MULTIPLIER = 0, provisioningPage = 0, provisionTask = 0,
+    provisionTaskName = 0, provisionTaskHandle = 0, pairingPage = 0, checkIfPairedTask = 0,
+    checkIfPairedTaskName = 0, checkIfPairedTaskHandle = 0, wifiSetupPage = 0, processWifiTask = 0,
+    processWifiTaskName = 0, processWifiTaskHandle = 0, RUNTIME_TASK_STACK_MULTIPLIER = 0, updateDevicePage = 0,
+    badHealthCheckPage = 0, fetchingSettingsPage = 0, fetchSettingsTask = 0, fetchSettingsTaskName = 0,
+    fetchSettingsTaskHandle = 0, loadSessionTask = 0, loadSessionTaskName = 0, loadSessionTaskHandle = 0,
+    calibrationMinPage = 0, calibrationMaxPage = 0;
+namespace taskStacks { constexpr int secureMultiplier = 0; }
+
+#include "state/machine.h"
+
+sml::sm<dtt_state_machine> *stateMachine = nullptr;
+template <class Event> void send(const Event &event) { stateMachine->process_event(event); }
+namespace {
+// ACTUAL_COUNTDOWN
+}
+
+std::string pageNow() {
+    std::string name;
+    stateMachine->visit_current_states([&](auto current) { name = current.c_str(); });
+    return name;
+}
+bool on(const char *name) { return pageNow() == name; }
+
+// What the tasks behind a page do without anybody's help.
+void settle() {
+    bool applied = false;
+    if (on("play.preflight")) send(done{});
+    if (on("play.fetchSettings") || (on("play.loadSettings") && !sessionLoadComplete)) {
+        const auto before = pageNow();
+        send(session_load_ready{[] { return true; }, applied});
+        if (on("play.loadSettings") && before == "play.loadSettings") timeout = 10000;
+    }
+    if (on("play.idle")) {      // nobody there: the exercise runs out all the same
+        currentSegment->state = TrainingState::END;
+        send(training_worker_finished{generation});
+    }
+}
+
+// The header bar passes ten times a second.
+void headerBarPass() {
+    clockMs += 100;
+    countDownTimeout(100);
+    runGameCountdown();
+}
+
+// Nobody touches the Trainer for this long.
+void leaveAlone(int seconds) {
+    for (int pass = 0; pass < seconds * 10; ++pass) {
+        settle();
+        headerBarPass();
+    }
+}
+void press() { chargerWatch.pressed(); send(button_pressed{}); }
+
+struct Trainer {
+    sml::sm<dtt_state_machine> machine;
+    explicit Trainer(bool usb, bool handsFree = true) {
+        chargerWatch.~ChargerWatch();
+        new (&chargerWatch) ChargerWatch;
+        stateMachine = &machine;
+        session = Session{};
+        session.handsFreeMode = handsFree;
+        dashboardState = {};
+        online = healthCheckPassed = false;
+        exercises = 0;
+        light = 255;
+        timeout = 0;
+        send(done{});
+        chargerWatch.reading(usb);
+        timeout = WELCOME_TIMEOUT_MS;       // the welcome page is up
+        assert(on("init.idle"));
+    }
+};
+
+int main() {
+    {   // Plugged in and nobody there: the welcome page stays, with the light off.
+        Trainer trainer(true);
+        leaveAlone(3600);
+        assert(on("init.idle") && exercises == 0);
+        assert(timeout == WELCOME_TIMEOUT_MS && light == 0);
+        send(timeout_expired{});            // also when something else sends the event
+        assert(on("init.idle"));
+        // Somebody trains while it charges: one press, and hands-free goes on by itself.
+        press();
+        assert(!on("init.idle"));
+        leaveAlone(60);
+        assert(exercises > 1);
+    }
+    {   // The same press by press, without hands-free mode.
+        Trainer trainer(true, false);
+        leaveAlone(60);
+        press();
+        leaveAlone(1);
+        assert(on("play.loadSettings"));
+        for (int count = 0; count < 4 && !on("play.begin"); ++count) { press(); settle(); }
+        leaveAlone(4);              // 3, 2, 1, Good Luck
+        assert(exercises == 1);
+    }
+    {   // On battery nothing changes: the page goes on after 15 seconds, hands-free starts.
+        Trainer trainer(false);
+        leaveAlone(14);
+        assert(on("init.idle") && timeout == 1000);
+        leaveAlone(2);
+        assert(!on("init.idle") && exercises == 0);
+        leaveAlone(30);
+        assert(exercises > 0);
+        Trainer manual(false, false);
+        leaveAlone(600);
+        assert(exercises == 0 && !on("init.idle"));
+    }
+    {   // Plugged in during the countdown, and out again: the full time counts from there.
+        Trainer trainer(false);
+        leaveAlone(12);
+        assert(timeout == 3000 && light == 255);
+        chargerWatch.reading(true);
+        leaveAlone(1);
+        assert(timeout == WELCOME_TIMEOUT_MS && light == 0);
+        leaveAlone(600);
+        assert(on("init.idle"));
+        chargerWatch.reading(false);
+        leaveAlone(14);
+        assert(on("init.idle"));
+        leaveAlone(2);
+        assert(!on("init.idle"));
+    }
+    // Plugged in on any later page before the first exercise: none starts.
+    for (const std::string wanted : {"play.loadSettings", "play.details.session", "play.details.toy", "play.details.segment"}) {
+        for (const bool withToy : {true, false}) {
+            Trainer trainer(false);
+            if (!withToy) { session.toy.reset(); session.isCalibrated = true; }
+            // Only a person sees the toy's page: hands-free starts from the page before it.
+            if (wanted == "play.details.toy" || wanted == "play.details.segment") session.handsFreeMode = false;
+            for (int pass = 0; pass < 2000 && pageNow() != wanted; ++pass) { settle(); headerBarPass(); }
+            if (!withToy && wanted == "play.details.toy") continue;
+            assert(pageNow() == wanted);
+            session.handsFreeMode = true;
+            chargerWatch.reading(true);
+            leaveAlone(3600);
+            assert(exercises == 0 && pageNow().rfind("play.details", 0) == 0);
+            chargerWatch.pressed(); send(button_long_pressed{});
+            leaveAlone(60);
+            assert(exercises > 1);
+        }
+    }
+    {   // Plugged in during 3, 2, 1: that exercise still begins, and no further one.
+        Trainer trainer(false);
+        press();
+        for (int pass = 0; pass < 2000 && !on("play.begin"); ++pass) { settle(); headerBarPass(); }
+        assert(on("play.begin") && exercises == 0);
+        chargerWatch.reading(true);
+        leaveAlone(3600);
+        assert(exercises == 1);
+    }
+    {   // Put on the charger after training, still switched on: no further exercise.
+        Trainer trainer(false);
+        press();
+        for (int pass = 0; pass < 2000 && exercises == 0; ++pass) { settle(); headerBarPass(); }
+        assert(exercises == 1);
+        chargerWatch.reading(true);
+        leaveAlone(3600);
+        assert(exercises == 1);
+        // The reading that comes every second is not a new cable.
+        press();
+        chargerWatch.reading(true);
+        leaveAlone(120);
+        assert(exercises > 2);
+    }
+    {   // A press on the charger still leads to pairing, an update or the Wi-Fi setup.
+        Trainer trainer(true);
+        online = healthCheckPassed = true;
+        dashboardState.isPaired = false;
+        press();
+        assert(on("pairing"));
+        Trainer behind(true);
+        online = healthCheckPassed = true;
+        dashboardState.hasUpdate = true;
+        leaveAlone(600);
+        assert(on("init.idle"));
+        press();
+        assert(on("update"));
+        Trainer setup(true);
+        chargerWatch.pressed(); send(button_long_pressed{});
+        assert(on("wifiSettings"));
+        // Pressed before the checks from the start are done: they are waited for.
+        Trainer early(true);
+        dashboardState.preflightPending = true;
+        press();
+        leaveAlone(5);
+        assert(on("init.preflight"));
+        send(preflight_done{});
+        leaveAlone(60);
+        assert(exercises > 0);
+    }
+    std::cout << "charger: actual state table, guards and countdown assertions passed\n";
+}

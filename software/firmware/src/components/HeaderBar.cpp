@@ -8,12 +8,19 @@
 #include "WiFi.h"
 #include "input.h"
 #include "pages/footerLayout.h"
+#include "pages/welcome/page.h"
+#include "services/chargerWatch.h"
 #include "services/display.h"
 #include "services/displayAreas.h"
+#include "services/leds.h"
 #include "services/rad_ble.h"
+#include "state/countdown.h"
 #include "state/state.h"
 
 namespace {
+// The pause between two passes of the header bar.
+constexpr uint32_t PASS_MS = 100;
+
 // The two status icons. The header bar works them out, and draws them into
 // every page at flush time; both with the display mutex held.
 struct StatusIcons {
@@ -43,6 +50,7 @@ StatusIcons currentIcons() {
                       : GLYPH_WIFI_OFF;
     // The readings can take over 100 ms: never with the display mutex held.
     const bool charging = checkIfCharging();
+    chargerWatch.reading(charging);
     result.battery = batteryGlyph(charging, getBatteryVoltage());
     return result;
 }
@@ -101,10 +109,32 @@ void drawStatus(const bool iconsCleared, const bool timeoutCleared) {
 void countDownTimeout(const long elapsedMs) {
     long left = timeout;
     if (left <= 0) return;
+#ifndef PROVISION
+    // Left to charge, the welcome page waits for a press. Its countdown stands
+    // at the full time, which looks like the button ring of any page that
+    // waits, and starts from there once the cable is out. The light goes off:
+    // the page may be up all night.
+    static bool waited = false;
+    const bool waits =
+        chargerWatch.waitsForPress() && stateMachine->is("init.idle"_s);
+    if (waits && !waited) setLed(LED_LOGO_BLUE, 0, 1500);
+    waited = waits;
+    if (waits) {
+        // A page that came up in the meantime keeps its own limit.
+        timeout.compare_exchange_strong(left, WELCOME_TIMEOUT_MS);
+        return;
+    }
+#endif
     const long next = std::max(0L, left - elapsedMs);
     // A page that set its own limit in the meantime keeps it.
     if (timeout.compare_exchange_strong(left, next) && next == 0)
         stateMachine->process_event(timeout_expired{});
+}
+
+// The next page of the countdown before a game, or the game itself.
+void runGameCountdown() {
+    if (gameCountdown.due(millis()))
+        stateMachine->process_event(countdown_step{});
 }
 }  // namespace
 
@@ -119,8 +149,12 @@ void headerBarTask(void *pvParameters) {
         const long now = millis();
         countDownTimeout(now - lastLoopTime);
         lastLoopTime = now;
+        runGameCountdown();
 
-        const StatusIcons wanted = currentIcons();
+        // The countdown keeps the icons it began with: a power reading would
+        // make its next page late.
+        const StatusIcons wanted =
+            gameCountdown.running() ? icons : currentIcons();
         // A draw that could not take the display is tried again on the next
         // pass (researchanddesire/rad-app#3433).
         if (xSemaphoreTake(displayMutex, 100) == pdTRUE) {
@@ -138,7 +172,7 @@ void headerBarTask(void *pvParameters) {
 
         serviceBleAdvertising();
 
-        vTaskDelay(100 / portTICK_PERIOD_MS);
+        vTaskDelay(pdMS_TO_TICKS(gameCountdown.msLeft(millis(), PASS_MS)));
     }
 }
 
