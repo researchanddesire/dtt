@@ -14,6 +14,9 @@
 #include <time.h>
 
 #include "CertificateDateClient.h"
+#if defined(CONFIG_MBEDTLS_DYNAMIC_BUFFER)
+#include "ArtifactInstall.h"
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -414,6 +417,19 @@ bool postCheck(const char *apiBaseUrl, const DeviceReport &report,
 bool installStreamedArtifact(const Artifact &artifact, const int updateCommand,
                              String &error) {
     NetworkRequestLock requestLock;
+#if defined(CONFIG_MBEDTLS_DYNAMIC_BUFFER)
+    static_assert(SDK_VERIFIES_CERTIFICATE_DATES,
+                  "The load in parts leaves the certificates' dates to the SDK");
+    if (artifact.url.rfind("https://", 0) != 0) {
+        error = "firmware request requires HTTPS";
+        return false;
+    }
+    if (!waitForValidUtc(error)) return false;
+    std::string partsError;
+    if (installInParts(artifact, updateCommand, partsError)) return true;
+    error = partsError.c_str();
+    return false;
+#else
     firmware::CertificateDateClient secureClient;
     WiFiClient plainClient;
     HTTPClient http;
@@ -477,6 +493,7 @@ bool installStreamedArtifact(const Artifact &artifact, const int updateCommand,
         return false;
     }
     return true;
+#endif
 }
 
 bool downloadArtifactToPartition(const Artifact &artifact,
