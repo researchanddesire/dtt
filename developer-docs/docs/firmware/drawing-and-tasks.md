@@ -29,7 +29,7 @@ Rules that follow from this:
 | `ledsTask` | 1 | 2 | Sleeps until the light changes, then plays the fade at 100 steps a second |
 | `drawButtonTask` | 0 | 1 | Every 10 ms |
 | Network and storage tasks (preflight, settings, results, `notifyTrainingTask`) | 1 | 1 | One job, then they end |
-| `drawBatteryTask` (the header bar) | 0 | 0 | Every 100 ms: page timeouts, status icons, panel refresh, and Bluetooth that has stopped advertising without a client |
+| `drawBatteryTask` (the header bar) | 0 | 0 | Every 100 ms: page timeouts, the countdown before a game, status icons, panel refresh, and Bluetooth that has stopped advertising without a client |
 | `stateMonitor` | 1 | 0 | Every 500 ms, and at once when `play.preflight` is entered |
 
 Play stands above the network and storage tasks because the first segment starts while the dashboard is being told about it. A TLS handshake keeps a core busy for a second or more, and at equal priority it takes every other tick from the play loop.
@@ -37,6 +37,8 @@ Play stands above the network and storage tasks because the first segment starts
 Both play loops take `trainingMutex` on every pass, so whoever holds it holds play. Copy what is needed and let it go: never read the battery, the charger or the sensor with it, or talk to the network or the flash. A power reading takes over 100 ms.
 
 A task that owns memory does its work in a function that returns, and only then calls `vTaskDelete(nullptr)`, which never returns and so destroys nothing.
+
+A state machine action draws and returns. It runs with the state machine's lock, on the task that sent the event, so a wait in it holds up every other event and that task's own work: Bluetooth, the button or the page timeouts. A page that changes by itself, such as the countdown before a game (`state/countdown.h`), is moved on by the header bar instead.
 
 ## The button
 

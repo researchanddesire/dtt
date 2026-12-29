@@ -26,7 +26,10 @@ struct recalibrate {};
 struct segment_failed {};
 struct three_strikes {};
 struct restart_training {};
-// Ends the running segment early, without grading it or recalibrating.
+// A page of the countdown before a game has had its second.
+struct countdown_step {};
+// Ends the running segment early, without grading it or recalibrating. In the
+// countdown before it, the segment does not begin.
 struct end_segment {};
 // A controller app connected to the trainer or let go of it: the details
 // screens redraw (and give way to the trainer's own session on release).

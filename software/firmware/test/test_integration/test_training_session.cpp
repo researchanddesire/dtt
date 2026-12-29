@@ -54,8 +54,8 @@ static void test_advance_to_training() {
         vTaskDelay(pdMS_TO_TICKS(500));
     }
 
-    // Wait for countdown (play.begin → play.idle). The countdown blocks
-    // for ~4 seconds (3-2-1-GO).
+    // Wait for the countdown (play.begin → play.idle), which takes 4 seconds
+    // (3-2-1-Good Luck!).
     reached = waitForState(
         []() { return stateMachine->is("play.idle"_s); },
         "play.idle", 15000);
