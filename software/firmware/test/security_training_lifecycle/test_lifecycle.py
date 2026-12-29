@@ -84,13 +84,15 @@ class ChargerTests(unittest.TestCase):
 
     def test_nothing_starts_by_itself_on_the_charger_until_a_press(self):
         header = (ROOT / "src/components/HeaderBar.cpp").read_text(encoding="utf-8")
-        countdown = between(header, "void countDownTimeout(", "\n}\n") + "\n}\n"
+        # The time limits of the pages, and the 3-2-1 before an exercise.
+        countdown = "".join(between(header, f"void {name}(", "\n}\n") + "\n}\n"
+                            for name in ("countDownTimeout", "runGameCountdown"))
         source = (HERE / "charger_fixture.cpp.in").read_text(encoding="utf-8")
         source = source.replace("// ACTUAL_COUNTDOWN", countdown)
         with tempfile.TemporaryDirectory(prefix="dtt-charger-") as temp:
             directory = Path(temp)
             # The state table's own files; the fixture stands in for the rest of what they include.
-            for name in ("state/machine.h", "state/guards.hpp", "state/events.hpp"):
+            for name in ("state/machine.h", "state/guards.hpp", "state/events.hpp", "state/countdown.h"):
                 (directory / name).parent.mkdir(exist_ok=True)
                 (directory / name).write_text((ROOT / "src" / name).read_text(encoding="utf-8"), encoding="utf-8")
             (directory / "services").mkdir()

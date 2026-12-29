@@ -1,5 +1,5 @@
 // The whole state table of the Trainer (src/state/machine.h) with its real
-// guards, and the header bar's real countdown. What the tasks of the firmware
+// guards, and the header bar's real countdowns. What the tasks of the firmware
 // do between two pages is played by settle().
 #include <algorithm>
 #include <atomic>
@@ -15,11 +15,14 @@
 #include "boost/sml.hpp"
 #include "pages/welcome/page.h"
 #include "services/chargerWatch.h"
+#include "state/countdown.h"
 #include "state/events.hpp"
 namespace sml = boost::sml;
 using namespace sml;
 
 // The world the guards read.
+uint32_t clockMs = 0;
+uint32_t millis() { return clockMs; }
 constexpr int WL_CONNECTED = 3;
 bool online = false;
 struct WiFiClass { static int status() { return online ? WL_CONNECTED : 0; } };
@@ -69,7 +72,9 @@ constexpr auto drawSegmentDetails = []() { session.hasSeenSessionDetails = true;
 constexpr auto drawGradeOrFailure = page<7000>;
 constexpr auto drawFinalPage = page<10000>;
 constexpr auto drawThreeStrikesScreen = page<5000>;
-constexpr auto drawBegin = next;
+constexpr auto beginCountdown = []() { gameCountdown.begin(millis()); };
+constexpr auto drawNextCountdownPage = []() { gameCountdown.turnPage(millis()); };
+constexpr auto endCountdown = []() { gameCountdown.end(); };
 constexpr auto evaluatePassFail = next;
 constexpr auto startTrainingRun = []() {
     ++exercises;
@@ -136,11 +141,18 @@ void settle() {
     }
 }
 
-// Nobody touches the Trainer for this long. The header bar passes ten times a second.
+// The header bar passes ten times a second.
+void headerBarPass() {
+    clockMs += 100;
+    countDownTimeout(100);
+    runGameCountdown();
+}
+
+// Nobody touches the Trainer for this long.
 void leaveAlone(int seconds) {
     for (int pass = 0; pass < seconds * 10; ++pass) {
         settle();
-        countDownTimeout(100);
+        headerBarPass();
     }
 }
 void press() { chargerWatch.pressed(); send(button_pressed{}); }
@@ -185,7 +197,8 @@ int main() {
         press();
         leaveAlone(1);
         assert(on("play.loadSettings"));
-        for (int count = 0; count < 4 && exercises == 0; ++count) { press(); settle(); }
+        for (int count = 0; count < 4 && !on("play.begin"); ++count) { press(); settle(); }
+        leaveAlone(4);              // 3, 2, 1, Good Luck
         assert(exercises == 1);
     }
     {   // On battery nothing changes: the page goes on after 15 seconds, hands-free starts.
@@ -222,7 +235,7 @@ int main() {
             if (!withToy) { session.toy.reset(); session.isCalibrated = true; }
             // Only a person sees the toy's page: hands-free starts from the page before it.
             if (wanted == "play.details.toy" || wanted == "play.details.segment") session.handsFreeMode = false;
-            for (int pass = 0; pass < 2000 && pageNow() != wanted; ++pass) { settle(); countDownTimeout(100); }
+            for (int pass = 0; pass < 2000 && pageNow() != wanted; ++pass) { settle(); headerBarPass(); }
             if (!withToy && wanted == "play.details.toy") continue;
             assert(pageNow() == wanted);
             session.handsFreeMode = true;
@@ -234,10 +247,19 @@ int main() {
             assert(exercises > 1);
         }
     }
+    {   // Plugged in during 3, 2, 1: that exercise still begins, and no further one.
+        Trainer trainer(false);
+        press();
+        for (int pass = 0; pass < 2000 && !on("play.begin"); ++pass) { settle(); headerBarPass(); }
+        assert(on("play.begin") && exercises == 0);
+        chargerWatch.reading(true);
+        leaveAlone(3600);
+        assert(exercises == 1);
+    }
     {   // Put on the charger after training, still switched on: no further exercise.
         Trainer trainer(false);
         press();
-        for (int pass = 0; pass < 2000 && exercises == 0; ++pass) { settle(); countDownTimeout(100); }
+        for (int pass = 0; pass < 2000 && exercises == 0; ++pass) { settle(); headerBarPass(); }
         assert(exercises == 1);
         chargerWatch.reading(true);
         leaveAlone(3600);
