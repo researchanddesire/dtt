@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // What the staging-only hardware observer (radHil.cpp) reports about the
-// network. Plain logic so test/test_rad_hil_report runs it on the host.
+// network. Plain logic so test/test_hardware_health runs it on the host.
 namespace rad_hil {
 
 // SHA-256 of the bench network's name (SSID bytes, no terminator). The

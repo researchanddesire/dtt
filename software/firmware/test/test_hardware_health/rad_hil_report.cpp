@@ -11,9 +11,6 @@ using rad_hil::kBenchSsidSha256;
 using rad_hil::reportedAddress;
 using rad_hil::usableStationAddress;
 
-void setUp() {}
-void tearDown() {}
-
 namespace {
 
 // SHA-256 of the empty name and of the Trainer's own setup network.
@@ -81,13 +78,12 @@ void test_reported_address_never_is_the_real_one() {
     TEST_ASSERT_FALSE(usableStationAddress(0, 0, 0, 0));
 }
 
-int main(int, char **) {
-    UNITY_BEGIN();
+void runRadHilReportTests() {
+    UnitySetTestFile(__FILE__);
     RUN_TEST(test_bench_digest_matches_itself);
     RUN_TEST(test_other_networks_are_not_the_bench);
     RUN_TEST(test_every_digest_byte_counts);
     RUN_TEST(test_lan_addresses_are_usable);
     RUN_TEST(test_addresses_the_rig_refuses_are_not_usable);
     RUN_TEST(test_reported_address_never_is_the_real_one);
-    return UNITY_END();
 }
