@@ -43,12 +43,14 @@ V2 has 16 MB. The first build downloads the compiler and takes about ten
 minutes. Later ones take one to three minutes.
 
 The Trainer restarts when it is done and shows **Community build** above its
-Trainer ID. Your settings and the link to your account stay as they were.
+Trainer ID. While the USB cable is plugged in, it stays on this page until you
+press the button. Your settings and the link to your account stay as they were.
 
 A Trainer that never ran firmware before has no Wi-Fi yet. Hold the button on
-the start page and scan the QR code to set it up. The Trainer then restarts, gets
-its Trainer ID from the dashboard by itself and shows the code that links it to
-your account. You can also train without Wi-Fi and without an account.
+the start page and scan the QR code to set it up. The Trainer then restarts.
+After a press of the button it gets its Trainer ID from the dashboard and shows
+the code that links it to your account. You can also train without Wi-Fi and
+without an account.
 
 Without a Trainer connected, name the one you have to check that your change
 compiles: `pio run -e community-v1` or `pio run -e community-v2`. The board in

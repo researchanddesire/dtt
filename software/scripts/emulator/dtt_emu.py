@@ -78,10 +78,10 @@ def boot_flash(info, args, scenario):
     first start, and a copy that holds the scenario's stored session when it asks for one.
     -> (path, temporary copy to remove once the emulator has started, or None)"""
     flash = builder.prime(info["dir"]) if start_kind(args, scenario) == "normal" else info["flash"]
-    count = sessions.wanted(scenario)
-    if not count:
+    stored = sessions.wanted(scenario)
+    if not stored:
         return flash, None
-    image = sessions.image(info["dir"], count, flash)
+    image = sessions.image(info["dir"], flash=flash, **stored)
     fd, temp = tempfile.mkstemp(prefix="dtt-emu-flash-", suffix=".bin")
     os.close(fd)
     try:
@@ -203,8 +203,8 @@ def cmd_build(args):
         # The stored sessions of the built-in scenarios are made here, where PlatformIO has
         # installed ESP-IDF's image tool, so a machine that only runs scenarios finds them.
         if sessions.generator():
-            for count in sessions.builtin_sizes(SCENARIOS):
-                sessions.image(path, count, builder.load(path)["flash"])
+            for stored in sessions.builtin(SCENARIOS):
+                sessions.image(path, flash=builder.load(path)["flash"], **stored)
         else:
             print("note: ESP-IDF's spiffsgen.py was not found, so no stored-session image was made",
                   file=sys.stderr)
@@ -229,7 +229,7 @@ def cmd_run(args):
     raw = args.raw or os.path.join(emulator.home(), "runs", info["sha"][:12],
                                    f"{scenario['id']}-{time.strftime('%Y%m%d-%H%M%S')}")
     os.makedirs(args.out, exist_ok=True)
-    stored = sessions.wanted(scenario)
+    stored = (sessions.wanted(scenario) or {}).get("segments")
     print(f"run {scenario['id']} on {info['sha'][:12]} ({'normal' if primed else 'first'} start"
           f"{f', stored session of {stored} segment(s)' if stored else ''}), "
           f"recording {'+'.join(recorder)}; raw files in {raw}", flush=True)

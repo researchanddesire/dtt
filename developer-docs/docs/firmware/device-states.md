@@ -18,7 +18,7 @@ Power On → Welcome → Preflight → [Update if available]
 
 | State / Screen | Timeout | Behavior on timeout |
 |----------------|---------|---------------------|
-| **Welcome** | 15 s | Auto-advances to preflight |
+| **Welcome** | 15 s | Auto-advances to preflight. Stays when the Trainer is [left to charge](#left-to-charge) |
 | **Wi-Fi Setup portal** | 5 min | Setup network closes and the page says "Setup closed". A press of the button restarts the Trainer |
 | **Session Details** | 10 s | Advances to next screen |
 | **Toy Details** | 10 s | Advances to next screen |
@@ -26,6 +26,17 @@ Power On → Welcome → Preflight → [Update if available]
 | **Grade** | 30 s | Advances to next segment / final |
 | **Three Strikes** | 5 s | Session restarts |
 | **Final Page** | 10 s | Starts again with the settings from the dashboard |
+
+### Left to charge
+
+USB power switches the Trainer on, whatever the position of its switch. From the moment it is plugged in, nothing starts by itself until somebody presses the button:
+
+- **On the welcome page** it stays there. No countdown runs, the light goes off, and the timeout icon is the plain button ring. When the cable is pulled out, the 15 seconds start from the beginning.
+- **On any later page**, a hands-free session goes back and forth between its details pages and starts no exercise. An exercise that is already running goes on to its end.
+
+One press is enough: from then on the Trainer behaves as it does on battery, until it is plugged in again. A Bluetooth app that takes the Trainer to a page or gives it a session counts as a press.
+
+The 5 V pin says that there is USB power, not that the battery is filling, so a full battery changes nothing. `services/chargerWatch.h` holds the rule, and `test/security_training_lifecycle` runs the state table through it. Trainers on the Test Rig are on USB power: they rest on the welcome page and report themselves ready there.
 
 ## Play flow screens
 
@@ -57,7 +68,7 @@ Power On → Welcome → Preflight → [Update if available]
 | **Segment Details** | Current segment name and parameters | 10 s |
 
 !!! tip
-    In Hands-Free Mode (Ultra), these screens take 5 s each and training starts by itself. Otherwise it waits for a press of the button.
+    In Hands-Free Mode (Ultra), these screens take 5 s each and training starts by itself, unless the Trainer is [left to charge](#left-to-charge). Without that mode, training waits for a press of the button.
 
 ### Training screens
 

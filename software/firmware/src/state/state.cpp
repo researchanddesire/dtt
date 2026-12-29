@@ -1,6 +1,7 @@
 #include "state.h"
 #include "services/radHil.h"
 #include "services/radPerf.h"
+#include "services/chargerWatch.h"
 #include "services/hardwareHealth.h"
 
 #include "freertos/FreeRTOS.h"
@@ -21,7 +22,9 @@ void wakeStateMonitor() {
     while (true) {
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
         // Pairing and session-detail pages wait for user input without running
-        // training. Querying the ordinary state monitor also exercises its mutex.
+        // training. So does the welcome page of a Trainer that is left to charge,
+        // once the checks from the start are done. Querying the ordinary state
+        // monitor also exercises its mutex.
 #ifdef PROVISION
         // The factory image has none of these pages.
         const bool idleAndReady = false;
@@ -29,7 +32,10 @@ void wakeStateMonitor() {
         const bool idleAndReady = stateMachine->is("pairing"_s) ||
                                   stateMachine->is("play.details.session"_s) ||
                                   stateMachine->is("play.details.segment"_s) ||
-                                  stateMachine->is("play.details.toy"_s);
+                                  stateMachine->is("play.details.toy"_s) ||
+                                  (chargerWatch.waitsForPress() &&
+                                   !dashboardState.preflightPending &&
+                                   stateMachine->is("init.idle"_s));
 #endif
         radHilProgress(idleAndReady);
         hardwareHealthHeartbeat(idleAndReady);

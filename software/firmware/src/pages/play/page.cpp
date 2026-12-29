@@ -13,6 +13,7 @@
 #include "endurance.h"
 #include "freeform.h"
 #include "repetition.h"
+#include "services/TaskStackSizes.h"
 #include "services/radPerf.h"
 #include "services/rad_ble_events.h"
 #include "services/vibrator.h"
@@ -285,7 +286,7 @@ void runDrawPlayModeTask(std::unique_ptr<TrainingWorkerContext> context) {
     if (notify) {
         auto* trainer = new (std::nothrow) String(context->trainerId);
         if (trainer && xTaskCreatePinnedToCore(notifyTrainingTask, notifyTrainingTaskName,
-                8 * configMINIMAL_STACK_SIZE, trainer, 1, &notifyTrainingTaskHandle, 1) != pdPASS) {
+                taskStacks::secure, trainer, 1, &notifyTrainingTaskHandle, 1) != pdPASS) {
             delete trainer;
         }
     }

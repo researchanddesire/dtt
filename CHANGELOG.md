@@ -32,6 +32,7 @@ For help using the Trainer, see the [user guide](https://docs.researchanddesire.
 - Phones could not read the pairing QR code, and on some Trainers the Trainer ID covered part of it.
 - A Trainer that had been on for some hours could refuse to start a segment and lose its calibration.
 - The Trainer keeps the calibration you made when it loads the next session.
+- A Trainer that is only plugged in to charge no longer starts an exercise by itself. It stays on the welcome page until you press the button, and an update waits for that press too.
 
 ### Security
 

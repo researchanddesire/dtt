@@ -216,6 +216,8 @@ class Validation(unittest.TestCase):
             self.base(steps=[{"after": "welcome", "do": [{"at": 0, "retry_until": "welcome"}]}]),
             self.base(steps=[{"after": "welcome", "do": [{"at": 0, "press": 100, "times": 4}]}]),
             self.base(limits={"firmware_ms": 0}),
+            self.base(expect={"not_before": {"nowhere": 1000}}),
+            self.base(expect={"not_before": ["welcome"]}),
         ]
         for sc in bad:
             with self.subTest(sc=sc):
@@ -226,7 +228,7 @@ class Validation(unittest.TestCase):
         ok = self.base(boot={"primed": True, "stored_session": {"segments": 100}})
         self.assertIs(scenario.validate(ok), ok)
         for bad in ({"segments": 0}, {"segments": 101}, {"segments": 2.5}, {"segments": True}, {}, 3,
-                    {"segments": 3, "name": "x"}):
+                    {"segments": 3, "name": "x"}, {"segments": 3, "hands_free": 1}, {"hands_free": True}):
             with self.subTest(bad=bad), self.assertRaises(scenario.ScenarioError):
                 scenario.validate(self.base(boot={"stored_session": bad}))
         with self.assertRaises(scenario.ScenarioError):

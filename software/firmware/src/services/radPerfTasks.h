@@ -32,23 +32,23 @@ inline constexpr RadPerfTask radPerfTasks[] = {
     {drawButtonTaskName, taskStacks::button},        // services/button.cpp
     {ledsTaskName, taskStacks::leds},                // services/leds.cpp
     {"serialIdentity", 3072},                        // services/serialIdentity.cpp
-    {"radHil", 5120},                                // services/radHil.cpp
-    {"rad-hil-net", 6144},                           // services/radHil.cpp
+    {"radHil", 4096},                                // services/radHil.cpp
+    {"rad-hil-net", 7168},                           // services/radHil.cpp
 
     // Running for one state or one request.
-    {"preflightChecks", 10 * configMINIMAL_STACK_SIZE},  // preflightChecksTask, services/wifi_service.cpp
+    {"preflightChecks", taskStacks::startChecks},        // preflightChecksTask, services/wifi_service.cpp
     {welcomeTaskName, radPerfStacks::standard},          // state/machine.h
-    {provisionTaskName, radPerfStacks::standard},        // state/machine.h
+    {provisionTaskName, taskStacks::secure},             // state/machine.h
     {processWifiTaskName, radPerfStacks::runtime},       // state/machine.h
-    {"checkIfPairedTa", radPerfStacks::runtime},         // checkIfPairedTask, state/machine.h
-    {"fetchSettingsTa", radPerfStacks::runtime},         // fetchSettingsTask, state/machine.h
+    {"checkIfPairedTa", taskStacks::secure},             // checkIfPairedTask, state/machine.h
+    {"fetchSettingsTa", taskStacks::secure},             // fetchSettingsTask, state/machine.h
     {loadSessionTaskName, radPerfStacks::runtime},       // state/machine.h
-    {updateTaskName, radPerfStacks::runtime},            // UPDATE_TASK_STACK_MULTIPLIER, state/actions.hpp
+    {updateTaskName, taskStacks::secure},                // updateDevice, state/actions.hpp
     {distanceTaskName, radPerfStacks::sensor},           // sensorStackBytes, pages/play/page.cpp
     {"drawPlayModeTas", radPerfStacks::runtime},         // drawPlayModeTask: drawStackBytes, pages/play/page.cpp
-    {"notifyTrainingT", 8 * configMINIMAL_STACK_SIZE},   // notifyTrainingTask, pages/play/page.cpp
-    {saveResultsTaskName, 8 * configMINIMAL_STACK_SIZE}, // wifiSettings.cpp
-    {"calibrationUplo", 8 * configMINIMAL_STACK_SIZE},   // calibrationUpload, wifiSettings.cpp
+    {"notifyTrainingT", taskStacks::secure},             // notifyTrainingTask, pages/play/page.cpp
+    {saveResultsTaskName, taskStacks::secure},           // wifiSettings.cpp
+    {"calibrationUplo", taskStacks::secure},             // calibrationUpload, wifiSettings.cpp
 
 #if DTT_ENABLE_RAD_BLE
     {"rad-ble-v1", 8192},     // RadBLE worker: custom_radble_stack_bytes, platformio.ini

@@ -11,6 +11,7 @@
 #include "pages/failedPage.h"
 #include "pages/provisionErrorPage.h"
 #include "pages/segmentDetails.h"
+#include "services/TaskStackSizes.h"
 #include "services/blePairing.h"
 #include "services/button.h"
 #include "services/display.h"
@@ -38,12 +39,6 @@ static constexpr uint8_t RUNTIME_TASK_STACK_MULTIPLIER = 8;
 // record; it exists only while the page is open.
 static constexpr uint8_t BLE_PAIRING_TASK_STACK_MULTIPLIER = 6;
 static constexpr uint8_t SENSOR_TASK_STACK_MULTIPLIER = 4;
-#ifdef PROVISION
-static constexpr uint8_t UPDATE_TASK_STACK_MULTIPLIER = 10;
-#else
-static constexpr uint8_t UPDATE_TASK_STACK_MULTIPLIER =
-    RUNTIME_TASK_STACK_MULTIPLIER;
-#endif
 
 // Auto-advance timeouts for the detail and result screens. Hands-free mode
 // shortens the wait so the session, each segment, and the score/failure screens
@@ -192,8 +187,7 @@ constexpr auto updateDevice = []() {
 #endif
             vTaskDelete(nullptr);
         },
-        updateTaskName, UPDATE_TASK_STACK_MULTIPLIER * configMINIMAL_STACK_SIZE,
-        nullptr, 1, &updateTaskHandle, 1);
+        updateTaskName, taskStacks::secure, nullptr, 1, &updateTaskHandle, 1);
     if (result != pdPASS) {
         updateTaskHandle = nullptr;
         ESP_LOGE(ACTIONS_TAG, "Failed to create update task");

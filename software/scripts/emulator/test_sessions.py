@@ -84,7 +84,16 @@ class Document(unittest.TestCase):
     def test_a_scenario_names_its_stored_session(self):
         self.assertIsNone(sessions.wanted({"boot": {"primed": True}}))
         self.assertIsNone(sessions.wanted(None))
-        self.assertEqual(sessions.wanted({"boot": {"stored_session": {"segments": 12}}}), 12)
+        self.assertEqual(sessions.wanted({"boot": {"stored_session": {"segments": 12}}}), {"segments": 12})
+
+    def test_a_page_can_be_hands_free_with_a_calibrated_toy(self):
+        doc = sessions.document(1, hands_free=True, calibrated=True)
+        self.assertIs(doc["handsFreeMode"], True)
+        calibration = doc["toy"]["calibration"]
+        self.assertIs(calibration["isCalibrated"], True)
+        # The firmware takes a stored range only when it is at least 2 cm long (lib/TrainingTypes/src/Calibration.h).
+        self.assertGreater(calibration["maxCm"] - calibration["minCm"], 2)
+        self.assertNotEqual(sessions.image_path("x", 1), sessions.image_path("x", 1, hands_free=True, calibrated=True))
 
 
 class Flash(unittest.TestCase):
@@ -150,11 +159,12 @@ class Flash(unittest.TestCase):
         with self.assertRaises(sessions.SessionError):
             sessions.flash_with(self.flash, short, os.path.join(self.dir.name, "copy.bin"))
 
-    def test_the_built_in_scenarios_name_their_sizes(self):
-        sizes = sessions.builtin_sizes(os.path.join(HERE, "scenarios"))
-        self.assertTrue(sizes)
-        self.assertEqual(sizes, sorted(set(sizes)))
-        self.assertTrue(all(1 <= n <= sessions.MAX_SEGMENTS for n in sizes))
+    def test_the_built_in_scenarios_name_their_sessions(self):
+        stored = sessions.builtin(os.path.join(HERE, "scenarios"))
+        self.assertTrue(stored)
+        for index, session in enumerate(stored):
+            self.assertNotIn(session, stored[:index])
+            self.assertEqual(sessions.document(**session)["segmentCount"], session["segments"])
 
 
 @unittest.skipUnless(sessions.generator(),

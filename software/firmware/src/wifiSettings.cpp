@@ -14,6 +14,7 @@
 #include "CertificateDateClient.h"
 #include "FirmwareProvenance.h"
 #include "esp_flash.h"
+#include "services/TaskStackSizes.h"
 #include "services/deviceKey.h"
 #include "services/pairingPoll.h"
 #include "services/upload_queue.h"
@@ -1331,7 +1332,7 @@ void startSaveResultsTask() {
     if (!document) return;
     auto* parameter = document.release();
     if (xTaskCreatePinnedToCore(saveResultsTask, saveResultsTaskName,
-            8 * configMINIMAL_STACK_SIZE, parameter, 1, &saveResultsTaskHandle, 1) != pdPASS) {
+            taskStacks::secure, parameter, 1, &saveResultsTaskHandle, 1) != pdPASS) {
         std::unique_ptr<JsonDocument> retained(parameter);
         if (!enqueuePayload(*retained))
             ESP_LOGE(WIFI_TAG, "failed to queue result after task creation failure");
@@ -1458,7 +1459,7 @@ void startCalibrationUpload(float minCm, float maxCm) {
     // Trainer keeps the calibration it holds and goes on without the upload.
     if (!upload || xTaskCreatePinnedToCore(calibrationUploadTask,
                                            calibrationUploadTaskName,
-                                           8 * configMINIMAL_STACK_SIZE, upload, 1,
+                                           taskStacks::secure, upload, 1,
                                            &calibrationUploadTaskHandle, 1) != pdPASS) {
         delete upload;
         ESP_LOGW(WIFI_TAG, "calibration upload skipped: no memory for its task");
