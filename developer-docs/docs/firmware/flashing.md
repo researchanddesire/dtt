@@ -1,91 +1,37 @@
-# Firmware Flashing & Streams
+# Firmware Updates and Flashing
 
-This reference covers firmware release streams and manual USB flashing. For the end-user over-the-air (OTA) update explanation, see the [user Firmware Updates guide](https://docs.researchanddesire.com/dtt/technical/firmware-updates/).
+For what a person using the Trainer sees during an update, read the [Firmware Updates guide](https://docs.researchanddesire.com/dtt/technical/firmware-updates/).
 
-## Firmware streams
+## Over WiFi
 
-The trainer may receive updates from different firmware streams:
+An official build asks the dashboard for a newer release at every start and installs it. The dashboard decides which release a Trainer is offered. A release goes through these channels, one after the other:
 
-| Stream | Description |
-|--------|-------------|
-| **Production** | Stable releases for general use |
-| **Beta** | Preview releases with new features (may have bugs) |
-| **Alpha** | Early testing builds (internal/limited use) |
+| Channel | Who gets it |
+|---------|-------------|
+| **Internal** | Trainers at Research and Desire |
+| **Alpha** | Early testers |
+| **Beta** | Wider testing |
+| **Production** | Everyone |
 
-!!! info
-    Most users receive production updates automatically. Beta enrollment is typically managed through the dashboard account or subscription tier.
+A [community build](../build-your-own.md) does not ask, so it is not replaced.
 
-### Current beta status
-Active subscribers are often enrolled in the beta stream during rollouts. A dashboard toggle to switch between Production, Beta, and Latest streams is planned.
+## Over USB
 
-See the [Software 2.0 Preview](https://docs.researchanddesire.com/dtt/software-2.0-preview/) for details on current beta features.
+Trainers bought before July 1, 2025 do not have the USB interface for this. Newer ones and boards you built yourself take firmware in two ways:
 
-## Manual USB flashing
+- **The official firmware, from a browser.** Open the [web flasher](https://docs.researchanddesire.com/dtt/tools/web-flasher) in Chrome or Edge on a computer. Connect the Trainer with a USB-C cable that carries data, keep **Production (Stable)**, press **Connect & Flash** and choose the Trainer from the list. The page finds out by itself whether it is a V1 or a V2. No account is needed.
+- **Your own firmware, from the source.** See [Build your own firmware](../build-your-own.md).
 
-If a Trainer can't receive OTA updates (due to connectivity issues or network restrictions), firmware can be manually flashed using a USB cable and the Web Flasher.
+Both keep the Trainer ID, the WiFi settings, the calibration and the link to the account.
 
-!!! info
-    Use manual USB flashing when troubleshooting connectivity issues or when instructed by support. Most users won't need this—OTA updates handle everything automatically.
+After flashing, restart the Trainer. If it then shows **E-DTT-1**, the firmware works and the network blocks it: follow the [E-DTT-1 guide](https://docs.researchanddesire.com/dtt/errors/e-dtt-1/).
 
-### Prerequisites
+## Erased flash
 
-- A USB cable that supports **data transfer** (not just charging)
-- A computer with an available USB port
-- Google Chrome, Edge, or another Chromium-based browser
+Erasing the flash (`pio run -t erase`) removes everything the Trainer has stored: WiFi settings, last session, results that were not sent yet, Trainer ID and device key.
 
-!!! warning
-    **Hardware compatibility:** Trainers purchased before July 1st, 2025 do not have the required USB interface for manual flashing. If you see a message indicating a device isn't flashable, or if the webflasher cannot detect the device, contact [support@researchanddesire.com](mailto:support@researchanddesire.com) for assistance.
+After it, the Trainer starts without WiFi. Once it is online it asks the dashboard for its identity, saves it and restarts. It gets the same Trainer ID as before, because the dashboard knows it by the address of its chip.
 
-### Flashing instructions
+A Trainer that is linked to an account shows **Re-link Trainer** instead. Its owner presses **Re-link** next to the Trainer under **My Devices** in the [dashboard](https://dashboard.researchanddesire.com/app/my-devices) and then the button on the Trainer, within ten minutes. This keeps somebody else from taking over the account's Trainer.
 
-#### Step 1: Connect the Trainer
-
-Plug the USB cable into the Deepthroat Trainer and connect the other end to the computer.
-
-#### Step 2: Open the Web Flasher
-
-Navigate to [dashboard.researchanddesire.com/app/tools/web-flasher](https://dashboard.researchanddesire.com/app/tools/web-flasher) in the browser.
-
-#### Step 3: Select firmware options
-
-In the Web Flasher:
-
-1. Select **Deepthroat Trainer** from the device dropdown
-2. Select **Production** from the firmware stream dropdown
-
-#### Step 4: Connect to the device
-
-Click **Connect** and select the device from the list. Look for a device labeled:
-
-- **UART Bridge**
-- **USB JTAG** (or similar)
-
-!!! warning
-    If no device appears, verify the cable supports data transfer and try a different USB port.
-
-#### Step 5: Flash the firmware
-
-Click **Flash** to install the firmware. Wait for the process to complete.
-
-!!! warning
-    Do **not** enable "Erase device" unless specifically instructed by support. Erasing clears the Trainer ID and requires re-provisioning.
-
-### After flashing
-
-Once the flash completes, the Trainer restarts with the new firmware. Connect to Wi-Fi to verify connectivity.
-
-If **E-DTT-1** ("No internet. Check firewall and router.") appears after connecting, this confirms a network restriction is blocking the device. Follow the [E-DTT-1 troubleshooting guide](https://docs.researchanddesire.com/dtt/errors/e-dtt-1/) to resolve the issue.
-
-## Erase / re-provisioning behavior
-
-!!! warning
-    Enabling "Erase device" in the web flasher clears **all** stored data, including the unique Trainer ID assigned during manufacturing (provisioning data).
-
-**Symptom:** After an erase, the Trainer ID displays corrupted characters (such as ".t", "U]t", or other random symbols) and changes on every reboot — the device's provisioning data was erased during flashing.
-
-**Cause:** This happens when the web flasher is used with the "Erase device" option enabled. The erase option clears the unique Trainer ID.
-
-**Resolution:** Support must re-provision the device with a new Trainer ID. Contact [support@researchanddesire.com](mailto:support@researchanddesire.com) with the order number, a description of what appears on screen, and the steps taken before the issue appeared.
-
-!!! note
-    Normal firmware updates do not require erasing the device. Only enable "Erase device" if specifically instructed by support.
+[Error Catalog](error-catalog.md#getting-an-identity) lists what can go wrong on the way.

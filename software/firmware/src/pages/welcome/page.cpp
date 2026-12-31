@@ -65,6 +65,9 @@ void runWelcome() {
 #endif
             right = String(SKIP) + String(SLASH) + String(HOLD) +
                     String(SPACE) + String(WIFI);
+#ifdef DTT_COMMUNITY_BUILD
+            header = COMMUNITY_BUILD_HEADER;
+#endif
             setHeader(header);
             setFooter(left, right);
             clearPage();

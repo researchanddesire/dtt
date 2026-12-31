@@ -3,6 +3,8 @@
 # Path to bdfconv (from PATH unless BDFCONV is set)
 BDFCONV="${BDFCONV:-bdfconv}"
 
+# The Wi-Fi and battery icons are not made here: see fonts/status_icons.py.
+
 # Define symbols for each font as an array of "name:id"
 unifont_symbols=(
   "Timeout 100:9679"
@@ -11,15 +13,6 @@ unifont_symbols=(
   "Timeout 25:9684"
   "Timeout 0:9675"
   "Timeout Ghost:9676"
-)
-
-siji_symbols=(
-  "Wifi Off:57880"
-  "Wifi On:57882"
-  "Battery Empty:57910"
-  "Battery Half:57911"
-  "Battery Full:57912"
-  "Battery Charging:57913"
 )
 
 # Function to read streamline ranges from CSV file
@@ -57,19 +50,16 @@ get_ids() {
 
 # Generate -m argument for each font
 unifont_ids=$(get_ids unifont_symbols)
-siji_ids=$(get_ids siji_symbols)
 streamline_ranges=$(get_streamline_ranges)
 
 
 
 
 printf "unifont_ids: %s\n" "$unifont_ids"
-printf "siji_ids: %s\n" "$siji_ids"
 printf "streamline_ranges: %s\n" "$streamline_ranges"
 
 
 
-"$BDFCONV" -v -f 1 -m "$siji_ids" -o "./scripts/fonts/siji-custom.c" "./scripts/fonts/siji.bdf" -n "wifiFont"
 "$BDFCONV" -v -f 1 -m "$unifont_ids" -o "./scripts/fonts/unifont-custom.c" "./scripts/fonts/unifont.bdf" -n "timeoutFont"
 "$BDFCONV" -v -f 1 -m "$streamline_ranges" -o "./scripts/fonts/streamline-custom.c" "./scripts/fonts/streamline.bdf" -n "funIconsFont"
 

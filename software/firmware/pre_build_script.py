@@ -74,8 +74,10 @@ validate_partition_table_fits_flash()
 
 
 PROFILE = str(env.get("PIOENV", ""))
-# Published images: the application and migration bridge on both tracks.
-RELEASE_PROFILE = PROFILE.startswith(("production", "staging")) or PROFILE in (
+# Published images: the application and migration bridge on both tracks. A
+# community build is the production firmware someone builds for their own
+# Trainer, so the same rules hold for it.
+RELEASE_PROFILE = PROFILE.startswith(("production", "staging", "community")) or PROFILE in (
     "migration-production",
     "migration-staging",
 )

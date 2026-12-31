@@ -62,7 +62,8 @@ class PrivateBuildSecurityTests(unittest.TestCase):
                 run_guard(Environment(PIOENV=profile, defines=["VERSIONDEV", "RAD_SERVER"]))
 
     def test_release_does_not_read_local_development_settings(self):
-        for profile in ("staging-v1", "staging-v2", "production-v1", "production-v2"):
+        for profile in ("staging-v1", "staging-v2", "production-v1", "production-v2",
+                        "community-v1", "community-v2"):
             with mock.patch("development_server.development_server", side_effect=AssertionError("Release read local settings")):
                 self.assertEqual(run_guard(Environment(PIOENV=profile, defines=[])), "")
 
@@ -75,13 +76,14 @@ class PrivateBuildSecurityTests(unittest.TestCase):
         self.assertEqual(env["BUILD_FLAGS"], ["synthetic-do-not-log"])
 
     def test_release_rejects_embedded_local_identity_and_network(self):
-        for track in ("production-v1", "production-v2", "staging-v1", "staging-v2"):
+        for track in ("production-v1", "production-v2", "staging-v1", "staging-v2",
+                      "community-v1", "community-v2"):
             for flag in ("WIFI_SSID", "WIFI_PASSWORD", "BYPASS_EEPROM", "FORCE_TRAINER_ID"):
                 with self.subTest(track=track, flag=flag), self.assertRaises(ValueError):
                     run_guard(Environment(PIOENV=track, defines=[flag]))
 
     def test_release_bluetooth_refuses_development_only_flags(self):
-        release = (("production-v2", "main"), ("production", "main"),
+        release = (("production-v2", "main"), ("production", "main"), ("community-v2", "main"),
                    ("staging-v2", "staging"), ("lab-ota-v2", "main"))
         weakening = (["VERSIONDEV"], [("RADBLE_ALLOW_UNSIGNED_OTA", "1")],
                      ["RADBLE_ALLOW_UNSIGNED_OTA"], ["RADBLE_LOG_PASSKEY"],
@@ -125,6 +127,17 @@ class PrivateBuildSecurityTests(unittest.TestCase):
             output = run_guard(env)
         self.assertNotIn(credential, output)
         self.assertIn(("RAD_PUBLIC_KEY", '"%s"' % credential), env["defines"])
+
+    def test_community_build_neither_takes_nor_asks_for_the_credential(self):
+        credential = "synthetic-credential-do-not-log"
+        for profile in ("community-v1", "community-v2"):
+            for value in (credential, ""):
+                env = Environment(PIOENV=profile, defines=[],
+                                  options={"custom_rad_public_key": "none"})
+                with self.subTest(profile=profile, value=bool(value)), \
+                        mock.patch.dict(os.environ, {"RAD_PUBLIC_KEY": value}):
+                    self.assertEqual(run_guard(env), "")
+                    self.assertEqual(env["defines"], [])
 
     def test_partition_flash_limit_still_applies(self):
         with self.assertRaises(ValueError):
@@ -176,7 +189,8 @@ class PrivateBuildSecurityTests(unittest.TestCase):
 
     def test_release_rejects_plaintext_transport_and_provisioning_defines(self):
         profiles = ("production-v1", "production-v2", "production", "staging-v1",
-                    "staging-v2", "staging", "migration-production", "migration-staging")
+                    "staging-v2", "staging", "migration-production", "migration-staging",
+                    "community-v1", "community-v2")
         flags = ("DTT_ALLOW_LOCAL_HTTP", "DTT_MIGRATION_LAB_INSECURE_HTTP", "VERSIONDEV", "PROVISION")
         for profile in profiles:
             for flag in flags + ("WIFI_SSID", "BYPASS_EEPROM"):

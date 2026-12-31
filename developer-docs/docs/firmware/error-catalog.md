@@ -41,19 +41,21 @@ Internal status codes surfaced when the device attempts to upload calibration or
 !!! warning
     If this error persists, capture the Trainer ID and reproduction steps for support.
 
-## Provisioning errors
+## Getting an identity
 
-These only appear during initial device setup (factory/repair):
+A Trainer without a stored Trainer ID (a new board, or one whose flash was erased) asks the dashboard for it as soon as it is online. The page **Provision Failed** says why that did not work. Pressing the button tries again.
 
-### "Failed to get trainer ID"
+| Text | Cause |
+|------|-------|
+| `WiFi failed after 10 retries`, `WiFi disconnected` | No connection to the saved network |
+| `Network error: ...`, `Timed out` | The dashboard could not be reached |
+| `HTTP ...` | The dashboard refused the request or had an error of its own |
+| `Bad response from server`, `Server returned empty trainer ID` | The answer had no usable Trainer ID |
+| `Save failed` | The Trainer ID could not be written to flash |
 
-**Cause:** Provisioning server communication failed.
-
-**Notes:**
-- Requires a working internet connection to the provisioning server.
-- Re-provisioning is also required after a flash with "Erase device" enabled — see [Firmware Flashing](/dtt/firmware/flashing/).
+The same page has the header **Re-link Trainer** and the text `Press Re-link in the dashboard, then Retry` when the dashboard knows the Trainer with a device key that it no longer has. See [Erased flash](flashing.md#erased-flash).
 
 ## Related references
 
-- [Firmware Flashing](/dtt/firmware/flashing/) — erase/re-provisioning behavior.
-- [Device States](/dtt/firmware/device-states/) — error state screens.
+- [Firmware Updates and Flashing](flashing.md) — erased flash and how a Trainer gets its identity back.
+- [Device States](device-states.md) — error state screens.

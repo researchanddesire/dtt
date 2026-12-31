@@ -1,10 +1,13 @@
 * -text
-*.step filter=lfs diff=lfs merge=lfs -text
-*.stp filter=lfs diff=lfs merge=lfs -text
-*.stl filter=lfs diff=lfs merge=lfs -text
-*.kicad_pcb filter=lfs diff=lfs merge=lfs -text
-*.kicad_pro filter=lfs diff=lfs merge=lfs -text
-*.kicad_sch filter=lfs diff=lfs merge=lfs -text
+# No line-by-line diffs and merges of CAD and board files. Do not store anything
+# with Git LFS: a ZIP download and a clone without it hold only small text stubs
+# of such files. software/scripts/test_public_tree.py checks this.
+*.step -diff -merge -text
+*.stp -diff -merge -text
+*.stl -diff -merge -text
+*.kicad_pcb -diff -merge -text
+*.kicad_pro -diff -merge -text
+*.kicad_sch -diff -merge -text
 
 # Keep the released DTT assembly downloadable without Git LFS.
 hardware/cad/DTT.step -filter -diff -merge -text

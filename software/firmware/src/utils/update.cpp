@@ -237,6 +237,12 @@ bool confirmRunningFirmware() {
     return true;
 }
 
+void forgetReplacedRelease() {
+#ifdef DTT_COMMUNITY_BUILD
+    firmware::provenance::forget();
+#endif
+}
+
 void getHasUpdate() {
 #ifdef NO_UPDATE
     pendingFirmwareDecisionValid = false;

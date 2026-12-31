@@ -1,6 +1,6 @@
 # Distance Sensor
 
-The Deepthroat Trainer uses an ultrasonic distance sensor to measure toy position in real-time. Understanding the sensor's capabilities and limits helps you get the most accurate training results.
+The Deepthroat Trainer uses an infrared distance sensor, a [Sharp GP2Y0A51SK0F](https://www.pololu.com/product/2450), to measure toy position in real-time. Understanding the sensor's capabilities and limits helps you get the most accurate training results.
 
 ## Sensor range
 
@@ -18,7 +18,7 @@ The Deepthroat Trainer uses an ultrasonic distance sensor to measure toy positio
 
 The distance sensor continuously samples your position and processes the data to provide smooth, accurate readings:
 
-- **Sample rate**: 40 samples are averaged to reduce noise
+- **Sample rate**: about 120 readings a second during training; the position is the average of the last 15
 - **Speed calculation**: Based on position changes over time
 - **Direction detection**: Tracks whether you're moving toward or away from the sensor
 
@@ -41,11 +41,11 @@ For training accuracy, positions are clamped to valid ranges:
 
 Calibration captures two key positions:
 
-1. **Minimum position**: The closest comfortable depth (100 samples averaged)
-2. **Maximum position**: The rest/start position (100 samples averaged)
+1. **Tip**: the start position, further from the sensor
+2. **Depth**: the deepest comfortable position, closer to the sensor
 
 !!! tip
-    For best results, hold steady during calibration. The trainer captures 100 samples at each position to ensure accurate measurements.
+    For best results, hold steady while you press the button. The trainer averages 100 ms of readings at each position.
 
 ### Toy calibration vs device calibration
 
@@ -69,8 +69,10 @@ Very small movements (less than 0.8 cm) may not register as separate strokes. Th
 
 !!! warning
     The sensor may be affected by:
-    - Reflective surfaces near the sensing area
-    - Very soft or sound-absorbing materials
+
+    - Mirror-like surfaces
+    - Direct light from the sun or a lamp that shines into the sensor
+    - Dust, water or oil on the sensor
     - Extreme temperatures
 
 ## Troubleshooting

@@ -7,6 +7,9 @@
 
 using namespace hardwareHealth;
 
+// What a staging build tells the Test Rig (rad_hil_report.cpp).
+void runRadHilReportTests();
+
 void setUp() {}
 void tearDown() {}
 
@@ -160,5 +163,6 @@ int main() {
     RUN_TEST(test_longest_records_fit_their_buffers);
     RUN_TEST(test_record_that_does_not_fit_is_dropped);
     RUN_TEST(test_heartbeat_is_due_every_five_seconds);
+    runRadHilReportTests();
     return UNITY_END();
 }

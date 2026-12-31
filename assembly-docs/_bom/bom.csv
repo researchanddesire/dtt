@@ -2,9 +2,9 @@
 1,DTT PCB assembly,PCA,Rev4 printed circuit board assembly,1,each,–,–,–,–,pcb/production/pcb-bom.csv,PCB child BOM is maintained separately
 2,DTT loop velcro,FBO,Loop-side hook-and-loop strip used on the PCB,1,each,–,–,–,–,–,Used on the PCB during assembly
 3,3D printed DTT housing,FDM,Printed trainer housing,1,each,–,–,–,–,cad/README.md,Clean interior filament strands before assembly
-4,OLED screen,ASM,Display module,1,each,–,–,–,–,–,Remove film before installation
-5,Sensor,IC,Position sensor module,1,each,–,–,–,–,–,Install flush with casing
-6,Battery,BTY,Lithium battery,1,each,–,–,–,–,–,Install writing-side down
-7,Cable harness,CHA,Screen sensor battery and PCB cable harness,1,each,–,–,–,–,–,Connects screen sensor battery and PCB
-8,0408LTFB screws,FST,PCB mounting screws,4,each,–,0408LTFB,–,–,–,Used to fasten the PCB to the trainer case
+4,OLED screen,ASM,"128x64 OLED module with SSD1306, I2C at 0x3C, 4-pin header GND VCC SCL SDA",1,each,–,GME12864-11,–,–,–,Remove film before installation. A different module needs the same chip and the same order of pins
+5,Sensor,IC,"Infrared distance sensor with analog output, 3-pin JST ZH",1,each,Sharp,GP2Y0A51SK0F,–,–,https://www.pololu.com/product/2450,Install flush with casing
+6,Battery,BTY,"Lithium polymer cell 702035, 3.7 V, with leads and a 2-pin JST PH 2.0 mm plug",1,each,–,–,–,–,–,Install writing-side down. J6 on the PCB has plus on pin 1 and ground on pin 2: check the plug before connecting it
+7,Cable harness,CHA,PCB J2 to screen and sensor harness,1,each,–,DTT-HAR-001,–,–,cables/dtt-harness.yml,Battery plugs into J6 with its own leads
+8,0408LTFB screws,FST,"#4-20 x 1/2 in 6-lobe flat Plastite alternative 48-2 screw, black oxide",4,each,Shorpioen,0408LTFB,Shorpioen,BC-0408LTFB,https://shorpioen.com/4-20x1-2-6-lobe-flat-plastite-alternative-48-2-fully-threaded-black-oxide-and-wax-box-qty-10000-bc-0408ltfb/,Used to fasten the PCB to the trainer case
 9,Hot glue,ADH,Assembly adhesive,1,application,–,–,–,–,–,Used to secure screen sensor and battery
